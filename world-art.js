@@ -125,8 +125,7 @@
   }
 
   /* ========================================================================
-   *  World-Specific Characteristic Enemy Visuals (non-repeating per map!)
-   *  Keep regular enemies crisp & simpler than towers; Bosses huge & detailed!
+   *  Original enemy colors used by combat effects
    * ====================================================================== */
 
   const WORLD_ENEMY_THEMES = {
@@ -217,6 +216,133 @@
     const k = getThemeKey(gameObj);
     const tbl = WORLD_ENEMY_THEMES[k] || WORLD_ENEMY_THEMES.world0;
     return tbl[type] || WORLD_ENEMY_THEMES.world0[type] || null;
+  }
+
+  // [name, silhouette, light, shadow, trim]. Later entries expand the visual roster.
+  const ENEMY_MODELS = {
+    world0: [
+      ['Boneco de neve', 'snowman', '#f0fbff', '#7da7be', '#ed8665'],
+      ['Raposa ártica', 'fox', '#e4effb', '#7186a5', '#b0e9fb'],
+      ['Coruja da geada', 'owl', '#d9e3f1', '#6d719f', '#8cddf6'],
+      ['Golem de gelo', 'golem', '#85d9ed', '#2b648f', '#d9fcff'],
+      ['Xamã da nevasca', 'mage', '#97bad9', '#4c638b', '#e5fbff'],
+      ['Carneiro nevado', 'horned', '#d8e9f3', '#7888a8', '#b4cced'],
+      ['Lagarto da geada', 'lizard', '#b5cadc', '#537895', '#e9eeff'],
+      ['Pinguim de gelo', 'penguin', '#829cbc', '#333e60', '#dfefff'],
+      ['Cavaleiro congelado', 'knight', '#83b4cb', '#325574', '#a9ecff'],
+      ['Serpente de avalanche', 'serpent', '#8ed7e8', '#2c678a', '#e5efff']
+    ],
+    world1: [
+      ['Diabrete de brasa', 'goblin', '#ec845f', '#843d43', '#f7c46d'],
+      ['Salamandra vulcânica', 'lizard', '#ed9859', '#743839', '#ffdc83'],
+      ['Golem de magma', 'golem', '#966760', '#4f343b', '#ff9e49'],
+      ['Morcego de cinzas', 'bat', '#a4727c', '#583248', '#f9956c'],
+      ['Cavaleiro de obsidiana', 'knight', '#80627b', '#403447', '#f89064'],
+      ['Carneiro de lava', 'horned', '#ab645f', '#623340', '#ffd07b'],
+      ['Sacerdote das cinzas', 'mage', '#c37a68', '#672f43', '#f4b963'],
+      ['Escorpião de brasa', 'scorpion', '#d57355', '#773f48', '#ffbc71'],
+      ['Sorvedouro de calor', 'jelly', '#f99a5c', '#a34751', '#ffe599'],
+      ['Hidra de magma', 'hydra', '#d98064', '#823d44', '#ffcb65']
+    ],
+    world2: [
+      ['Goblin silvestre', 'goblin', '#a3b85a', '#466337', '#ebaf67'],
+      ['Tronco andarilho', 'stump', '#a8815f', '#543d3a', '#a7c469'],
+      ['Cogumelo vivo', 'fungus', '#d98073', '#894656', '#f5d6a1'],
+      ['Vespa da mata', 'wasp', '#e5ae53', '#674c3d', '#d1f3ba'],
+      ['Besouro de musgo', 'beetle', '#78aa75', '#34584d', '#d3d985'],
+      ['Fada da clareira', 'fairy', '#8ad1ab', '#426d6e', '#f7d686'],
+      ['Cobra de cipó', 'serpent', '#a3ac61', '#495f43', '#e3d88b'],
+      ['Raposa do bosque', 'fox', '#d2a068', '#68494c', '#f3d6ac'],
+      ['Coruja de carvalho', 'owl', '#b29b69', '#5a4c50', '#e2cd84'],
+      ['Javali do espinheiro', 'horned', '#a77c71', '#5b494c', '#e8d4a6']
+    ],
+    world3: [
+      ['Escaravelho dourado', 'beetle', '#d5a856', '#725036', '#50cebe'],
+      ['Cobra das dunas', 'serpent', '#ddad6f', '#865543', '#f5db91'],
+      ['Múmia do oásis', 'mummy', '#dfc6a0', '#8c715f', '#80c9ac'],
+      ['Escorpião do deserto', 'scorpion', '#ce9569', '#874f49', '#ffe09a'],
+      ['Gênio de areia', 'djinn', '#7bc3ba', '#42767e', '#edb766'],
+      ['Chacal das ruínas', 'wolf', '#c68d6c', '#69534c', '#f7d796'],
+      ['Sacerdote do sol', 'mage', '#d3ab67', '#775746', '#76d7cd'],
+      ['Falcão dourado', 'owl', '#d6ad70', '#805340', '#fbe4af'],
+      ['Sentinela do templo', 'knight', '#d5ac65', '#665144', '#56c5b5'],
+      ['Guardião de arenito', 'golem', '#d3a87d', '#85634e', '#f4d582']
+    ],
+    world4: [
+      ['Sonda de reconhecimento', 'probe', '#8cb9ec', '#495184', '#e8a2e7'],
+      ['Lula de nebulosa', 'jelly', '#c792e3', '#665187', '#a0ede8'],
+      ['Guerreiro de meteorito', 'golem', '#a395ca', '#524f7f', '#7de3e8'],
+      ['Mariposa lunar', 'fairy', '#b4a4e9', '#574779', '#e8cdff'],
+      ['Androide orbital', 'robot', '#a0b3d6', '#4a537f', '#8ce1ed'],
+      ['Serpente de cometa', 'serpent', '#8da5d7', '#4b5c88', '#eb9ed3'],
+      ['Oráculo lunar', 'mage', '#c8b6e0', '#644e80', '#a6e5f9'],
+      ['Carapaça de asteroide', 'beetle', '#9289b4', '#514b79', '#bd99eb'],
+      ['Sentinela astral', 'knight', '#b0a8d2', '#53527c', '#ffb2df'],
+      ['Medusa de Andrômeda', 'hydra', '#a38dde', '#53487d', '#a1edea']
+    ],
+    endless: [
+      ['Espectro do abismo', 'djinn', '#a493dc', '#4e467d', '#d3c3ff'],
+      ['Carrasco rúnico', 'knight', '#8d97b3', '#424760', '#d68bc7'],
+      ['Morcego abissal', 'bat', '#a076ad', '#53395f', '#d1a7ef'],
+      ['Olho do vazio', 'jelly', '#a583d1', '#4e426e', '#eaaee9'],
+      ['Colosso de runas', 'golem', '#7c91b2', '#3e4b64', '#9cd3f5'],
+      ['Acólito da fenda', 'mage', '#9380ba', '#494065', '#dcb8eb'],
+      ['Cão abissal', 'wolf', '#898bab', '#42475d', '#dba2eb'],
+      ['Guardião de ossos', 'mummy', '#c1a8b7', '#675466', '#d7b7fb'],
+      ['Rei de espinhos', 'horned', '#a76b91', '#5c385e', '#e6a8e4'],
+      ['Hidra do vazio', 'hydra', '#8a87bc', '#4a426f', '#ecabdb']
+    ],
+    raid_terra: [
+      ['Soldado de barro', 'knight', '#bc9b77', '#665446', '#acd483'],
+      ['Lobo de basalto', 'wolf', '#a19d95', '#525057', '#f0c484'],
+      ['Escorpião de minério', 'scorpion', '#b19c80', '#62564d', '#9ed78f'],
+      ['Guardião de ferro', 'iron', '#a3aeae', '#50585f', '#efb36e'],
+      ['Touro tectônico', 'horned', '#ad8970', '#5d4745', '#eabc83']
+    ],
+    raid_universo: [
+      ['Cavaleiro do eclipse', 'eclipse', '#9a8ac7', '#443960', '#f89bbd'],
+      ['Colosso de meteoro', 'meteor', '#a18cac', '#493c66', '#e8b0e7'],
+      ['Cefalópode do eclipse', 'jelly', '#ad82c8', '#5e467d', '#ffafdf'],
+      ['Sentinela de saturno', 'saturn', '#a18cce', '#524479', '#f4bb8f'],
+      ['Devorador de estrelas', 'hydra', '#b189c5', '#4f3b71', '#fba6b7']
+    ],
+    extraction: [
+      ['Hoplita de bronze', 'knight', '#d5ac66', '#775b4e', '#77c7e5'],
+      ['Harpia do Egeu', 'owl', '#d9cbad', '#7e6870', '#84cddb'],
+      ['Minotauro', 'horned', '#c49a70', '#79544e', '#e8d28c'],
+      ['Colosso de mármore', 'golem', '#d9d4c2', '#8b939e', '#8ccdf0'],
+      ['Ninfa do olival', 'fairy', '#9dbca2', '#537874', '#e5ce7e'],
+      ['Hidra de Lerna', 'hydra', '#9bad73', '#4b6c57', '#f3c679'],
+      ['Oráculo de Delfos', 'mage', '#d6b791', '#967269', '#8adddf'],
+      ['Serpente de bronze', 'serpent', '#bc986d', '#745e4e', '#7bceb2'],
+      ['Cão de Hades', 'wolf', '#9c8181', '#584b58', '#f5a57d'],
+      ['Autômato de Hefesto', 'robot', '#d2ad7e', '#846451', '#f6d881']
+    ],
+    training: [
+      ['Recruta de palha', 'mummy', '#d9bd83', '#8d7057', '#8dc8bd'],
+      ['Batedor de pano', 'goblin', '#96b9ac', '#55767b', '#edd29b'],
+      ['Vigia de madeira', 'stump', '#bf9e70', '#796052', '#d9a377'],
+      ['Pássaro de corda', 'owl', '#b4b2c4', '#716e8f', '#f1ce8d'],
+      ['Autômato de treino', 'robot', '#a8b8be', '#627481', '#eeaa7e'],
+      ['Escudeiro de prática', 'knight', '#9eabc5', '#5d6887', '#e7b881'],
+      ['Alvo voador', 'probe', '#adbfcc', '#6b798f', '#e9b390'],
+      ['Mascote de feltro', 'wolf', '#c2a193', '#807079', '#f5dba6'],
+      ['Marionete de arena', 'mage', '#b7a5cc', '#706a94', '#e5bc89'],
+      ['Golem de cortiça', 'golem', '#cca97b', '#8b6b55', '#e5d38f']
+    ]
+  };
+
+  function getEnemyModel(e, gameObj) {
+    const theme = gameObj && gameObj.mode === 'training' ? 'training' : getThemeKey(gameObj);
+    const roster = ENEMY_MODELS[theme];
+    let tier = 0;
+    if (theme.startsWith('world')) tier = (gameObj && gameObj.phase) || 0;
+    if (theme === 'endless' || theme === 'extraction' || theme === 'training') {
+      tier = Math.floor(Math.max(0, (e.spawnWave || 1) - 1) / 5);
+    }
+    // Consecutive spawns cycle through the unlocked appearances without consuming game RNG.
+    const count = Math.min(roster.length, 5 + tier);
+    return roster[(e.id || 0) % count];
   }
 
   /* ========================================================================
@@ -628,416 +754,512 @@
     ctx.restore();
   }
 
-  /* ========================================================================
-   *  Regular Enemy Drawing (Crisp, Distinct per World, Simpler than Towers)
-   * ====================================================================== */
+  // Paint each model once. The battle only moves and lights its cached image.
+  const enemySprites = new WeakMap();
 
-  function drawAngryEyes(ctx, ex, ey, r, eyeCol) {
-    ctx.fillStyle = eyeCol || '#fef08a';
-    ctx.beginPath(); ctx.arc(ex - r * 0.28, ey, r * 0.14, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + r * 0.28, ey, r * 0.14, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(ex - r * 0.48, ey - r * 0.22); ctx.lineTo(ex - r * 0.12, ey - r * 0.08);
-    ctx.moveTo(ex + r * 0.48, ey - r * 0.22); ctx.lineTo(ex + r * 0.12, ey - r * 0.08);
-    ctx.stroke();
+  function enemyPainter(ctx, model) {
+    const [, , light, shade, trim] = model;
+    const ink = '#1d2438';
+    const pale = '#fff2d8';
+    const coat = ctx.createLinearGradient(-15, -24, 13, 28);
+    coat.addColorStop(0, light);
+    coat.addColorStop(1, shade);
+
+    const shape = (points, fill = coat, line = ink, width = 1.9) => poly(ctx, points, fill, line, width);
+    const oval = (x, y, rx, ry, fill = coat, rotation = 0) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+    };
+    const line = (points, color = trim, width = 1.8) => {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const point of points.slice(1)) ctx.lineTo(...point);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    };
+    const curve = (points, fill) => {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const control of points.slice(1)) ctx.quadraticCurveTo(...control);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.9;
+      ctx.stroke();
+    };
+    const dot = (x, y, radius, color = trim) => circle(ctx, x, y, radius, color);
+    const eye = (x, y, radius = 3) => {
+      dot(x, y, radius + 1.4, ink);
+      dot(x, y, radius, pale);
+      dot(x + radius * 0.25, y, radius * 0.53, ink);
+      dot(x + radius * 0.15, y - radius * 0.35, radius * 0.26, '#ffffff');
+    };
+    const pair = (y, dx = 5, size = 2.6) => {
+      eye(-dx, y, size);
+      eye(dx, y, size);
+    };
+    const feet = (y = 17) => {
+      oval(-7, y, 5, 3, shade);
+      oval(7, y, 5, 3, shade);
+    };
+    const jewel = (x, y, r = 4) => {
+      shape([[x,y-r],[x+r*0.68,y],[x,y+r],[x-r*0.68,y]], trim, ink, 1.25);
+      line([[x,y-r+1],[x-r*0.52,y],[x,y+0.7]], pale, 0.9);
+    };
+
+    return { shape, oval, line, curve, dot, eye, pair, feet, jewel, ink, pale, light, shade, trim, coat };
   }
 
-  function drawRegularEnemy(ctx, e, gameObj, time) {
-    const vis = getEnemyVisual(e.type, gameObj);
-    const kind = vis ? vis.kind : e.type;
-    const baseCol = e.hitFlash > 0 ? '#ffffff' : (vis ? vis.color : e.color);
-    const accCol = e.hitFlash > 0 ? '#ffffff' : (vis ? vis.accent : '#fde047');
+  const creatureArt = {
+    snowman(p) {
+      const { shape, oval, line, dot, pair, trim, shade, pale, ink } = p;
+      line([[-8,4],[-18,-1],[-22,-8]], ink, 4);
+      line([[8,5],[18,-2],[21,-10]], ink, 4);
+      line([[18,-2],[23,-3]], trim, 2);
+      line([[-18,-1],[-23,-2]], trim, 2);
+      oval(0, 9, 13, 11);
+      oval(-1, -7, 10.5, 10.5);
+      shape([[-10,-1],[-3,1],[9,-3],[10,2],[6,4],[10,12],[5,14],[1,5],[-7,4]], trim);
+      shape([[-14,-14],[11,-15],[10,-11],[-12,-11]], shade);
+      shape([[-8,-14],[-6,-23],[5,-24],[8,-15]], shade);
+      line([[-6,-16],[6,-17]], trim, 2.3);
+      pair(-9, 3.8, 1.65);
+      shape([[-1,-7],[9,-6],[0,-3]], '#f39166', ink, 1.3);
+      dot(-1, 9, 1.5, ink); dot(-1, 15, 1.5, ink);
+      line([[-8,11],[-7,14],[-4,16]], pale, 1.65);
+    },
+    wolf(p) {
+      const { shape, oval, curve, line, dot, pair, feet, light, shade, trim, pale } = p;
+      curve([[9,13],[28,11,23,-7],[13,-3,10,6],[7,9,9,13]], light);
+      feet(17);
+      oval(-1, 8, 12, 10);
+      shape([[-12,-6],[-15,-22],[-3,-14],[3,-14],[15,-22],[13,-5],[9,5],[0,11],[-9,5]]);
+      shape([[-11,-8],[-12,-17],[-5,-11]], trim, null);
+      shape([[11,-8],[12,-17],[5,-11]], trim, null);
+      shape([[-10,-1],[-4,0],[0,-4],[4,0],[10,-1],[5,6],[0,9],[-5,6]], pale, shade, 1);
+      pair(-5, 5, 2.35);
+      dot(0, 2, 2, shade);
+      line([[0,4],[-2,6],[0,7],[2,6]], shade, 1.25);
+    },
+    fox(p) {
+      const { shape, oval, curve, line, eye, feet, light, shade, trim, pale, ink, coat } = p;
+      feet(16);
+      oval(-4, 7, 10, 10);
+      curve([[-2,13],[13,24,22,9],[27,1,18,-3],[19,2,12,3],[8,11,-2,13]], light);
+      shape([[10,10],[17,6],[19,1],[18,-3],[23,-1],[24,4],[21,10],[17,13]], pale, null);
+      shape([[-15,-7],[-16,-20],[-7,-14],[-3,-16],[-2,-22],[5,-13],[10,-8],[15,-2],[11,3],[3,6],[-9,1]], coat);
+      shape([[-12,-9],[-14,-17],[-8,-12]], trim, null);
+      shape([[-7,-1],[1,-3],[8,-2],[15,-2],[11,3],[3,6],[-6,3]], pale, shade, 0.9);
+      eye(3, -6, 2.65);
+      line([[8,-1],[12,0],[14,-1]], ink, 1.5);
+    },
+    owl(p) {
+      const { shape, oval, line, pair, feet, trim, light, shade, pale } = p;
+      feet(16);
+      oval(0, 3, 10, 15);
+      for (const side of [-1, 1]) {
+        shape([[side*4,-3],[side*16,-10],[side*22,-8],[side*18,3],[side*16,8],[side*13,6],[side*10,14],[side*5,12]]);
+        line([[side*20,-6],[side*13,0],[side*8,8]], light, 1.75);
+        line([[side*17,0],[side*13,6]], shade, 1.4);
+      }
+      shape([[-11,-7],[-12,-19],[-4,-14],[4,-14],[12,-19],[11,-7],[6,2],[-6,2]]);
+      oval(-5, -8, 4.5, 4.4, pale); oval(5, -8, 4.5, 4.4, pale);
+      pair(-8, 5, 1.8);
+      shape([[-2,-5],[2,-5],[0,0]], trim);
+      line([[-5,6],[0,8],[5,6]], trim, 2);
+      line([[-3,11],[0,12],[3,11]], light, 1.5);
+    },
+    golem(p) {
+      const { shape, line, jewel, pair, light, shade, trim } = p;
+      shape([[-12,8],[-3,8],[-3,20],[-15,20],[-16,16]], shade);
+      shape([[3,8],[12,8],[16,16],[15,20],[3,20]], shade);
+      shape([[-16,-9],[-11,-18],[8,-19],[16,-12],[18,6],[11,14],[-9,13],[-17,6]]);
+      shape([[-17,-7],[-22,-6],[-24,2],[-22,12],[-15,13],[-11,3]], shade);
+      shape([[17,-7],[22,-6],[24,2],[22,12],[15,13],[11,3]]);
+      shape([[-10,-13],[-6,-22],[7,-21],[12,-13],[9,-5],[-7,-4]], light);
+      shape([[-8,-10],[9,-11],[6,-5],[-5,-5]], shade, null);
+      pair(-9, 4, 1.5);
+      jewel(0, 3, 5);
+      line([[-21,7],[-17,4],[-19,-1]], trim, 1.85);
+      line([[21,8],[18,4],[21,1]], trim, 1.85);
+      line([[-10,8],[-4,12],[2,10],[6,12],[11,8]], light, 1.5);
+    },
+    mage(p) {
+      const { shape, oval, line, jewel, pair, trim, light, shade, pale, ink } = p;
+      line([[15,18],[19,-16]], ink, 4.6);
+      line([[15,18],[19,-16]], trim, 2.2);
+      jewel(19, -18, 7);
+      shape([[-7,-9],[7,-8],[12,5],[16,18],[5,20],[-6,19],[-16,15],[-12,3]]);
+      shape([[-7,-8],[-2,2],[-4,15],[-11,16],[-8,3]], light, null);
+      line([[-13,14],[-3,17],[9,17]], trim, 1.8);
+      oval(0, -8, 8, 8, shade);
+      oval(0, -7, 4.6, 5.2, pale);
+      pair(-7, 2.2, 1.2);
+      shape([[-12,-10],[-7,-13],[-3,-23],[5,-21],[7,-14],[13,-11],[8,-8],[-7,-8]]);
+      line([[-7,-12],[0,-11],[9,-12]], trim, 1.75);
+      jewel(0, 4, 3.8);
+    },
+    horned(p) {
+      const { shape, oval, curve, line, pair, feet, light, shade, trim, pale } = p;
+      feet(18);
+      oval(0, 6, 14, 12);
+      curve([[-6,-11],[-22,-10,-19,-23],[-26,-8,-15,-4],[-7,-4,-6,-11]], pale);
+      curve([[6,-11],[22,-10,19,-23],[26,-8,15,-4],[7,-4,6,-11]], pale);
+      shape([[-10,-10],[-4,-15],[4,-15],[10,-10],[12,0],[6,9],[-6,9],[-12,0]]);
+      oval(0, 3, 7, 5, light);
+      pair(-5, 4.7, 2.2);
+      oval(0, 3.4, 3, 1.8, shade);
+      line([[-7,10],[-4,13],[0,11],[4,13],[7,10]], trim, 1.8);
+    },
+    lizard(p) {
+      const { shape, oval, curve, line, pair, feet, light, shade, trim } = p;
+      curve([[4,12],[23,16,21,-4],[19,5,7,3],[-1,5,4,12]], shade);
+      feet(15);
+      oval(0, 5, 11, 12);
+      for (const x of [-9,-3,3,9]) shape([[x-3,5],[x,-1],[x+3,5]], trim, shade, 1);
+      shape([[-10,-10],[-6,-16],[6,-16],[10,-10],[9,-2],[5,1],[-5,1],[-10,-2]]);
+      shape([[-7,-5],[7,-5],[9,-1],[5,3],[-5,3],[-9,-1]], light);
+      pair(-9, 5, 2.75);
+      line([[-5,0],[3,0],[6,-1]], shade, 1.35);
+    },
+    penguin(p) {
+      const { shape, oval, line, pair, feet, light, trim, pale } = p;
+      feet(16);
+      shape([[-8,-5],[-17,4],[-16,10],[-9,8]]);
+      shape([[8,-5],[17,4],[16,10],[9,8]]);
+      oval(0, 3, 11, 15);
+      oval(0, 5, 7, 10, pale);
+      oval(0, -9, 10, 9);
+      pair(-9, 3.9, 1.75);
+      shape([[-4,-6],[4,-6],[0,-1]], '#ffbd73');
+      shape([[-10,-1],[-2,1],[9,-2],[9,2],[7,3],[9,10],[5,11],[2,4],[-8,3]], trim);
+      line([[-8,2],[-1,3],[6,2]], light, 1.2);
+    },
+    knight(p) {
+      const { shape, line, jewel, feet, light, shade, trim, ink } = p;
+      feet(18);
+      shape([[-10,-8],[10,-8],[14,5],[8,16],[-8,16],[-14,5]]);
+      line([[15,15],[19,-18]], ink, 4.1);
+      line([[15,15],[19,-18]], light, 2.15);
+      shape([[19,-24],[22,-16],[17,-15]], trim);
+      shape([[-17,-3],[-12,-7],[-7,-1],[-8,10],[-13,14],[-18,9]], shade);
+      jewel(-12, 3, 4);
+      shape([[-10,-9],[-8,-17],[0,-20],[8,-17],[10,-9],[6,-2],[-6,-2]]);
+      shape([[-8,-12],[8,-12],[6,-7],[-6,-7]], ink, null);
+      line([[-6,-10],[-1,-9],[6,-10]], trim, 1.5);
+      line([[-5,-17],[0,-19],[5,-17]], light, 1.5);
+      line([[-5,4],[0,8],[6,4]], trim, 1.6);
+    },
+    serpent(p) {
+      const { shape, curve, line, pair, dot, shade, light, trim } = p;
+      curve([[-18,11],[-15,2,-6,6],[-14,8,-10,12],[3,13,8,7],[11,2,5,-1],[1,-7,8,-7],[19,-2,17,8],[14,20,0,20],[-17,21,-18,11]], shade);
+      line([[-11,16],[-1,16],[9,14],[13,10]], trim, 2.2);
+      shape([[-12,-10],[-10,-16],[-5,-19],[5,-19],[10,-16],[12,-10],[7,-5],[4,4],[-4,4],[-7,-5]]);
+      shape([[-5,-6],[5,-6],[6,-2],[3,3],[-3,3],[-6,-2]], light);
+      pair(-10, 5, 2.35);
+      dot(-2, -4, 1, shade); dot(2, -4, 1, shade);
+      line([[0,2],[0,7],[-2,9]], '#ef8e83', 1.4);
+      line([[0,7],[2,9]], '#ef8e83', 1.4);
+    },
+    goblin(p) {
+      const { shape, oval, line, pair, feet, light, shade, trim, pale } = p;
+      feet(17);
+      shape([[-8,-1],[8,-1],[13,10],[7,16],[-7,16],[-12,9]], shade);
+      oval(-11, 8, 3.5, 5, light);
+      oval(11, 8, 3.5, 5, light);
+      shape([[-8,-10],[-19,-16],[-16,-6],[-8,-2]]);
+      shape([[8,-10],[19,-16],[16,-6],[8,-2]]);
+      line([[-17,-13],[-11,-6]], trim, 2);
+      line([[17,-13],[11,-6]], trim, 2);
+      shape([[-11,-9],[-8,-15],[-2,-17],[7,-15],[12,-9],[11,-1],[5,6],[-5,5],[-11,-1]]);
+      shape([[-6,-13],[-2,-19],[4,-16],[7,-12]], shade);
+      pair(-7, 5, 2.35);
+      oval(0, -3, 3, 2, light);
+      line([[-5,1],[0,3],[5,1]], shade, 1.5);
+      shape([[-5,1],[-3,-2],[-3,2]], pale, null);
+      shape([[5,1],[3,-2],[3,2]], pale, null);
+      line([[-6,10],[6,10]], trim, 2.1);
+    },
+    stump(p) {
+      const { shape, oval, line, pair, light, shade, trim, ink } = p;
+      shape([[-10,8],[-14,14],[-19,18],[-7,17],[-4,11],[1,12],[9,20],[15,19],[11,10]], shade);
+      line([[-10,3],[-18,-3],[-21,-11]], ink, 5);
+      line([[10,3],[17,-4],[21,-7]], ink, 5);
+      line([[-10,3],[-18,-3],[-21,-11]], light, 2.2);
+      line([[10,3],[17,-4],[21,-7]], light, 2.2);
+      shape([[-13,-13],[-9,-17],[9,-17],[13,-12],[10,-2],[13,11],[5,15],[-6,15],[-13,10]]);
+      oval(0, -14, 11, 5, light);
+      oval(0, -14, 6, 2.5, shade);
+      shape([[-12,-14],[-8,-23],[-2,-16],[5,-21],[11,-15],[7,-11],[1,-13],[-8,-10]], trim);
+      pair(-3, 4.7, 2.7);
+      line([[-7,1],[-9,6],[-7,10]], shade, 2);
+      line([[7,1],[9,6],[7,10]], shade, 2);
+      line([[-4,6],[0,7],[4,6]], ink, 2);
+    },
+    fungus(p) {
+      const { shape, curve, oval, line, pair, feet, dot, trim, pale, shade } = p;
+      feet(15);
+      oval(0, 5, 9, 12, pale);
+      shape([[-7,4],[-12,6],[-13,10],[-7,10]], trim);
+      shape([[7,4],[12,6],[13,10],[7,10]], trim);
+      curve([[-18,-3],[-17,-17,-5,-21],[9,-25,16,-11],[20,-5,18,-1],[1,5,-18,-3]], shade);
+      curve([[-18,-6],[-17,-19,-4,-22],[9,-24,17,-11],[8,-4,-5,-4],[-12,-4,-18,-6]], p.coat);
+      dot(-9, -13, 2.7, pale); dot(1, -16, 3.5, pale); dot(10, -13, 2.6, trim);
+      pair(4, 3.7, 1.9);
+      line([[-2,9],[0,10],[3,9]], shade, 1.6);
+    },
+    wasp(p) {
+      const { shape, oval, line, pair, light, shade, trim, pale } = p;
+      oval(-12, -5, 5.5, 11, trim, -0.6); oval(12, -5, 5.5, 11, trim, 0.6);
+      line([[-17,-12],[-12,-5],[-9,0]], pale, 1.35);
+      line([[17,-12],[12,-5],[9,0]], pale, 1.35);
+      shape([[-5,12],[5,12],[0,22]], shade);
+      oval(0, 5, 9, 12);
+      line([[-7,3],[0,5],[7,3]], shade, 4);
+      line([[-6,9],[0,11],[6,9]], shade, 3.2);
+      oval(0, -7, 8, 7, light);
+      line([[-4,-12],[-7,-19],[-10,-19]], shade, 2.2);
+      line([[4,-12],[7,-19],[10,-19]], shade, 2.2);
+      pair(-7, 3.4, 2.25);
+    },
+    beetle(p) {
+      const { shape, oval, line, pair, jewel, ink, light, shade, trim } = p;
+      for (const side of [-1, 1]) {
+        for (const y of [-5, 2, 9]) {
+          const leg = [[side*7,y],[side*14,y+1],[side*18,y+5]];
+          line(leg, ink, 3.9); line(leg, shade, 2.1);
+        }
+        shape([[side*3,-7],[side*11,-14],[side*9,-22],[side*5,-18],[side*5,-13]], light);
+      }
+      oval(0, 3, 11.5, 14);
+      oval(0, -8, 7, 6, shade);
+      line([[0,-2],[0,15]], trim, 1.9);
+      line([[-6,0],[-8,5],[-6,10]], light, 2);
+      line([[6,0],[8,5],[6,10]], light, 1.4);
+      pair(-9, 3.2, 1.55);
+      jewel(0, 4, 3.6);
+    },
+    fairy(p) {
+      const { shape, oval, line, pair, jewel, trim, pale, light, shade } = p;
+      for (const side of [-1, 1]) {
+        oval(side*12, -4, 6, 12, trim, side*0.7);
+        oval(side*10, 6, 5, 7, light, side*-0.6);
+        line([[side*5,1],[side*14,-10],[side*19,-12]], pale, 1.25);
+        line([[side*7,3],[side*14,0],[side*18,-2]], pale, 1.1);
+      }
+      shape([[-4,-3],[4,-3],[5,6],[9,12],[4,16],[0,13],[-4,16],[-9,12],[-5,6]], shade);
+      oval(0, -7, 6.5, 7.6, light);
+      shape([[-7,-7],[-6,-14],[0,-17],[7,-13],[7,-7],[1,-11],[-2,-8]], shade);
+      pair(-7, 2.5, 1.65);
+      jewel(0, 4, 4);
+    },
+    mummy(p) {
+      const { shape, oval, line, pair, feet, light, shade, trim } = p;
+      feet(18);
+      shape([[-7,-5],[8,-7],[12,11],[7,16],[-8,15],[-12,8]]);
+      oval(-12, 6, 4, 8, light, -0.28); oval(12, 4, 4, 8, light, 0.35);
+      oval(0, -8, 9, 11);
+      shape([[-8,-11],[8,-14],[8,-7],[-8,-6]], shade, null);
+      pair(-10, 4, 2.0);
+      line([[-7,-15],[-1,-16],[6,-17]], light, 2);
+      line([[-8,-5],[2,-7],[7,-7]], light, 2.35);
+      line([[-7,0],[2,-2],[7,-3]], shade, 2);
+      line([[-8,6],[1,2],[8,3]], light, 2.25);
+      line([[-7,12],[1,8],[7,9],[12,8]], shade, 2);
+      line([[-4,14],[2,12],[7,13]], trim, 1.4);
+    },
+    scorpion(p) {
+      const { shape, oval, line, pair, shade, light, trim, ink } = p;
+      for (const side of [-1, 1]) {
+        for (const y of [-2, 4, 9]) line([[0,y],[side*11,y],[side*16,y+6]], ink, 2.8);
+        shape([[side*8,-5],[side*14,-9],[side*17,-15],[side*22,-12],[side*18,-9],[side*22,-8],[side*19,-4],[side*13,-2]]);
+        line([[side*11,-5],[side*16,-9],[side*18,-12]], light, 1.65);
+      }
+      line([[0,10],[0,18],[7,20],[13,16],[13,9]], ink, 6.5);
+      line([[0,10],[0,18],[7,20],[13,16],[13,9]], trim, 3.4);
+      shape([[10,8],[15,6],[17,10],[12,13]], shade);
+      oval(0, 3, 9, 11);
+      line([[-6,4],[0,7],[6,4]], trim, 1.7);
+      line([[-5,9],[0,11],[5,9]], shade, 1.6);
+      pair(-4, 3.6, 2.1);
+    },
+    djinn(p) {
+      const { shape, oval, curve, line, pair, jewel, shade, light, trim } = p;
+      curve([[-11,-8],[-17,-23,-2,-23],[13,-25,14,-9],[20,-4,13,5],[17,16,23,15],[13,23,5,16],[3,13,-5,13],[-20,14,-14,0],[-14,-4,-11,-8]], p.coat);
+      line([[-11,2],[-9,10],[-1,12]], light, 2.1);
+      line([[6,12],[13,16],[18,17]], trim, 1.85);
+      oval(0, -7, 9, 8, shade);
+      shape([[-9,-12],[-5,-18],[0,-20],[6,-18],[10,-13],[4,-12],[-4,-12]], trim);
+      pair(-7, 4.4, 2.4);
+      jewel(0, 2, 4.5);
+    },
+    probe(p) {
+      const { shape, oval, line, dot, jewel, trim, light, shade, ink } = p;
+      for (const side of [-1, 1]) {
+        shape([[side*7,-7],[side*17,-15],[side*22,-9],[side*19,4],[side*14,10],[side*6,7]], shade);
+        line([[side*20,-8],[side*17,2],[side*12,6]], trim, 2.6);
+        dot(side*14, -6, 1.45, light);
+      }
+      shape([[-6,5],[6,5],[9,12],[5,16],[-5,16],[-9,12]], shade);
+      oval(0, -2, 12, 13);
+      oval(0, -3, 8, 6, ink);
+      jewel(0, -3, 4.8);
+      line([[-7,-11],[-2,-14],[4,-14],[8,-10]], light, 1.6);
+      line([[-4,15],[0,20],[4,15]], trim, 2);
+    },
+    jelly(p) {
+      const { shape, curve, line, eye, oval, shade, trim, light, ink } = p;
+      for (const x of [-11,-4,4,11]) {
+        line([[x,4],[x*1.26,10],[x*0.82,16],[x*1.14,20]], ink, 4.6);
+        line([[x,4],[x*1.26,10],[x*0.82,16],[x*1.14,20]], trim, 2.15);
+      }
+      curve([[-17,1],[-16,-14,0,-18],[15,-18,17,0],[9,8,0,5],[-10,8,-17,1]], p.coat);
+      shape([[-14,0],[-8,3],[-4,1],[0,4],[4,1],[8,3],[14,0],[13,4],[7,7],[0,6],[-7,7],[-13,4]], shade, null);
+      oval(0, -5, 8, 7, shade);
+      eye(0, -5, 5.2);
+      line([[-12,-6],[-9,-11],[-5,-13]], light, 2.1);
+    },
+    robot(p) {
+      const { shape, oval, line, dot, jewel, feet, light, shade, trim, ink } = p;
+      feet(16);
+      shape([[-9,-3],[9,-3],[10,10],[6,14],[-6,14],[-10,10]]);
+      oval(-11, 6, 3.7, 6, shade, -0.2); oval(11, 6, 3.7, 6, shade, 0.2);
+      line([[4,-13],[7,-21],[11,-21]], ink, 2.7);
+      dot(11, -21, 2, trim);
+      shape([[-12,-15],[-8,-18],[8,-18],[12,-15],[12,-5],[8,-2],[-8,-2],[-12,-5]]);
+      shape([[-9,-13],[9,-13],[9,-6],[-9,-6]], ink);
+      line([[-6,-9],[-2,-9]], trim, 2.7);
+      line([[2,-9],[6,-9]], trim, 2.7);
+      jewel(0, 5, 4);
+      line([[-6,11],[6,11]], light, 1.7);
+    },
+    iron(p) {
+      const { shape, oval, line, dot, jewel, trim, light, shade, ink } = p;
+      for (const side of [-1, 1]) {
+        shape([[side*3,9],[side*11,9],[side*15,18],[side*5,20]], shade);
+        shape([[side*9,-10],[side*21,-15],[side*23,-7],[side*20,4],[side*12,3]]);
+        oval(side*17, 8, 6, 7, shade);
+        line([[side*14,5],[side*19,4],[side*21,8]], light, 1.6);
+        dot(side*16, -8, 1.6, trim);
+      }
+      shape([[-14,-8],[0,-15],[14,-8],[11,10],[0,16],[-11,10]]);
+      shape([[-9,-16],[-4,-21],[4,-21],[9,-16],[6,-8],[-6,-8]], shade);
+      line([[-6,-15],[0,-13],[6,-15]], trim, 2.2);
+      jewel(0, 1, 5.5);
+      line([[-10,7],[-8,10],[-4,11]], light, 1.6);
+      dot(0, 9, 1.5, ink);
+    },
+    eclipse(p) {
+      const { shape, oval, line, jewel, light, shade, trim, ink } = p;
+      shape([[-5,-8],[-11,0],[-18,13],[-10,11],[-5,18],[0,15],[6,20],[11,12],[19,15],[12,1],[5,-8]], shade);
+      line([[-4,-5],[-10,5],[-14,12]], light, 1.9);
+      line([[5,-5],[10,5],[15,12]], trim, 1.4);
+      oval(0, -8, 11, 11, trim);
+      oval(1, -9, 8.3, 8.3, ink);
+      line([[-7,-9],[-3,-8],[2,-10],[6,-9]], light, 1.7);
+      shape([[-8,-17],[-12,-22],[-5,-20],[0,-24],[5,-20],[12,-22],[8,-17]], shade);
+      jewel(0, 5, 4);
+    },
+    meteor(p) {
+      const { shape, line, dot, eye, shade, light, trim } = p;
+      shape([[-16,12],[-13,1],[-8,-4],[-5,-15],[4,-20],[7,-24],[14,-18],[11,-12],[18,-13],[13,-6],[20,-7],[16,-2],[9,5],[8,14],[1,20],[-10,19]], trim);
+      shape([[-18,9],[-15,0],[-9,-6],[-3,-7],[6,-3],[10,4],[7,14],[0,20],[-11,18]], shade);
+      shape([[-14,1],[-9,-5],[-1,-5],[5,0],[4,5],[-8,10],[-14,8]]);
+      line([[-13,10],[-6,8],[-6,14],[-2,17]], trim, 1.85);
+      line([[2,-5],[6,-11],[8,-17]], light, 1.4);
+      eye(-4, 3, 3.65);
+      dot(18, -16, 1.45, light);
+    },
+    saturn(p) {
+      const { shape, oval, line, eye, trim, light, shade } = p;
+      oval(0, 0, 21, 7.2, shade, -0.36);
+      oval(0, 0, 12, 14, p.coat, -0.35);
+      line([[-17,10],[-8,9],[4,6],[15,0],[21,-5]], trim, 2.1);
+      line([[-14,12],[-5,11],[8,7],[17,2]], light, 1.05);
+      line([[-6,-9],[0,-11],[5,-9]], light, 1.75);
+      eye(0, -2, 4.1);
+      shape([[-5,10],[0,16],[4,9]], shade);
+    },
+    bat(p) {
+      const { shape, curve, line, oval, pair, trim, light, shade } = p;
+      for (const side of [-1, 1]) {
+        curve([[side*3,1],[side*12,-17,side*23,-16],[side*19,-7,side*21,6],[side*14,0,side*12,10],[side*10,7,side*5,12],[side*3,8,side*3,1]], shade);
+        line([[side*5,3],[side*11,-5],[side*21,-14]], light, 1.7);
+        line([[side*9,-2],[side*15,0],[side*19,2]], trim, 1.1);
+      }
+      oval(0, 6, 7, 10);
+      shape([[-8,-8],[-10,-18],[-3,-14],[3,-14],[10,-18],[8,-8],[7,-1],[0,4],[-7,-1]]);
+      pair(-7, 3.8, 2.3);
+      shape([[-4,-1],[0,1],[4,-1],[2,4],[0,2],[-2,4]], trim, shade, 0.9);
+    },
+    hydra(p) {
+      const { shape, oval, line, eye, shade, trim, light, ink } = p;
+      oval(0, 13, 12, 7, shade);
+      for (const x of [-14, 14, 0]) {
+        const y = x === 0 ? -14 : -5;
+        const neck = [[0,12],[x*0.68,6],[x,y]];
+        line(neck, ink, 7.5);
+        line(neck, light, 4.5);
+        shape([[x-6,y],[x-5,y-5],[x-3,y-9],[x,y-6],[x+4,y-8],[x+6,y-3],[x+7,y+2],[x+4,y+5],[x-4,y+4]]);
+        eye(x, y-1, 2.4);
+        line([[x-3,y+3],[x+4,y+3]], trim, 1.2);
+      }
+      shape([[-12,11],[-6,9],[-2,12],[4,9],[11,13],[7,17],[-6,17]], shade);
+      line([[-7,14],[-2,15],[3,14],[7,15]], trim, 1.6);
+    },
+    dummy(p) {
+      const { shape, oval, line, trim, light, shade, ink } = p;
+      oval(0, 19, 14, 4, shade);
+      line([[0,20],[0,-6]], ink, 5);
+      line([[0,20],[0,-6]], light, 2.5);
+      shape([[-13,-7],[-8,-17],[7,-17],[13,-10],[12,2],[6,8],[-7,8],[-13,2]]);
+      oval(0, -4, 9, 8, trim);
+      oval(0, -4, 5.6, 5, '#f5cbc1');
+      oval(0, -4, 2.5, 2.3, '#a05058');
+      line([[-9,7],[-15,12],[-18,11]], shade, 3);
+      line([[9,7],[15,12],[18,11]], shade, 3);
+    }
+  };
+
+  const PRACTICE_TARGET = ['Alvo de treinamento', 'dummy', '#d6b886', '#755552', '#bf6a68'];
+  const PRACTICE_BOSS = ['Mestre da arena', 'robot', '#c5a97e', '#535a6d', '#ff9c78'];
+
+  function enemySprite(model) {
+    let canvas = enemySprites.get(model);
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 104;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(52, 52);
+      ctx.scale(2, 2);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      creatureArt[model[1]](enemyPainter(ctx, model));
+      enemySprites.set(model, canvas);
+    }
+    return canvas;
+  }
+
+  function drawTexturedEnemy(ctx, e, model, time) {
+    const sprite = enemySprite(model);
     const r = e.radius;
-    const wob = Math.sin(time * 7 + e.id) * 1.1;
+    const sway = e.dummy ? 0 : Math.sin(time * 7 + (e.id || 0)) * 0.8;
 
     ctx.save();
-    ctx.translate(e.x, e.y + wob * 0.5);
-
-    // Subtle ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.translate(e.x, e.y);
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.85, r * 0.85, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, r * 0.78, r * 0.82, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#0a0f1f99';
     ctx.fill();
-
-    switch (kind) {
-      /* ---------------- MUNDO 1: GELO ---------------- */
-      case 'ice_snowball': // Bola de Neve Malvada
-        circle(ctx, 0, 0, r, baseCol, accCol, 1.8);
-        circle(ctx, -r * 0.3, -r * 0.3, r * 0.22, '#ffffff');
-        drawAngryEyes(ctx, 0, -1, r, '#0284c7');
-        break;
-      case 'ice_shard': // Floco Cortante
-        ctx.save(); ctx.rotate(time * 5 + e.id);
-        starPath(ctx, 0, 0, 6, r + 2, r * 0.45, 0);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.restore();
-        drawAngryEyes(ctx, 0, 0, r * 0.9, '#0f172a');
-        break;
-      case 'ice_snowman': // Boneco de Neve do Mal
-        circle(ctx, 0, 3, r * 0.85, baseCol, '#94a3b8', 1.5);
-        circle(ctx, 0, -r * 0.45, r * 0.58, baseCol, '#94a3b8', 1.5);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-r * 0.5, -r * 0.95, r, 3);
-        ctx.fillRect(-r * 0.34, -r * 1.4, r * 0.68, r * 0.48);
-        poly(ctx, [[0, -r * 0.38], [r * 0.55, -r * 0.28], [0, -r * 0.2]], accCol);
-        drawAngryEyes(ctx, 0, -r * 0.52, r * 0.75, '#ef4444');
-        break;
-      case 'ice_twin': // Boneco Gêmeo (dois mini-bonecos lado a lado que se dividem)
-        circle(ctx, -r * 0.36, 1, r * 0.62, baseCol, accCol, 1.5);
-        circle(ctx, r * 0.36, 1, r * 0.62, baseCol, accCol, 1.5);
-        poly(ctx, [[-r * 0.55, -r * 0.4], [-r * 0.36, -r * 0.9], [-r * 0.17, -r * 0.4]], accCol);
-        poly(ctx, [[r * 0.17, -r * 0.4], [r * 0.36, -r * 0.9], [r * 0.55, -r * 0.4]], accCol);
-        drawAngryEyes(ctx, 0, 0, r * 0.8, '#0284c7');
-        break;
-      case 'ice_cube': // Golem de Gelo
-        rr(ctx, -r * 0.9, -r * 0.9, r * 1.8, r * 1.8, 3);
-        ctx.fillStyle = baseCol; ctx.fill();
-        ctx.strokeStyle = accCol; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.7); ctx.lineTo(0, -r * 0.2); ctx.stroke();
-        drawAngryEyes(ctx, 0, -1, r, '#e0f2fe');
-        break;
-      case 'ice_slime': // Slime Glacial
-        ctx.beginPath();
-        ctx.arc(0, 2, r * 0.92, Math.PI, 0);
-        ctx.quadraticCurveTo(r * 0.92, r * 0.8, 0, r * 0.8);
-        ctx.quadraticCurveTo(-r * 0.92, r * 0.8, -r * 0.92, 2);
-        ctx.closePath();
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        drawAngryEyes(ctx, 0, 0, r, '#0f172a');
-        break;
-      case 'ice_shaman': // Xamã da Nevasca
-        poly(ctx, [[0, -r * 1.15], [r * 0.85, r * 0.85], [-r * 0.85, r * 0.85]], baseCol, accCol, 1.6);
-        circle(ctx, 0, -r * 1.15, 3, '#fff');
-        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', 0, 2);
-        break;
-
-      /* ---------------- MUNDO 2: VULCÃO ---------------- */
-      case 'lava_imp': // Diabrete de Brasa
-        poly(ctx, [[-r * 0.55, -r * 0.45], [-r * 0.85, -r * 1.25], [-r * 0.15, -r * 0.75]], accCol);
-        poly(ctx, [[r * 0.55, -r * 0.45], [r * 0.85, -r * 1.25], [r * 0.15, -r * 0.75]], accCol);
-        circle(ctx, 0, 0, r * 0.88, baseCol, '#450a0a', 1.6);
-        drawAngryEyes(ctx, 0, -1, r, '#fef08a');
-        break;
-      case 'lava_wisp': // Faísca Infernal
-        poly(ctx, [[0, -r * 1.25], [r * 0.75, -r * 0.1], [r * 0.4, r * 0.9], [-r * 0.4, r * 0.9], [-r * 0.75, -r * 0.1]], baseCol, accCol, 1.5);
-        drawAngryEyes(ctx, 0, 0, r * 0.8, '#dc2626');
-        break;
-      case 'lava_brute': // Bruto de Magma
-        rr(ctx, -r * 0.95, -r * 0.85, r * 1.9, r * 1.7, 5);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 2; ctx.stroke();
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(-r * 0.4, r * 0.4); ctx.lineTo(0, 0); ctx.lineTo(r * 0.5, r * 0.3); ctx.stroke();
-        drawAngryEyes(ctx, 0, -3, r, '#fde047');
-        break;
-      case 'lava_knight': // Cavaleiro Obsidiana
-        poly(ctx, [[0, -r * 1.1], [r * 0.95, -r * 0.2], [r * 0.7, r], [-r * 0.7, r], [-r * 0.95, -r * 0.2]], baseCol, accCol, 2);
-        poly(ctx, [[-r * 0.5, -r * 0.7], [-r * 0.9, -r * 1.2], [-r * 0.2, -r * 0.9]], accCol);
-        poly(ctx, [[r * 0.5, -r * 0.7], [r * 0.9, -r * 1.2], [r * 0.2, -r * 0.9]], accCol);
-        ctx.fillStyle = accCol; ctx.fillRect(-r * 0.45, -2, r * 0.9, 3);
-        break;
-      case 'lava_ooze': // Gosma de Lava
-        circle(ctx, 0, 2, r * 0.88, baseCol, '#7c2d12', 1.6);
-        circle(ctx, -3, -r * 0.7, 3, accCol);
-        circle(ctx, 4, -r * 0.55, 2.2, accCol);
-        drawAngryEyes(ctx, 0, 1, r * 0.85, '#0f172a');
-        break;
-      case 'lava_priest': // Sacerdote das Cinzas
-        poly(ctx, [[0, -r * 1.05], [r * 0.9, r * 0.8], [-r * 0.9, r * 0.8]], baseCol, accCol, 1.6);
-        circle(ctx, 0, -r * 0.35, 3.2, accCol);
-        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', 0, 3);
-        break;
-      case 'lava_bomb': // Bomba Magmática
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, -r * 0.8); ctx.lineTo(4, -r * 1.25); ctx.stroke();
-        circle(ctx, 4, -r * 1.28, 2.6, '#ef4444');
-        circle(ctx, 0, 0, r * 0.95, baseCol, accCol, 2);
-        drawAngryEyes(ctx, 0, 0, r * 0.85, accCol);
-        break;
-
-      /* ---------------- MUNDO 3: FLORESTA ---------------- */
-      case 'for_goblin': // Goblin Silvestre
-        poly(ctx, [[-r * 0.7, -3], [-r * 1.35, -7], [-r * 0.4, -7]], baseCol);
-        poly(ctx, [[r * 0.7, -3], [r * 1.35, -7], [r * 0.4, -7]], baseCol);
-        circle(ctx, 0, 0, r * 0.9, baseCol, accCol, 1.6);
-        drawAngryEyes(ctx, 0, -1, r, '#fde047');
-        break;
-      case 'for_wasp': // Vespa Venenosa
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.beginPath(); ctx.ellipse(-5, -r * 0.7, 5, 3, -0.4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(5, -r * 0.7, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill();
-        circle(ctx, 0, 0, r * 0.9, baseCol, '#0f172a', 1.4);
-        ctx.fillStyle = accCol; ctx.fillRect(-r * 0.6, 2, r * 1.2, 2.5);
-        drawAngryEyes(ctx, 0, -2, r * 0.8, '#dc2626');
-        break;
-      case 'for_stump': // Tronco Furioso
-        rr(ctx, -r * 0.85, -r * 0.95, r * 1.7, r * 1.9, 4);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.fillStyle = accCol; ctx.fillRect(-r * 0.85, -r * 0.95, r * 1.7, 4);
-        drawAngryEyes(ctx, 0, -1, r, '#fde047');
-        break;
-      case 'for_beetle': // Besouro de Casco
-        ctx.strokeStyle = accCol; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(-4, -r * 0.7); ctx.lineTo(-7, -r * 1.25);
-        ctx.moveTo(4, -r * 0.7); ctx.lineTo(7, -r * 1.25); ctx.stroke();
-        circle(ctx, 0, 0, r * 0.95, baseCol, accCol, 1.8);
-        ctx.beginPath(); ctx.moveTo(0, -r * 0.75); ctx.lineTo(0, r * 0.75); ctx.stroke();
-        drawAngryEyes(ctx, 0, -r * 0.3, r * 0.75, '#fef08a');
-        break;
-      case 'for_shroom': // Cogumelo Vivo
-        ctx.fillStyle = '#fde68a';
-        ctx.fillRect(-r * 0.42, 0, r * 0.84, r * 0.85);
-        ctx.beginPath(); ctx.arc(0, 1, r, Math.PI, 0); ctx.closePath();
-        ctx.fillStyle = baseCol; ctx.fill();
-        circle(ctx, -r * 0.35, -r * 0.4, 2.2, accCol);
-        circle(ctx, r * 0.35, -r * 0.3, 2, accCol);
-        drawAngryEyes(ctx, 0, 2, r * 0.75, '#0f172a');
-        break;
-      case 'for_fairy': // Fada Sombria
-        poly(ctx, [[0, 0], [-r * 1.15, -r * 0.7], [-r * 0.95, r * 0.4]], 'rgba(134,239,172,0.5)');
-        poly(ctx, [[0, 0], [r * 1.15, -r * 0.7], [r * 0.95, r * 0.4]], 'rgba(134,239,172,0.5)');
-        circle(ctx, 0, 0, r * 0.72, baseCol, accCol, 1.5);
-        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', 0, 0);
-        break;
-      case 'for_pod': // Vagem Espinhosa
-        starPath(ctx, 0, 0, 7, r + 1.5, r * 0.68, 0.2);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        drawAngryEyes(ctx, 0, 0, r * 0.8, accCol);
-        break;
-
-      /* ---------------- MUNDO 4: DESERTO ---------------- */
-      case 'des_scarab': // Escaravelho Maldito
-        poly(ctx, [[-r * 0.6, -2], [-r * 1.15, 2], [-r * 0.5, 5]], accCol);
-        poly(ctx, [[r * 0.6, -2], [r * 1.15, 2], [r * 0.5, 5]], accCol);
-        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.8, r, 0, 0, Math.PI * 2);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        drawAngryEyes(ctx, 0, -r * 0.25, r * 0.75, '#0f172a');
-        break;
-      case 'des_viper': // Cobra das Dunas
-        poly(ctx, [[-r * 0.5, r * 0.8], [r * 0.7, r * 0.4], [-r * 0.5, 0], [r * 0.6, -r * 0.8], [-r * 0.2, -r]], baseCol, accCol, 1.8);
-        drawAngryEyes(ctx, 0, -r * 0.45, r * 0.7, '#ef4444');
-        break;
-      case 'des_mummy': // Múmia Colossal
-        rr(ctx, -r * 0.8, -r * 0.9, r * 1.6, r * 1.8, 5);
-        ctx.fillStyle = baseCol; ctx.fill();
-        ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.75, -4); ctx.lineTo(r * 0.75, -1);
-        ctx.moveTo(-r * 0.75, 4); ctx.lineTo(r * 0.75, 7);
-        ctx.stroke();
-        drawAngryEyes(ctx, 0, -4, r * 0.85, accCol);
-        break;
-      case 'des_anubis': // Guardião Arenito
-        poly(ctx, [[-r * 0.6, -r * 0.5], [-r * 0.75, -r * 1.35], [-r * 0.25, -r * 0.75]], baseCol, accCol, 1.3);
-        poly(ctx, [[r * 0.6, -r * 0.5], [r * 0.75, -r * 1.35], [r * 0.25, -r * 0.75]], baseCol, accCol, 1.3);
-        rr(ctx, -r * 0.75, -r * 0.75, r * 1.5, r * 1.6, 3);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.8; ctx.stroke();
-        drawAngryEyes(ctx, 0, -1, r * 0.8, accCol);
-        break;
-      case 'des_sand': // Lodo de Areia
-        poly(ctx, [[-r * 0.9, -r * 0.5], [r * 0.9, -r * 0.5], [r * 0.35, r * 0.9], [-r * 0.35, r * 0.9]], baseCol, accCol, 1.6);
-        drawAngryEyes(ctx, 0, -2, r * 0.8, '#0f172a');
-        break;
-      case 'des_priest': // Sacerdote do Sol
-        circle(ctx, 0, -r * 0.55, r * 0.5, accCol);
-        rr(ctx, -r * 0.7, -r * 0.2, r * 1.4, r * 1.1, 3);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#78350f'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', 0, r * 0.35);
-        break;
-      case 'des_urn': // Urna Amaldiçoada
-        ctx.fillStyle = baseCol; ctx.strokeStyle = accCol; ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.5, -r * 0.9); ctx.lineTo(r * 0.5, -r * 0.9);
-        ctx.quadraticCurveTo(r * 0.95, 0, r * 0.45, r * 0.9);
-        ctx.lineTo(-r * 0.45, r * 0.9);
-        ctx.quadraticCurveTo(-r * 0.95, 0, -r * 0.5, -r * 0.9);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        drawAngryEyes(ctx, 0, -1, r * 0.75, accCol);
-        break;
-
-      /* ---------------- MUNDO 5: COSMOS ---------------- */
-      case 'cos_probe': // Sonda Sombria
-        ctx.strokeStyle = accCol; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(-4, -r * 0.7); ctx.lineTo(-7, -r * 1.2);
-        ctx.moveTo(4, -r * 0.7); ctx.lineTo(7, -r * 1.2); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, r * 0.65, 0, 0, Math.PI * 2);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        circle(ctx, 0, 0, r * 0.32, accCol);
-        break;
-      case 'cos_comet': // Cometa Maligno
-        poly(ctx, [[0, -r * 0.9], [r * 1.1, 0], [0, r * 0.9], [-r * 1.2, 0]], baseCol, accCol, 1.6);
-        circle(ctx, r * 0.15, 0, r * 0.4, '#fff');
-        drawAngryEyes(ctx, 0, -1, r * 0.75, '#0f172a');
-        break;
-      case 'cos_titan': // Titã Estelar
-        circle(ctx, -r * 0.9, -r * 0.4, 3.2, accCol);
-        circle(ctx, r * 0.9, -r * 0.4, 3.2, accCol);
-        poly(ctx, [[0, -r], [r * 0.85, -r * 0.3], [r * 0.65, r], [-r * 0.65, r], [-r * 0.85, -r * 0.3]], baseCol, accCol, 2);
-        drawAngryEyes(ctx, 0, -1, r * 0.85, accCol);
-        break;
-      case 'cos_prism': // Couraça Astral
-        ctx.save(); ctx.rotate(Math.sin(time * 2 + e.id) * 0.15);
-        poly(ctx, [[0, -r * 1.05], [r, 0], [0, r * 1.05], [-r, 0]], baseCol, accCol, 2);
-        ctx.restore();
-        drawAngryEyes(ctx, 0, 0, r * 0.75, accCol);
-        break;
-      case 'cos_nebula': // Nebulosa Viva
-        circle(ctx, -3, -2, r * 0.68, baseCol);
-        circle(ctx, 4, 2, r * 0.62, accCol);
-        drawAngryEyes(ctx, 0, 0, r * 0.8, '#fff');
-        break;
-      case 'cos_oracle': // Oráculo Lunar
-        circle(ctx, 0, 0, r * 0.95, baseCol, accCol, 1.6);
-        circle(ctx, r * 0.28, -2, r * 0.65, '#1e1b4b');
-        ctx.fillStyle = accCol; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', -3, 0);
-        break;
-      case 'cos_pulsar': // Estrela Instável
-        starPath(ctx, 0, 0, 5, r + 2, r * 0.55, time * 2);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        drawAngryEyes(ctx, 0, 0, r * 0.75, '#0f172a');
-        break;
-
-      /* ---------------- MODO INFINITO & RAIDS ---------------- */
-      case 'end_wraith': // Espectro Sombrio
-        poly(ctx, [[0, -r], [r * 0.85, r * 0.85], [0, r * 0.55], [-r * 0.85, r * 0.85]], baseCol, accCol, 1.6);
-        drawAngryEyes(ctx, 0, -2, r * 0.75, '#fff');
-        break;
-      case 'end_spark': // Centelha Abissal
-        starPath(ctx, 0, 0, 4, r + 2, r * 0.35, time * 5);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.4; ctx.stroke();
-        break;
-      case 'end_rune': // Colosso Rúnico
-        rr(ctx, -r * 0.9, -r * 0.9, r * 1.8, r * 1.8, 3);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 2; ctx.stroke();
-        poly(ctx, [[0, -5], [5, 0], [0, 5], [-5, 0]], null, accCol, 1.5);
-        break;
-      case 'end_steel': // Sentinela de Aço
-        poly(ctx, [[-r * 0.8, -r], [r * 0.8, -r], [r * 0.9, r * 0.8], [0, r], [-r * 0.9, r * 0.8]], baseCol, accCol, 2);
-        ctx.fillStyle = accCol; ctx.fillRect(-r * 0.5, -2, r, 3);
-        break;
-      case 'end_plasma': // Plasma Vivo
-        circle(ctx, 0, 0, r * 0.75, baseCol, accCol, 1.6);
-        ctx.strokeStyle = accCol; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(0, 0, r * 1.15, r * 0.45, time * 2, 0, Math.PI * 2); ctx.stroke();
-        break;
-      case 'end_acolyte': // Acólito Arcano
-        poly(ctx, [[0, -r], [r * 0.85, 0], [0, r], [-r * 0.85, 0]], baseCol, accCol, 1.6);
-        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('+', 0, 0);
-        break;
-      case 'end_cube': // Cubo Fractal
-        ctx.save(); ctx.rotate(time * 2.5);
-        rr(ctx, -r * 0.75, -r * 0.75, r * 1.5, r * 1.5, 2);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.restore();
-        break;
-      case 'rt_clay': // Soldado de Barro
-        rr(ctx, -r * 0.85, -r * 0.85, r * 1.7, r * 1.7, 5);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 1.8; ctx.stroke();
-        drawAngryEyes(ctx, 0, -2, r * 0.85, accCol);
-        break;
-      case 'rt_wolf': // Lobo de Pedra
-        poly(ctx, [[-r * 0.65, -r * 0.4], [-r * 0.85, -r * 1.15], [-r * 0.2, -r * 0.7]], baseCol);
-        poly(ctx, [[r * 0.65, -r * 0.4], [r * 0.85, -r * 1.15], [r * 0.2, -r * 0.7]], baseCol);
-        poly(ctx, [[0, -r * 0.8], [r, 0], [0, r * 0.85], [-r, 0]], baseCol, accCol, 1.6);
-        drawAngryEyes(ctx, 0, -1, r * 0.8, '#fde047');
-        break;
-      case 'rt_iron': // Guardião Férreo
-        poly(ctx, [[-r * 0.85, -r * 0.9], [r * 0.85, -r * 0.9], [r * 0.7, r], [-r * 0.7, r]], baseCol, accCol, 2.2);
-        circle(ctx, -r * 0.45, -r * 0.5, 1.6, accCol);
-        circle(ctx, r * 0.45, -r * 0.5, 1.6, accCol);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-r * 0.45, -1, r * 0.9, 3);
-        break;
-      case 'ru_planet': // Planeta Sombrio
-        ctx.strokeStyle = accCol; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, r * 1.35, r * 0.4, -0.3, 0, Math.PI * 2); ctx.stroke();
-        circle(ctx, 0, 0, r * 0.9, baseCol, '#e0e7ff', 1.6);
-        drawAngryEyes(ctx, 0, -2, r * 0.85, '#fde047');
-        break;
-      case 'ru_asteroid': // Asteroide Blindado
-        poly(ctx, [[-r * 0.8, -r * 0.6], [0, -r], [r * 0.95, -r * 0.4], [r * 0.8, r * 0.7], [-r * 0.3, r], [-r, r * 0.3]], baseCol, accCol, 2);
-        circle(ctx, -3, -2, 2.5, '#334155');
-        circle(ctx, 4, 3, 2, '#334155');
-        break;
-
-      /* ---------------- EXTRAÇÃO: GRÉCIA ---------------- */
-      case 'gr_hoplite': // Hoplita de Bronze
-        circle(ctx, 0, 1, r * 0.72, baseCol, '#78350f', 1.6);
-        // Elmo coríntio com crista
-        poly(ctx, [[-r * 0.62, -r * 0.35], [0, -r * 1.05], [r * 0.62, -r * 0.35], [r * 0.42, r * 0.18], [-r * 0.42, r * 0.18]], baseCol, accCol, 1.5);
-        ctx.fillStyle = accCol;
-        ctx.fillRect(-r * 0.08, -r * 1.25, r * 0.16, r * 0.7);
-        drawAngryEyes(ctx, 0, -r * 0.28, r * 0.7, '#0f172a');
-        // Escudo e lança
-        circle(ctx, -r * 0.55, r * 0.3, r * 0.42, '#1e3a8a', '#d4af37', 1.4);
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(r * 0.72, r * 0.75); ctx.lineTo(r * 0.5, -r * 0.95); ctx.stroke();
-        poly(ctx, [[r * 0.5, -r * 1.12], [r * 0.42, -r * 0.85], [r * 0.62, -r * 0.9]], '#e2e8f0');
-        break;
-      case 'gr_harpy': // Harpia
-        const flap = Math.sin(time * 7 + e.id) * r * 0.28;
-        for (const s of [-1, 1]) {
-          poly(ctx, [[s * r * 0.3, -2], [s * r * 1.45, -r * 0.75 - flap], [s * r * 1.25, r * 0.25], [s * r * 0.35, r * 0.4]], baseCol, accCol, 1.4);
-        }
-        circle(ctx, 0, 0, r * 0.58, baseCol, accCol, 1.5);
-        poly(ctx, [[-r * 0.18, r * 0.8], [0, r * 1.15], [r * 0.18, r * 0.8]], accCol);
-        drawAngryEyes(ctx, 0, -r * 0.1, r * 0.55, '#0f172a');
-        break;
-      case 'gr_minotaur': // Minotauro
-        circle(ctx, 0, r * 0.08, r * 0.82, baseCol, '#451a03', 1.8);
-        for (const s of [-1, 1]) {
-          poly(ctx, [[s * r * 0.45, -r * 0.45], [s * r * 0.95, -r * 1.1], [s * r * 0.24, -r * 0.62]], '#e2e8f0', accCol, 1.3);
-        }
-        ctx.fillStyle = '#451a03';
-        ctx.beginPath(); ctx.ellipse(0, r * 0.3, r * 0.42, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
-        circle(ctx, -r * 0.12, r * 0.26, 1.2, '#0f172a');
-        circle(ctx, r * 0.12, r * 0.26, 1.2, '#0f172a');
-        drawAngryEyes(ctx, 0, -r * 0.22, r * 0.7, '#fde047');
-        break;
-      case 'gr_marble': // Colosso de Mármore
-        rr(ctx, -r * 0.9, -r * 0.9, r * 1.8, r * 1.8, 4);
-        ctx.fillStyle = baseCol; ctx.fill(); ctx.strokeStyle = accCol; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.strokeStyle = 'rgba(71,85,105,0.7)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.5); ctx.lineTo(-r * 0.15, -r * 0.1); ctx.lineTo(-r * 0.35, r * 0.45); ctx.stroke();
-        drawAngryEyes(ctx, 0, -r * 0.15, r * 0.7, '#1d4ed8');
-        break;
-      case 'gr_nymph': // Ninfa do Olival
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * Math.PI * 2 + time * 0.6;
-          poly(ctx, [[Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55], [Math.cos(a + 0.4) * r * 1.05, Math.sin(a + 0.4) * r * 1.05], [Math.cos(a + 0.8) * r * 0.55, Math.sin(a + 0.8) * r * 0.55]], i % 2 ? baseCol : accCol);
-        }
-        circle(ctx, 0, 0, r * 0.55, '#f0fdf4', '#15803d', 1.4);
-        drawAngryEyes(ctx, 0, 0, r * 0.5, '#166534');
-        break;
-      case 'gr_oracle': // Oráculo de Delfos
-        poly(ctx, [[0, -r], [r * 0.85, r * 0.85], [0, r * 0.45], [-r * 0.85, r * 0.85]], baseCol, accCol, 1.6);
-        circle(ctx, 0, -r * 0.12, r * 0.28, accCol, '#fff7ed', 1.2);
-        ctx.fillStyle = 'rgba(255,237,213,0.75)';
-        ctx.beginPath(); ctx.arc(0, -r * 0.12, r * 0.45, 0, Math.PI * 2); ctx.fill();
-        drawAngryEyes(ctx, 0, -r * 0.12, r * 0.55, '#78350f');
-        break;
-      case 'gr_hydra': // Hidra de Lerna
-        for (const s of [-1, 0, 1]) {
-          const hx = s * r * 0.5;
-          const hy = s === 0 ? -r * 0.45 : -r * 0.05;
-          ctx.strokeStyle = baseCol; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.moveTo(0, r * 0.4); ctx.quadraticCurveTo(hx * 0.6, r * 0.1, hx, hy); ctx.stroke();
-          circle(ctx, hx, hy, r * 0.34, baseCol, accCol, 1.4);
-          drawAngryEyes(ctx, hx, hy - 1, r * 0.3, '#fde047');
-        }
-        circle(ctx, 0, r * 0.35, r * 0.55, baseCol, accCol, 1.6);
-        break;
-      default:
-        circle(ctx, 0, 0, r, baseCol, 'rgba(0,0,0,0.5)', 1.8);
-        drawAngryEyes(ctx, 0, -1, r, '#fff');
-    }
-
+    if (e.hitFlash > 0) ctx.filter = 'brightness(1.55)';
+    ctx.drawImage(sprite, -r * 1.2, -r * 1.2 + sway, r * 2.4, r * 2.4);
     ctx.restore();
   }
 
@@ -1386,10 +1608,14 @@
   }
 
   function drawEnemySprite(ctx, e, gameObj, time) {
-    if (e.boss) {
+    if (e.dummy) {
+      drawTexturedEnemy(ctx, e, PRACTICE_TARGET, time);
+    } else if (e.boss && gameObj && gameObj.mode === 'training') {
+      drawTexturedEnemy(ctx, e, PRACTICE_BOSS, time);
+    } else if (e.boss) {
       drawBoss(ctx, e, gameObj, time);
     } else {
-      drawRegularEnemy(ctx, e, gameObj, time);
+      drawTexturedEnemy(ctx, e, getEnemyModel(e, gameObj), time);
     }
   }
 

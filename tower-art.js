@@ -145,95 +145,6 @@
     ctx.restore();
   }
 
-  function drawBase(ctx, style, rarColor, cColor, t) {
-    // Drop shadow
-    circle(ctx, 0, 2, 16.5, 'rgba(0,0,0,0.38)');
-    switch (style) {
-      case 'wood':
-        rr(ctx, -15, -15, 30, 30, 7);
-        ctx.fillStyle = '#4a3120';
-        ctx.fill();
-        ctx.strokeStyle = rarColor;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        rr(ctx, -11, -11, 22, 22, 5);
-        ctx.fillStyle = '#6b472d';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(-11, -3); ctx.lineTo(11, -3);
-        ctx.moveTo(-11, 4); ctx.lineTo(11, 4);
-        ctx.stroke();
-        break;
-      case 'stone':
-        ngon(ctx, 0, 0, 8, 16.5, Math.PI / 8, '#283548', rarColor, 1.8);
-        ngon(ctx, 0, 0, 8, 11.5, Math.PI / 8, '#3b4b63', 'rgba(255,255,255,0.12)', 1);
-        for (let i = 0; i < 4; i++) {
-          const a = i * Math.PI / 2 + Math.PI / 4;
-          circle(ctx, Math.cos(a) * 12.5, Math.sin(a) * 12.5, 1.8, '#94a3b8');
-        }
-        break;
-      case 'iron':
-        ngon(ctx, 0, 0, 8, 16.5, 0, '#1f2937', rarColor, 1.8);
-        circle(ctx, 0, 0, 12.5, '#334155', '#64748b', 1.2);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          circle(ctx, Math.cos(a) * 10.5, Math.sin(a) * 10.5, 1.3, '#cbd5e1');
-        }
-        break;
-      case 'frost':
-        ngon(ctx, 0, 0, 6, 17, 0, '#0f2942', rarColor, 1.8);
-        ngon(ctx, 0, 0, 6, 12, Math.PI / 6, '#1e4e79', '#bae6fd', 1);
-        break;
-      case 'magma':
-        circle(ctx, 0, 0, 16.5, '#291512', rarColor, 1.8);
-        circle(ctx, 0, 0, 12, '#451a12');
-        for (let i = 0; i < 5; i++) {
-          const a = i * 1.25 + 0.3;
-          ctx.strokeStyle = rgba('#fb923c', 0.65);
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4);
-          ctx.lineTo(Math.cos(a + 0.2) * 13, Math.sin(a + 0.2) * 13);
-          ctx.stroke();
-        }
-        break;
-      case 'arcane':
-        circle(ctx, 0, 0, 16.5, '#191433', rarColor, 1.8);
-        circle(ctx, 0, 0, 13, null, rgba(cColor, 0.5), 1.2);
-        ngon(ctx, 0, 0, 4, 11, t * 0.4, rgba(cColor, 0.14), rgba(cColor, 0.45), 1);
-        break;
-      case 'void':
-        circle(ctx, 0, 0, 17, '#090612', rarColor, 1.8);
-        circle(ctx, 0, 0, 13.5, null, rgba(cColor, 0.65), 1.5);
-        circle(ctx, 0, 0, 8, rgba(cColor, 0.25));
-        break;
-      case 'divine':
-        ngon(ctx, 0, 0, 12, 17.5, t * 0.25, '#2b2310', rarColor, 1.8);
-        circle(ctx, 0, 0, 13.5, '#423315', '#fef08a', 1.3);
-        starPath(ctx, 0, 0, 4, 11, 5, -t * 0.3);
-        ctx.fillStyle = rgba('#fde047', 0.28);
-        ctx.fill();
-        break;
-      case 'swamp':
-        circle(ctx, 0, 0, 17, '#0c2b33', rarColor, 1.6);
-        circle(ctx, 0, 0, 13.5, '#134e4a');
-        break;
-      case 'royal':
-        ngon(ctx, 0, 0, 8, 17.5, 0, '#2c1f09', rarColor, 2);
-        circle(ctx, 0, 0, 13, '#4c3510', '#ffd166', 1.3);
-        break;
-      default:
-        rr(ctx, -15, -15, 30, 30, 8);
-        ctx.fillStyle = '#182238';
-        ctx.fill();
-        ctx.strokeStyle = rarColor;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-    }
-  }
-
   /* ========================================================================
    *  Per-Tower Battlefield Drawings (all 60 towers)
    * ====================================================================== */
@@ -252,6 +163,263 @@
     rei01:'royal', cel01:'arcane'
   };
 
+  const BASE_MATERIALS = {
+    wood: ['#916242', '#452b25', '#d99d60'], stone: ['#697f92', '#2e3c50', '#a6b9c8'],
+    iron: ['#6a7e92', '#27364a', '#a8c0d3'], frost: ['#699db9', '#21465f', '#bdeeff'],
+    magma: ['#79524f', '#382831', '#f58358'], arcane: ['#655889', '#312849', '#b5a1eb'],
+    void: ['#63497d', '#2b203e', '#b695d9'], divine: ['#9b7949', '#53412f', '#f8d894'],
+    swamp: ['#567a65', '#233e39', '#8ec293'], royal: ['#94704d', '#50362c', '#f6bf71']
+  };
+
+  const TOWER_FIGURES = {
+    c01: ['hood', 'bow', '#5d8850', '#d6a65d'],
+    c02: ['helm', 'spear', '#557987', '#e6cb86'],
+    c03: ['cap', 'crossbow', '#71624b', '#e9ae60'],
+    c04: ['scarf', 'slingshot', '#83994d', '#f6ca75'],
+    c05: ['crest', 'shield', '#5c778e', '#ffc978'],
+    c06: ['mask', 'dart', '#438d81', '#e5cc89'],
+    c08: ['cap', 'glass', '#586c97', '#e5c87f'],
+    c09: ['antlers', 'bow', '#8a6454', '#e8b983'],
+    e05: ['visor', 'crossbow', '#46766d', '#74e6b7'],
+    l03: ['hood', 'clock', '#7362aa', '#f8d491'],
+    l05: ['mask', 'rifle', '#505679', '#c0a9ef'],
+    m05: ['halo', 'spear', '#a07d4c', '#fff1c8'],
+    ms05: ['visor', 'axe', '#627487', '#f6d7a4'],
+    lg03: ['laurel', 'bolt', '#667da5', '#fff0a2'],
+    s04: ['skull', 'scythe', '#544575', '#dcdbef'],
+    d02: ['halo', 'orb', '#a87856', '#ffefc6'],
+    rei01: ['crown', 'scepter', '#a54c55', '#ffda86']
+  };
+
+  function material(ctx, bottom, top, light, dark) {
+    const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+    gradient.addColorStop(0, light);
+    gradient.addColorStop(1, dark);
+    return gradient;
+  }
+
+  function textureLine(ctx, points, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function drawCloud(ctx, light, dark, ink) {
+    ctx.beginPath();
+    ctx.moveTo(-13, 2);
+    ctx.bezierCurveTo(-19, -3, -12, -10, -6, -8);
+    ctx.bezierCurveTo(-5, -17, 8, -17, 10, -8);
+    ctx.bezierCurveTo(20, -7, 20, 4, 12, 6);
+    ctx.quadraticCurveTo(0, 10, -13, 2);
+    ctx.closePath();
+    ctx.fillStyle = material(ctx, 7, -15, light, dark);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    textureLine(ctx, [[-12,-4],[-8,-6],[-4,-5],[-2,-10],[3,-11]], light, 1.1);
+  }
+
+  function drawFoundation(ctx, style, rarityColor) {
+    const [light, shade, edge] = BASE_MATERIALS[style];
+    const rim = [[-16,-7],[-10,-13],[10,-13],[16,-7],[16,7],[10,13],[-10,13],[-16,7]];
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#080d18aa';
+    ctx.fill();
+    ctx.translate(0, 4);
+    poly(ctx, rim, shade, '#121a2a', 1.5);
+    ctx.translate(0, -4);
+    poly(ctx, rim, material(ctx, 13, -13, light, shade), '#141c2b', 1.6);
+    textureLine(ctx, [[-15,-6],[-9,-12],[9,-12],[15,-6]], edge, 1.1);
+    textureLine(ctx, [[-14,7],[-9,12],[9,12],[14,7]], '#171d31', 1.2);
+
+    if (style === 'wood') {
+      for (const y of [-7, 0, 7]) {
+        textureLine(ctx, [[-12,y],[-5,y+0.5],[2,y-0.6],[12,y]], shade, 1);
+        textureLine(ctx, [[-10,y+1.4],[-6,y+1.1],[-2,y+1.4]], edge, 0.7);
+      }
+    } else {
+      for (const side of [-1, 1]) {
+        textureLine(ctx, [[side*12,-7],[side*9,-4],[side*11,0],[side*8,5]], edge, 0.8);
+        circle(ctx, side*12, 6, 1.15, edge, shade, 0.6);
+      }
+    }
+    poly(ctx, [[-4,12],[4,12],[3,15],[0,16],[-3,15]], shade, '#181f2f', 0.8);
+    poly(ctx, [[0,12],[2,14],[0,16],[-2,14]], rarityColor, edge, 0.6);
+  }
+
+  function drawFigureGear(ctx, gear, trim, atk, angle) {
+    const ink = '#182028';
+    const steel = '#e7eef4';
+    const aims = ['bow', 'crossbow', 'dart', 'glass', 'rifle'].includes(gear);
+    ctx.save();
+    if (aims) {
+      ctx.translate(3, 1);
+      ctx.rotate(angle);
+      ctx.translate(9 + atk * 2, 0);
+    } else {
+      ctx.translate(11 + atk * 2, 0);
+      ctx.rotate(Math.sin(angle) * 0.21);
+    }
+    switch (gear) {
+      case 'bow':
+        ctx.beginPath(); ctx.moveTo(-2, -10); ctx.quadraticCurveTo(12, 0, -2, 10);
+        ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.stroke();
+        ctx.strokeStyle = trim; ctx.lineWidth = 2.3; ctx.stroke();
+        textureLine(ctx, [[-2,-10],[-4,0],[-2,10]], '#f5e7cf', 0.85);
+        if (atk < 0.5) {
+          textureLine(ctx, [[-4,0],[7,0]], steel, 1.1);
+          poly(ctx, [[8,0],[5,-2],[5,2]], steel, ink, 0.65);
+        }
+        break;
+      case 'crossbow':
+        poly(ctx, [[-7,-2],[5,-2],[7,0],[5,2],[-7,2]], trim, ink, 1.2);
+        textureLine(ctx, [[0,-8],[4,-5],[5,0],[4,5],[0,8]], steel, 2.2);
+        textureLine(ctx, [[0,-8],[-2,0],[0,8]], trim, 0.8);
+        break;
+      case 'slingshot':
+        textureLine(ctx, [[-1,8],[-1,1],[-5,-5]], ink, 3.8);
+        textureLine(ctx, [[-1,8],[-1,1],[5,-4]], ink, 3.8);
+        textureLine(ctx, [[-5,-5],[-1,1],[5,-4]], trim, 2.1);
+        textureLine(ctx, [[-1,1],[-1,8]], trim, 2.1);
+        textureLine(ctx, [[-5,-5],[0,-7],[5,-4]], '#f4a89a', 1.3);
+        circle(ctx, 0, -7, 1.6, steel, ink, 0.8);
+        break;
+      case 'spear':
+        textureLine(ctx, [[-5,11],[4,-8]], ink, 3.5);
+        textureLine(ctx, [[-5,11],[4,-8]], trim, 1.8);
+        poly(ctx, [[7,-13],[6,-5],[1,-7]], steel, ink, 1);
+        poly(ctx, [[1,-5],[4,-4],[2,3],[-2,2]], '#c54e52', ink, 0.8);
+        break;
+      case 'shield':
+        textureLine(ctx, [[-3,9],[7,-10]], ink, 4);
+        textureLine(ctx, [[1,3],[7,-10]], steel, 2);
+        poly(ctx, [[-6,-5],[0,-8],[6,-5],[6,3],[0,9],[-6,3]], trim, ink, 1.5);
+        poly(ctx, [[-4,-3],[0,-5],[4,-3],[4,2],[0,6],[-4,2]], '#4e7191');
+        textureLine(ctx, [[0,-4],[0,5]], steel, 1.4);
+        textureLine(ctx, [[-3,0],[3,0]], steel, 1.4);
+        break;
+      case 'dart':
+      case 'glass':
+      case 'rifle': {
+        const length = gear === 'dart' ? 13 : 16;
+        const thickness = gear === 'dart' ? 2 : 3.5;
+        poly(ctx, [[-8,-thickness/2],[length-8,-thickness],[length-7,thickness],[-8,thickness/2]], trim, ink, 1.3);
+        textureLine(ctx, [[-5,-0.7],[length-9,-thickness/2]], steel, 0.85);
+        circle(ctx, length-7, 0, thickness*0.78, gear === 'glass' ? '#8deaff' : ink, steel, 0.9);
+        if (gear === 'rifle') circle(ctx, 0, -3, 2, '#e39bd7', ink, 1);
+        break;
+      }
+      case 'clock':
+        circle(ctx, 0, 0, 6.2, trim, ink, 1.3);
+        circle(ctx, 0, 0, 4.7, '#473454', '#fff3cd', 0.85);
+        textureLine(ctx, [[0,-3],[0,0],[2,1.4]], '#fff3cd', 1.1);
+        break;
+      case 'scythe':
+      case 'axe':
+        textureLine(ctx, [[-5,11],[3,-10]], ink, 4);
+        textureLine(ctx, [[-5,11],[3,-10]], '#b58358', 2);
+        if (gear === 'scythe') {
+          ctx.beginPath(); ctx.moveTo(3,-12); ctx.quadraticCurveTo(-5,-15,-13,-7);
+          ctx.quadraticCurveTo(-5,-10,2,-6); ctx.closePath();
+          ctx.fillStyle = steel; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.stroke();
+        } else {
+          poly(ctx, [[-4,-10],[3,-9],[7,-12],[9,-6],[7,-2],[2,-5],[-4,-4]], steel, ink, 1.3);
+        }
+        break;
+      case 'bolt':
+        poly(ctx, [[1,-12],[7,-12],[3,-3],[8,-3],[-2,11],[0,2],[-5,2]], trim, '#885321', 1.2);
+        textureLine(ctx, [[3,-10],[-1,-1],[3,-1]], '#fff9de', 1);
+        break;
+      case 'orb':
+      case 'scepter':
+        if (gear === 'scepter') {
+          textureLine(ctx, [[-3,11],[2,-7]], ink, 4);
+          textureLine(ctx, [[-3,11],[2,-7]], trim, 2);
+        }
+        circle(ctx, 2, -5, 4.6, trim, ink, 1.2);
+        poly(ctx, [[2,-9],[5,-5],[2,-1],[-1,-5]], '#fff4cb', '#b46f58', 0.8);
+        break;
+    }
+    ctx.restore();
+  }
+
+  function drawTowerFigure(ctx, figure, state) {
+    const [head, gear, cloth, trim] = figure;
+    const ink = '#161c2c';
+    const skin = head === 'skull' ? '#e8e5db' : '#eab586';
+    const metal = material(ctx, 8, -14, '#d8e7f2', '#64788e');
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.translate(-3, -2 + Math.sin(state.t * 3.5) * 0.5);
+
+    if (head === 'halo') {
+      for (const side of [-1, 1]) {
+        poly(ctx, [[side*4,6],[side*12,-6],[side*16,-10],[side*14,1],[side*10,7],[side*4,9]], '#ead5b6', ink, 1.2);
+        textureLine(ctx, [[side*7,5],[side*12,-2],[side*14,-6]], '#fff5d7', 1.2);
+      }
+      circle(ctx, 0, -9, 7, null, trim, 1.5);
+    }
+
+    poly(ctx, [[-5,-4],[5,-4],[9,2],[8,9],[3,12],[-5,11],[-9,7],[-8,1]], material(ctx, 12, -4, cloth, '#242b3d'), ink, 1.55);
+    poly(ctx, [[-7,7],[-1,8],[-1,13],[-7,13],[-8,11]], '#333c4d', ink, 1.1);
+    poly(ctx, [[2,8],[7,7],[8,11],[7,13],[1,13]], '#333c4d', ink, 1.1);
+    textureLine(ctx, [[-6,3],[0,6],[6,3]], trim, 1.15);
+    circle(ctx, 0, 6, 1.5, trim, ink, 0.7);
+    circle(ctx, -6, 0, 2.4, cloth, ink, 0.85);
+    circle(ctx, 6, 0, 2.4, cloth, ink, 0.85);
+
+    if (['hood', 'mask', 'skull'].includes(head)) {
+      poly(ctx, [[-8,-5],[-7,-12],[-2,-17],[4,-15],[8,-9],[7,-3],[3,0],[-4,0]], material(ctx, 0, -16, cloth, '#232739'), ink, 1.3);
+    } else {
+      circle(ctx, 0, -7.5, 6.2, metal, ink, 1.35);
+      textureLine(ctx, [[-5,-9],[-2,-13],[2,-13],[5,-10]], '#fff6da', 1.05);
+    }
+    if (head === 'visor') {
+      poly(ctx, [[-6,-8],[6,-8],[5,-3],[0,-2],[-5,-3]], '#172c3f', ink, 0.8);
+      textureLine(ctx, [[-4,-6],[4,-6]], trim, 1.45);
+    } else {
+      poly(ctx, [[-4,-9],[4,-9],[4.5,-5],[2,-2],[-2,-2],[-4.5,-5]], skin, ink, 0.75);
+      circle(ctx, -1.9, -6.5, 0.75, ink);
+      circle(ctx, 1.9, -6.5, 0.75, ink);
+    }
+
+    switch (head) {
+      case 'crown':
+        poly(ctx, [[-6,-10],[-7,-16],[-3,-13],[0,-17],[3,-13],[7,-16],[6,-10]], trim, ink, 1);
+        circle(ctx, 0, -13, 1.2, '#e56b73');
+        break;
+      case 'antlers':
+        for (const side of [-1, 1]) {
+          textureLine(ctx, [[side*3,-11],[side*7,-13],[side*9,-18]], trim, 1.6);
+          textureLine(ctx, [[side*7,-13],[side*10,-14]], trim, 1.3);
+        }
+        break;
+      case 'crest':
+        poly(ctx, [[-5,-11],[-4,-16],[1,-17],[6,-13],[3,-11]], '#e3806d', ink, 0.9);
+        break;
+      case 'cap':
+        poly(ctx, [[-6,-10],[-4,-15],[4,-14],[8,-9],[1,-9],[-5,-8]], cloth, ink, 1.15);
+        break;
+      case 'scarf':
+      case 'mask':
+        poly(ctx, [[-5,-5],[5,-5],[4,-2],[-2,-1],[-8,1],[-7,-3]], cloth, ink, 0.7);
+        break;
+      case 'laurel':
+        poly(ctx, [[-5,-11],[-2,-13],[0,-11],[2,-13],[5,-11],[4,-9],[-4,-9]], trim, ink, 0.8);
+        poly(ctx, [[-4,-5],[-1,-4],[1,-4],[4,-5],[3,-1],[0,2],[-3,-1]], '#eff4fb', ink, 0.75);
+        break;
+    }
+
+    drawFigureGear(ctx, gear, trim, state.atk, state.angle);
+    ctx.restore();
+  }
+
   function drawTurret(ctx, def, s) {
     const id = def.id;
     const c = def.color;
@@ -261,21 +429,23 @@
 
     // Non-rotating / special orientation towers first
     if (id === 'r11') { // Fazenda de Ouro
-      // Barn roof
-      rr(ctx, -10, -8, 20, 16, 4);
-      ctx.fillStyle = '#92400e';
-      ctx.fill();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      const ink = '#392a2c';
+      poly(ctx, [[-13,-4],[-6,-10],[7,-9],[13,-3],[13,10],[-13,10]], material(ctx, 10, -10, '#c68965', '#793f3b'), ink, 1.4);
+      poly(ctx, [[-15,-4],[-5,-14],[9,-12],[15,-4],[6,-6],[-5,-8]], '#c55853', ink, 1.3);
+      textureLine(ctx, [[-12,-6],[-5,-12],[8,-10]], '#efad82', 1.15);
+      poly(ctx, [[-9,1],[-4,1],[-4,9],[-9,9]], ink);
+      textureLine(ctx, [[-9,8],[-4,2]], '#e3a779', 0.9);
+      for (const x of [6, 10, 13]) circle(ctx, x, 10, 2.3, '#f6c254', '#814f35', 0.9);
       // Spinning golden windmill blades
       ctx.save();
+      ctx.translate(1, -5);
       ctx.rotate(t * 1.8);
       for (let i = 0; i < 4; i++) {
         ctx.rotate(Math.PI / 2);
-        poly(ctx, [[0, -2], [14, -4.5], [14, 1.5], [0, 2]], '#fde047', '#92400e', 1);
+        poly(ctx, [[0,-1.5],[12,-4],[13,1],[0,1.8]], '#edc56f', ink, 1);
+        textureLine(ctx, [[4,-1],[11,-2]], '#fff0ba', 0.8);
       }
-      circle(ctx, 0, 0, 4.5, '#facc15', '#fff', 1.2);
+      circle(ctx, 0, 0, 3.1, '#e7b150', ink, 1.1);
       ctx.restore();
       return;
     }
@@ -323,8 +493,17 @@
         ctx.fillStyle = '#10b981';
         ctx.fill();
       }
-      ngon(ctx, 0, 0, 5, 7, t * 0.4, '#0f172a', '#22d3ee', 1.6);
-      circle(ctx, 0, 0, 3, '#67e8f9');
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 12, 8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#244c4bb3'; ctx.fill();
+      textureLine(ctx, [[-9,2],[-5,3],[-1,3]], '#9bdbb6', 1.05);
+      textureLine(ctx, [[0,8],[4,9],[9,7]], '#7cb5a0', 0.9);
+      for (const x of [-8, 7, 10]) {
+        textureLine(ctx, [[x,4],[x-1,-4],[x+1,-10]], '#376450', 1.5);
+        circle(ctx, x+1, -9, 1.6, '#c19564', '#3e5143', 0.65);
+      }
+      poly(ctx, [[-5,-6],[-2,-10],[4,-9],[6,-4],[4,4],[-3,5],[-5,3]], material(ctx, 5, -10, '#98ac76', '#475e53'), '#243937', 1.1);
+      poly(ctx, [[0,-7],[3,-3],[0,1],[-2,-3]], '#a5e4c1', '#456f65', 0.75);
       return;
     }
 
@@ -332,160 +511,17 @@
     ctx.rotate(s.angle);
 
     switch (id) {
-      case 'c01': { // Arqueiro
-        const pull = 3 - atk * 4;
-        // Bow limbs
-        ctx.strokeStyle = '#a16207';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.arc(2, 0, 12, -1.15, 1.15);
-        ctx.stroke();
-        // Bowstring
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.moveTo(2 + Math.cos(-1.15) * 12, Math.sin(-1.15) * 12);
-        ctx.lineTo(pull, 0);
-        ctx.lineTo(2 + Math.cos(1.15) * 12, Math.sin(1.15) * 12);
-        ctx.stroke();
-        // Arrow
-        if (atk < 0.7) {
-          ctx.strokeStyle = '#4ade80';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(pull, 0); ctx.lineTo(16, 0);
-          ctx.stroke();
-          poly(ctx, [[18, 0], [13, -3], [13, 3]], '#e2e8f0');
-        }
-        // Hooded head
-        circle(ctx, -2, 0, 6.5, '#15803d', '#4ade80', 1.4);
-        break;
-      }
-      case 'c02': { // Lanceiro
-        const thrust = atk * 8;
-        // Buckler shield
-        circle(ctx, -1, 7, 5.5, '#64748b', '#e2e8f0', 1.3);
-        // Long spear
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-10 + thrust, 0); ctx.lineTo(14 + thrust, 0);
-        ctx.stroke();
-        poly(ctx, [[21 + thrust, 0], [12 + thrust, -3.5], [12 + thrust, 3.5]], '#e2e8f0', '#86efac', 1);
-        // Pennant
-        poly(ctx, [[8 + thrust, 1], [12 + thrust, 1], [10 + thrust, 6]], '#4ade80');
-        circle(ctx, -3, 0, 6, '#334155', '#86efac', 1.4);
-        break;
-      }
-      case 'c03': { // Besteiro
-        // Crossbow prod
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(7, -12); ctx.quadraticCurveTo(13, 0, 7, 12);
-        ctx.stroke();
-        rr(ctx, -8 - rec * 0.4, -3, 22, 6, 2);
-        ctx.fillStyle = '#475569';
-        ctx.fill();
-        ctx.strokeStyle = '#a3e635';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Scope
-        rr(ctx, -2, -5, 8, 3, 1.5);
-        ctx.fillStyle = '#bef264';
-        ctx.fill();
-        circle(ctx, -4, 0, 5.5, '#1e293b', '#a3e635', 1.4);
-        break;
-      }
-      case 'c04': { // Estilingue
-        const snap = Math.sin(atk * Math.PI * 2) * 3;
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-4, 0); ctx.lineTo(5, -8);
-        ctx.moveTo(-4, 0); ctx.lineTo(5, 8);
-        ctx.stroke();
-        ctx.strokeStyle = '#bef264';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(5, -8); ctx.lineTo(-4 + snap, 0); ctx.lineTo(5, 8);
-        ctx.stroke();
-        circle(ctx, -2 + snap, 0, 3.2, '#a8a29e');
-        break;
-      }
-      case 'c05': { // Guarda
-        const swing = (atk > 0 ? Math.sin(atk * Math.PI) * 0.9 : 0);
-        ctx.save();
-        ctx.rotate(swing);
-        poly(ctx, [[4, -2], [18, -3], [21, 0], [18, 3], [4, 2]], '#e2e8f0', '#94a3b8', 1);
-        ctx.restore();
-        poly(ctx, [[0, -10], [8, -7], [8, 7], [0, 10], [-4, 0]], '#475569', '#d9f99d', 1.5);
-        circle(ctx, -2, 0, 6, '#64748b', '#d9f99d', 1.4);
-        break;
-      }
-      case 'c06': { // Dardo
-        rr(ctx, -4 - rec * 0.5, -2.2, 22, 4.4, 2);
-        ctx.fillStyle = '#065f46';
-        ctx.fill();
-        ctx.strokeStyle = '#6ee7b7';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Tribal rings
-        for (let x = 2; x <= 14; x += 5) {
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(x - rec * 0.5, -2.5, 1.8, 5);
-        }
-        circle(ctx, -5, 0, 5.5, '#047857', '#6ee7b7', 1.3);
-        break;
-      }
       case 'c07': { // Pedreira
-        const armX = 4 - atk * 10;
-        rr(ctx, -9, -7, 18, 14, 3);
-        ctx.fillStyle = '#57534e';
-        ctx.fill();
-        ctx.strokeStyle = '#a8a29e';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-6, 0); ctx.lineTo(armX + 6, 0);
-        ctx.stroke();
-        circle(ctx, armX + 7, 0, 5, '#78716c', '#d6d3d1', 1.2);
-        break;
-      }
-      case 'c08': { // Vigia
-        // Rotating telescope + light beam cone
-        ctx.fillStyle = rgba('#93c5fd', 0.16 + atk * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(8, 0); ctx.lineTo(26, -10); ctx.lineTo(26, 10);
-        ctx.closePath();
-        ctx.fill();
-        rr(ctx, -3, -3.5, 19, 7, 2);
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fill();
-        ctx.strokeStyle = '#93c5fd';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        circle(ctx, 15, 0, 3.5, '#dbeafe');
-        circle(ctx, -4, 0, 6.5, '#1d4ed8', '#93c5fd', 1.5);
-        break;
-      }
-      case 'c09': { // Caçador
-        rr(ctx, -4 - rec * 0.5, -2.5, 22, 5, 2);
-        ctx.fillStyle = '#451a03';
-        ctx.fill();
-        ctx.strokeStyle = '#fca5a5';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Antlers on hood
-        ctx.strokeStyle = '#fde68a';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-2, -6); ctx.lineTo(-7, -12);
-        ctx.moveTo(-2, 6); ctx.lineTo(-7, 12);
-        ctx.stroke();
-        circle(ctx, -3, 0, 6.5, '#7f1d1d', '#fca5a5', 1.4);
+        const armX = 9 - atk * 8;
+        const ink = '#2c2930';
+        poly(ctx, [[-13,-8],[2,-8],[6,-4],[6,5],[2,9],[-13,9]], '#8e6550', ink, 1.4);
+        textureLine(ctx, [[-11,-6],[-3,0],[-11,7],[3,4]], '#c09166', 1.8);
+        poly(ctx, [[-14,-8],[-11,-12],[-5,-10],[-4,-5],[-10,-4]], '#b6a89b', ink, 1);
+        poly(ctx, [[-15,4],[-9,1],[-6,7],[-9,12],[-15,11]], '#8c8d98', ink, 1);
+        textureLine(ctx, [[-8,0],[armX,0]], ink, 4.8);
+        textureLine(ctx, [[-8,0],[armX,0]], '#c18d61', 2.6);
+        poly(ctx, [[armX-2,-5],[armX+4,-6],[armX+8,-1],[armX+5,5],[armX-1,5],[armX-4,1]], material(ctx, 5, -6, '#d5c6ae', '#746b72'), ink, 1.25);
+        textureLine(ctx, [[armX,3],[armX+3,0],[armX+2,-4]], '#e2d2ba', 0.9);
         break;
       }
       case 'c10': { // Martelo
@@ -508,31 +544,29 @@
         break;
       }
       case 'r01': { // Canhão
-        rr(ctx, -5 - rec, -6, 22, 12, 4);
-        ctx.fillStyle = '#1e293b';
-        ctx.fill();
-        ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        // Brass bands
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(2 - rec, -6, 3, 12);
-        ctx.fillRect(12 - rec, -6.5, 3, 13);
-        circle(ctx, -3, 0, 7.5, '#334155', '#fb923c', 1.5);
+        const ink = '#202639';
+        for (const side of [-1, 1]) {
+          circle(ctx, -5, side*7, 5.3, '#8d6249', ink, 1.5);
+          textureLine(ctx, [[-8,side*7],[-2,side*7]], '#dbab76', 1.15);
+          circle(ctx, -5, side*7, 1.8, '#edbd80', ink, 0.85);
+        }
+        poly(ctx, [[-10-rec,-3],[-6-rec,-6],[7-rec,-4],[14-rec,-5],[14-rec,5],[7-rec,4],[-6-rec,6],[-10-rec,3]], material(ctx, 6, -6, '#92a3ac', '#3e4b5d'), ink, 1.5);
+        textureLine(ctx, [[8-rec,-4],[8-rec,4]], '#c99563', 2.5);
+        circle(ctx, 14-rec, 0, 4.9, '#303949', '#cf9d68', 1.2);
+        circle(ctx, 15-rec, 0, 2.5, '#182030');
         break;
       }
       case 'r02': { // Gelo
         ctx.save();
-        ctx.rotate(-s.angle + t * 1.4);
-        starPath(ctx, 0, 0, 6, 13 + atk * 3, 5, 0);
-        ctx.fillStyle = rgba('#38bdf8', 0.35);
-        ctx.fill();
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        ctx.rotate(-s.angle);
+        const ice = material(ctx, 10, -17, '#d8f9fc', '#568fc0');
+        const ink = '#26415d';
+        poly(ctx, [[-15,9],[-13,-7],[-8,-10],[-5,-2],[-4,10]], ice, ink, 1.35);
+        poly(ctx, [[4,10],[5,-3],[11,-12],[15,-4],[15,9]], ice, ink, 1.35);
+        poly(ctx, [[-8,8],[-6,-7],[0,-19-atk*2],[5,-10],[8,7],[2,12]], ice, ink, 1.4);
+        poly(ctx, [[0,-17],[0,-5],[4,7],[6,5],[3,-8]], '#b7eaf5', null);
+        textureLine(ctx, [[-4,-3],[-3,3],[-1,7]], '#f4ffff', 1.3);
         ctx.restore();
-        poly(ctx, [[16, 0], [4, -5], [0, 0], [4, 5]], '#7dd3fc', '#e0f2fe', 1.2);
-        circle(ctx, 0, 0, 5.5, '#0284c7', '#e0f2fe', 1.4);
         break;
       }
       case 'r03': { // Balestra Dupla
@@ -577,17 +611,18 @@
         break;
       }
       case 'r06': { // Veneno
-        // Bubbling cauldron + nozzle
-        rr(ctx, 4, -3, 13, 6, 2);
-        ctx.fillStyle = '#14532d';
-        ctx.fill();
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        circle(ctx, -2, 0, 9.5, '#052e16', '#4ade80', 1.8);
-        circle(ctx, -2, 0, 6.5, '#22c55e');
-        const b = (t * 4) % 1;
-        circle(ctx, -3 + Math.sin(t * 5) * 2, -b * 4, 2.2, '#bbf7d0');
+        ctx.save();
+        ctx.rotate(-s.angle + 0.25);
+        const ink = '#203b35';
+        poly(ctx, [[-5,-14],[5,-14],[5,-6],[11,3],[11,9],[6,13],[-6,13],[-11,9],[-11,3],[-5,-6]], material(ctx, 13, -14, '#a5dbc1', '#4a9d76'), ink, 1.5);
+        poly(ctx, [[-9,3],[-4,1],[0,3],[6,3],[9,1],[9,9],[4,11],[-6,11],[-9,8]], '#65c56c', ink, 0.75);
+        poly(ctx, [[-6,-15],[-5,-19],[5,-19],[6,-15],[3,-13],[-3,-13]], '#c69973', ink, 1.15);
+        textureLine(ctx, [[-6,0],[-8,5],[-6,8]], '#d7ffce', 1.15);
+        circle(ctx, 2, 8 - (t*7)%8, 1.5, '#d7ff9b');
+        circle(ctx, 0, 6, 3.3, '#ebf2be', ink, 0.9);
+        circle(ctx, -1.1, 5.6, 0.7, ink);
+        circle(ctx, 1.1, 5.6, 0.7, ink);
+        ctx.restore();
         break;
       }
       case 'r07': { // Tesla
@@ -647,18 +682,13 @@
       }
       case 'e01': { // Tempestade
         ctx.save();
-        ctx.rotate(-s.angle + t * 2);
-        circle(ctx, 0, 0, 12, null, rgba('#818cf8', 0.65), 2);
+        ctx.rotate(-s.angle);
+        ctx.translate(0, Math.sin(t*4) * 1.1);
+        drawCloud(ctx, '#8c96c9', '#3c476c', '#252c49');
+        poly(ctx, [[-4,1],[4,1],[0,7],[7,7],[-2,17+atk*3],[-1,10],[-7,10]], '#ffdf7f', '#554767', 1.1);
+        textureLine(ctx, [[-11,7],[-13,12]], '#a9c9f1', 1.5);
+        textureLine(ctx, [[12,8],[10,14]], '#a9c9f1', 1.4);
         ctx.restore();
-        // Storm cloud + twin lightning prongs
-        circle(ctx, -3, -3, 6, '#312e81', '#818cf8', 1.2);
-        circle(ctx, 2, 3, 5.5, '#3730a3', '#a5b4fc', 1.2);
-        ctx.strokeStyle = '#c7d2fe';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(4, -5); ctx.lineTo(16, -3);
-        ctx.moveTo(4, 5); ctx.lineTo(16, 3);
-        ctx.stroke();
         break;
       }
       case 'e02': { // Inferno
@@ -676,13 +706,16 @@
       }
       case 'e03': { // Nevasca
         ctx.save();
-        ctx.rotate(t * 2.2);
-        for (let i = 0; i < 3; i++) {
-          ctx.rotate((Math.PI * 2) / 3);
-          poly(ctx, [[2, 0], [14, -4], [14, 4]], '#38bdf8', '#e0f2fe', 1.1);
+        ctx.rotate(-s.angle);
+        ctx.translate(0, -2);
+        drawCloud(ctx, '#e0fbf8', '#709cc3', '#274865');
+        for (const x of [-11,-5,2,11]) {
+          const y = 8 + ((t * 8 + x + 14) % 8);
+          circle(ctx, x, y, 1.4, '#e2f9fa', '#729fc6', 0.9);
         }
+        textureLine(ctx, [[-10,8],[-6,7],[4,8],[9,6],[14,6]], '#badce8', 1.5);
+        textureLine(ctx, [[-6,2],[-1,1],[7,2],[12,0]], '#eafcff', 1.4);
         ctx.restore();
-        circle(ctx, 0, 0, 6.5, '#0369a1', '#bae6fd', 1.6);
         break;
       }
       case 'e04': { // Canhão Plasma
@@ -696,29 +729,22 @@
         circle(ctx, -3, 0, 6.5, '#701a75', '#d946ef', 1.5);
         break;
       }
-      case 'e05': { // Sentinela
-        rr(ctx, -6 - rec * 0.4, -3, 25, 6, 2);
-        ctx.fillStyle = '#064e3b';
-        ctx.fill();
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        circle(ctx, 18, 0, 2.5, '#a7f3d0');
-        ngon(ctx, -2, 0, 6, 7.5, 0, '#022c22', '#34d399', 1.5);
-        circle(ctx, -2, 0, 3, '#6ee7b7');
-        break;
-      }
       case 'l01': { // Dragão
-        const flap = Math.sin(t * 6 + atk * 5) * 4;
-        // Wings
-        poly(ctx, [[-2, -4], [-12, -14 - flap], [4, -10]], '#991b1b', '#fca5a5', 1.2);
-        poly(ctx, [[-2, 4], [-12, 14 + flap], [4, 10]], '#991b1b', '#fca5a5', 1.2);
-        // Dragon head & horns
-        poly(ctx, [[17, 0], [5, -6], [-6, -4], [-6, 4], [5, 6]], '#dc2626', '#fde047', 1.4);
-        poly(ctx, [[-3, -4], [-10, -9], [-1, -2]], '#fde047');
-        poly(ctx, [[-3, 4], [-10, 9], [-1, 2]], '#fde047');
-        circle(ctx, 6, -2.2, 1.4, '#fef08a');
-        circle(ctx, 6, 2.2, 1.4, '#fef08a');
+        const flap = Math.sin(t * 6 + atk * 5) * 2.4;
+        const ink = '#3f2635';
+        const wing = material(ctx, 14, -14, '#f29176', '#a9495a');
+        for (const side of [-1, 1]) {
+          poly(ctx, [[0,0],[1,side*8],[-9,side*(16+flap)],[-7,side*9],[-15,side*12],[-12,side*5],[-7,side*2]], wing, ink, 1.3);
+          textureLine(ctx, [[-3,side*3],[-4,side*8],[-9,side*(15+flap)]], '#ffd19b', 1.1);
+          poly(ctx, [[0,side*3],[-6,side*8],[-2,side*3]], '#f6d99c', ink, 0.9);
+        }
+        textureLine(ctx, [[-3,0],[-12,1],[-15,-2],[-18,-2]], ink, 4.9);
+        textureLine(ctx, [[-3,0],[-12,1],[-15,-2],[-18,-2]], '#bc665d', 2.8);
+        poly(ctx, [[-9,-3],[-4,-6],[4,-6],[10,-4],[14,-4],[17,-1],[16,3],[9,4],[5,6],[-4,5],[-9,2]], material(ctx, 6, -6, '#f3a076', '#ae4f50'), ink, 1.4);
+        poly(ctx, [[0,-4],[4,-6],[9,-4],[6,-1]], '#f1b07b', ink, 0.85);
+        textureLine(ctx, [[9,2],[15,1]], '#733e48', 1.15);
+        circle(ctx, 6, -2.8, 1.55, '#fff1a6', '#603542', 0.8);
+        circle(ctx, 13, -1.5, 0.8, ink);
         break;
       }
       case 'l02': { // Trovão Rei
@@ -735,21 +761,6 @@
         circle(ctx, -3, 0, 6.5, '#78350f', '#fde047', 1.6);
         break;
       }
-      case 'l03': { // Cronomante
-        ctx.save();
-        ctx.rotate(-s.angle);
-        circle(ctx, 0, 0, 11.5, '#1e1b4b', '#c4b5fd', 1.6);
-        // Clock hands
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 2) * 8, Math.sin(t * 2) * 8);
-        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-t * 5) * 6, Math.sin(-t * 5) * 6);
-        ctx.stroke();
-        circle(ctx, 0, 0, 2.5, '#a78bfa');
-        ctx.restore();
-        break;
-      }
       case 'l04': { // Obliterator
         rr(ctx, -6 - rec, -8, 22, 6, 2);
         ctx.fillStyle = '#4c0519'; ctx.fill();
@@ -760,38 +771,32 @@
         ctx.fillStyle = '#881337'; ctx.fill(); ctx.stroke();
         break;
       }
-      case 'l05': { // Caçador Sombrio
-        rr(ctx, -4 - rec * 0.5, -2, 26, 4, 1.5);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Cloaked hood
-        poly(ctx, [[6, 0], [-6, -9], [-10, 0], [-6, 9]], '#1e293b', '#64748b', 1.4);
-        circle(ctx, 1, -2, 1.4, '#38bdf8');
-        circle(ctx, 1, 2, 1.4, '#38bdf8');
-        break;
-      }
       case 'm01': { // Fênix
-        const flap = Math.sin(t * 7 + atk * 4) * 3;
-        poly(ctx, [[-1, -2], [-10, -15 - flap], [6, -9]], '#fb7185', '#fef08a', 1.3);
-        poly(ctx, [[-1, 2], [-10, 15 + flap], [6, 9]], '#fb7185', '#fef08a', 1.3);
-        poly(ctx, [[16, 0], [2, -5], [-8, 0], [2, 5]], '#f43f5e', '#fde047', 1.3);
-        circle(ctx, 0, 0, 4.5, '#fef08a');
+        const flap = Math.sin(t * 7 + atk * 4) * 2.2;
+        const ink = '#572d43';
+        const plumage = material(ctx, 15, -15, '#ffcf79', '#dc686c');
+        for (const side of [-1, 1]) {
+          poly(ctx, [[3,side*2],[1,side*7],[-9,side*(16+flap)],[-7,side*10],[-13,side*13],[-9,side*7],[-15,side*8],[-8,side*3],[-3,side*2]], plumage, ink, 1.25);
+          textureLine(ctx, [[-3,side*3],[-6,side*8],[-9,side*(14+flap)]], '#ffe49d', 1.15);
+          poly(ctx, [[-4,side],[-12,side*2],[-18,side*6],[-15,side*0.8],[-10,0]], '#ed7663', ink, 0.95);
+        }
+        poly(ctx, [[-11,0],[-3,-4],[3,-4],[7,-7],[12,-5],[13,-2],[10,3],[5,4],[-3,5]], plumage, ink, 1.25);
+        poly(ctx, [[7,-6],[4,-11],[12,-8],[13,-4]], '#ee856b', ink, 0.9);
+        poly(ctx, [[12,-4],[17,-2],[12,0]], '#ffd37b', ink, 1);
+        circle(ctx, 10.2, -3.3, 1.2, '#fff3c3', ink, 0.7);
         break;
       }
       case 'm02': { // Leviatã
-        const wave = Math.sin(t * 5) * 2;
-        poly(ctx, [[17, 0], [6, -7], [-7, -5 + wave], [-11, 0], [-7, 5 - wave], [6, 7]], '#0284c7', '#7dd3fc', 1.4);
-        // Trident crest
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(6, -6); ctx.lineTo(14, -8);
-        ctx.moveTo(6, 6); ctx.lineTo(14, 8);
-        ctx.stroke();
-        circle(ctx, 3, 0, 3.5, '#e0f2fe');
+        const wave = Math.sin(t * 5) * 2.2;
+        const ink = '#203b58';
+        ctx.beginPath(); ctx.moveTo(9,1); ctx.bezierCurveTo(4,20,-20,15,-15,-1+wave);
+        ctx.strokeStyle = ink; ctx.lineWidth = 9.8; ctx.stroke();
+        ctx.strokeStyle = '#559ab3'; ctx.lineWidth = 6.6; ctx.stroke();
+        ctx.strokeStyle = '#a2d6d0'; ctx.lineWidth = 2.1; ctx.stroke();
+        poly(ctx, [[-15,-1+wave],[-18,-9+wave],[-14,-7+wave],[-9,-8+wave],[-10,-3+wave]], '#8dd0d5', ink, 1.15);
+        poly(ctx, [[-3,-2],[0,-6],[4,-5],[5,-11],[10,-9],[12,-12],[13,-5],[17,-4],[18,1],[11,5],[4,6],[0,3]], material(ctx, 6, -11, '#a6ddd4', '#467d9d'), ink, 1.4);
+        textureLine(ctx, [[6,2],[12,2],[16,-1]], '#d3eac7', 1.3);
+        circle(ctx, 11, -3, 1.55, '#eaf3b8', ink, 0.85);
         break;
       }
       case 'm03': { // Vórtice
@@ -821,34 +826,22 @@
         ngon(ctx, -4, 0, 6, 8, 0, '#7f1d1d', '#fca5a5', 1.4);
         break;
       }
-      case 'm05': { // Arcanjo
-        const flap = Math.sin(t * 4.5) * 2;
-        poly(ctx, [[-2, -3], [-12, -16 - flap], [3, -8]], '#fef9c3', '#facc15', 1.2);
-        poly(ctx, [[-2, 3], [-12, 16 + flap], [3, 8]], '#fef9c3', '#facc15', 1.2);
-        // Holy spear
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-8, 0); ctx.lineTo(18 + atk * 4, 0);
-        ctx.stroke();
-        poly(ctx, [[20 + atk * 4, 0], [13, -3.5], [13, 3.5]], '#fff');
-        circle(ctx, -2, 0, 5.5, '#fef08a', '#f59e0b', 1.4);
-        break;
-      }
       case 'ms01': { // Titan
-        const slam = atk * 5;
-        rr(ctx, -8, -11, 16, 22, 4);
-        ctx.fillStyle = '#57534e';
-        ctx.fill();
-        ctx.strokeStyle = '#d6d3d1';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        // Twin stone fists
-        rr(ctx, 4 + slam, -12, 10, 8, 3);
-        ctx.fillStyle = '#78716c'; ctx.fill(); ctx.stroke();
-        rr(ctx, 4 + slam, 4, 10, 8, 3);
-        ctx.fillStyle = '#78716c'; ctx.fill(); ctx.stroke();
-        circle(ctx, 0, 0, 4.5, '#2dd4bf', '#fff', 1);
+        ctx.save();
+        ctx.rotate(-s.angle);
+        const stone = material(ctx, 13, -15, '#b7a795', '#686872');
+        const ink = '#303143';
+        poly(ctx, [[-11,-8],[-6,-13],[7,-12],[12,-6],[12,9],[6,14],[-7,14],[-12,8]], stone, ink, 1.5);
+        for (const side of [-1, 1]) {
+          const x = side * (13 + atk * 2);
+          poly(ctx, [[x-4,1],[x+4,1],[x+6,7],[x+3,12],[x-3,12],[x-6,7]], stone, ink, 1.4);
+          textureLine(ctx, [[x-4,6],[x+4,5],[x+4,8]], '#e1c1a1', 1.1);
+        }
+        poly(ctx, [[-7,-10],[-4,-17],[4,-17],[8,-11],[6,-4],[-6,-4]], stone, ink, 1.4);
+        textureLine(ctx, [[-5,-10],[-2,-9],[0,-11],[2,-9],[5,-10]], '#aef1d5', 1.5);
+        poly(ctx, [[0,-2],[4,3],[0,9],[-4,3]], '#77d6bf', ink, 1.05);
+        textureLine(ctx, [[-7,2],[-7,6],[-5,10]], '#d8c3aa', 1.25);
+        ctx.restore();
         break;
       }
       case 'ms02': { // Nexus Arcano
@@ -862,13 +855,15 @@
       }
       case 'ms03': { // Glacialis
         ctx.save();
-        ctx.rotate(t * 1.4);
-        for (let i = 0; i < 6; i++) {
-          ctx.rotate(Math.PI / 3);
-          poly(ctx, [[0, -2], [14, 0], [0, 2]], '#bae6fd', '#e0f2fe', 1);
-        }
+        ctx.rotate(-s.angle);
+        ctx.translate(0, Math.sin(t*3)*1.2);
+        const ice = material(ctx, 11, -15, '#e3f7ff', '#6189b4');
+        const ink = '#273f62';
+        poly(ctx, [[-16,-8],[-11,-11],[-7,-6],[-3,-13],[0,-17-atk*2],[4,-12],[7,-6],[12,-11],[16,-8],[13,7],[7,12],[-7,12],[-13,7]], ice, ink, 1.5);
+        textureLine(ctx, [[-13,3],[-6,6],[6,6],[13,3]], '#e3f7ff', 2.25);
+        textureLine(ctx, [[0,-15],[-1,-6],[-4,-2]], '#fbfbff', 1.15);
+        poly(ctx, [[0,-4],[4,0],[0,5],[-4,0]], '#64b4df', ink, 1.1);
         ctx.restore();
-        ngon(ctx, 0, 0, 6, 6.5, 0, '#0284c7', '#fff', 1.4);
         break;
       }
       case 'ms04': { // Solaris
@@ -884,14 +879,6 @@
         ctx.restore();
         break;
       }
-      case 'ms05': { // Executor
-        ctx.save();
-        ctx.rotate(atk * 1.2);
-        poly(ctx, [[18, 0], [4, -10], [8, -2], [-6, 0], [8, 2], [4, 10]], '#f1f5f9', '#64748b', 1.4);
-        circle(ctx, 0, 0, 4.5, '#0f172a', '#ef4444', 1.4);
-        ctx.restore();
-        break;
-      }
       case 'lg01': { // Apocalipse
         // Demonic horns + magma core
         poly(ctx, [[0, -6], [-10, -15], [5, -10]], '#dc2626', '#fb923c', 1.3);
@@ -902,21 +889,18 @@
       }
       case 'lg02': { // Zero Absoluto
         ctx.save();
-        ctx.rotate(-s.angle - t * 1.5);
-        starPath(ctx, 0, 0, 8, 13.5, 5, 0);
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fill();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-        ngon(ctx, 0, 0, 4, 6, t * 2, '#fff');
+        ctx.rotate(-s.angle + Math.sin(t*2)*0.12);
+        const ink = '#2f506f';
+        const frost = material(ctx, 12, -12, '#def9fa', '#609dc0');
+        poly(ctx, [[-9,-12],[9,-12],[8,-6],[3,0],[8,6],[9,12],[-9,12],[-8,6],[-3,0],[-8,-6]], frost, ink, 1.45);
+        poly(ctx, [[-8,-9],[8,-9],[0,-1]], '#f2fcff', ink, 0.8);
+        poly(ctx, [[-7,10],[0,5],[7,10]], '#b6eafa', ink, 0.85);
+        textureLine(ctx, [[-12,-13],[12,-13]], '#a5d8ea', 2.5);
+        textureLine(ctx, [[-12,13],[12,13]], '#a5d8ea', 2.5);
+        circle(ctx, 0, ((t*8)%7)-1, 1.35, '#ffffff');
+        textureLine(ctx, [[-14,-5],[-11,-2],[-14,0]], '#d5f3fa', 1.3);
+        textureLine(ctx, [[14,2],[11,5],[14,8]], '#d5f3fa', 1.3);
         ctx.restore();
-        break;
-      }
-      case 'lg03': { // Zeus
-        poly(ctx, [[-4, -4], [-12, -14], [3, -9]], '#fef9c3', '#facc15', 1.2);
-        poly(ctx, [[-4, 4], [-12, 14], [3, 9]], '#fef9c3', '#facc15', 1.2);
-        poly(ctx, [[-5, -2], [5, -6], [2, -1], [19, 0], [2, 1], [5, 6], [-5, 2]], '#fef08a', '#fff', 1.3);
         break;
       }
       case 'lg04': { // Devorador
@@ -935,11 +919,13 @@
       }
       case 'lg05': { // Celestial
         ctx.save();
-        ctx.rotate(-s.angle + t * 2);
-        circle(ctx, 0, 0, 12, null, '#f0abfc', 1.5);
-        starPath(ctx, 0, 0, 4, 12, 4, t);
-        ctx.fillStyle = '#fae8ff';
-        ctx.fill();
+        ctx.rotate(-s.angle);
+        const group = [[-11,5],[-6,0],[-3,9],[5,4],[5,-5],[10,-11]];
+        circle(ctx, 0, 0, 13, material(ctx, 12, -13, '#746593', '#393357'), '#bd98d2', 1.5);
+        textureLine(ctx, group, '#d9c2e5', 1);
+        for (const [x,y] of group) circle(ctx, x, y, 1.85, '#fbecf6', '#805a96', 0.6);
+        starPath(ctx, 10, -11, 4, 4.5+atk*2, 1.6, Math.sin(t)*0.2);
+        ctx.fillStyle = '#ffe9cb'; ctx.fill();
         ctx.restore();
         break;
       }
@@ -986,31 +972,16 @@
         ctx.restore();
         break;
       }
-      case 's04': { // Ceifador
-        const slash = atk * 1.4;
-        ctx.save();
-        ctx.rotate(-slash);
-        // Curved scythe blade
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-10, 6); ctx.lineTo(10, -8);
-        ctx.stroke();
-        poly(ctx, [[10, -8], [18, 2], [9, 10], [11, 0]], '#e2e8f0', '#38bdf8', 1.3);
-        ctx.restore();
-        circle(ctx, -2, 0, 6.5, '#0f172a', '#64748b', 1.5);
-        circle(ctx, 1, -1.5, 1.4, '#38bdf8');
-        circle(ctx, 1, 1.5, 1.4, '#38bdf8');
-        break;
-      }
       case 's05': { // Genesis
         ctx.save();
         ctx.rotate(-s.angle);
-        circle(ctx, 0, 0, 8.5, '#16a34a', '#bbf7d0', 1.5);
-        // Orbiting fire + life moons
-        const a1 = t * 3;
-        circle(ctx, Math.cos(a1) * 13, Math.sin(a1) * 13, 3, '#fb923c');
-        circle(ctx, Math.cos(a1 + Math.PI) * 13, Math.sin(a1 + Math.PI) * 13, 3, '#86efac');
+        circle(ctx, 0, 0, 11, material(ctx, 11, -11, '#70b8c8', '#435781'), '#213c57', 1.45);
+        poly(ctx, [[-8,-5],[-3,-8],[0,-6],[-2,-3],[2,-1],[1,3],[-3,6],[-4,2],[-7,0]], '#a1bb72', '#4c7b67', 0.95);
+        poly(ctx, [[5,-5],[8,-4],[9,2],[6,5],[4,2],[6,0],[3,-3]], '#85ac70', '#4c7b67', 0.85);
+        ctx.beginPath(); ctx.ellipse(0, 0, 15, 5, -0.46, 0, Math.PI);
+        ctx.strokeStyle = '#e7c68a'; ctx.lineWidth = 1.2; ctx.stroke();
+        const orbit = t * 2.6;
+        circle(ctx, Math.cos(orbit) * 14, Math.sin(orbit) * 14, 2.8, '#dbad7d', '#69536d', 0.8);
         ctx.restore();
         break;
       }
@@ -1030,17 +1001,6 @@
         ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI * 2);
         ctx.fill();
         circle(ctx, 0, 0, 2.3, '#f59e0b');
-        ctx.restore();
-        break;
-      }
-      case 'd02': { // Criador
-        ctx.save();
-        ctx.rotate(-s.angle + t * 1.4);
-        for (let i = 0; i < 8; i++) {
-          ctx.rotate(Math.PI / 4);
-          poly(ctx, [[4, 0], [13, -3], [13, 3]], '#fff7ed', '#fde047', 1);
-        }
-        circle(ctx, 0, 0, 5.5, '#fff', '#f59e0b', 1.4);
         ctx.restore();
         break;
       }
@@ -1079,20 +1039,6 @@
         ctx.restore();
         break;
       }
-      case 'rei01': { // Rei Soberano
-        // Royal scepter + jeweled crown
-        ctx.strokeStyle = '#ffd166';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(-6, 0); ctx.lineTo(17 + atk * 3, 0);
-        ctx.stroke();
-        circle(ctx, 17 + atk * 3, 0, 4.5, '#fde047', '#dc2626', 1.4);
-        ctx.save();
-        ctx.rotate(-s.angle);
-        poly(ctx, [[-8, 5], [-9, -5], [-4, 0], [0, -8], [4, 0], [9, -5], [8, 5]], '#ffd166', '#92400e', 1.2);
-        ctx.restore();
-        break;
-      }
       case 'cel01': { // Aurora Celestial
         ctx.save();
         ctx.rotate(-s.angle);
@@ -1120,9 +1066,33 @@
     }
   }
 
+  function drawTowerBody(ctx, def, pose) {
+    const figure = TOWER_FIGURES[def.id];
+    if (figure) drawTowerFigure(ctx, figure, pose);
+    else drawTurret(ctx, def, pose);
+  }
+
+  function drawEvolutionInlay(ctx, def, style, evolution) {
+    const intensity = 1 - 1 / (1 + evolution * 0.34);
+    const [light, shade, edge] = BASE_MATERIALS[style];
+    const glow = ctx.createRadialGradient(0, 1, 4, 0, 1, 17 + 5 * intensity);
+    glow.addColorStop(0, rgba(def.color, 0.25 + 0.55 * intensity));
+    glow.addColorStop(1, rgba(def.color, 0));
+    circle(ctx, 0, 1, 17 + 5 * intensity, glow);
+    poly(ctx, [[-15,5],[-10,10],[10,10],[15,5],[13,9],[9,13],[-9,13],[-13,9]],
+      material(ctx, 13, 5, light, shade), edge, 0.8);
+    const marks = Number(def.id.slice(-2)) || 1;
+    for (let i = 0; i < marks; i++) {
+      const x = (i - (marks - 1) * 0.5) * 3.7;
+      textureLine(ctx, [[x - 1,12],[x,10],[x + 1,11]], rgba(def.color, 0.55 + 0.45 * intensity), 0.9 + intensity);
+    }
+    return intensity;
+  }
+
   function drawBattlefield(ctx, def, state) {
     const s = state || {};
-    const rar = (global.RARITIES && global.RARITIES[def.rarity]) || { color: '#9ca3af' };
+    const rarities = typeof RARITIES === 'undefined' ? global.RARITIES : RARITIES;
+    const rar = (rarities && rarities[def.rarity]) || { color: '#9ca3af' };
     const t = s.t || 0;
     const atk = s.atk || 0;
     const angle = s.angle != null ? s.angle : -Math.PI / 2;
@@ -1136,8 +1106,36 @@
       circle(ctx, 0, 0, 19 + pulse * 2, rgba(rar.color, 0.08 + rar.order * 0.015));
     }
 
-    drawBase(ctx, BASE_STYLE[def.id] || 'stone', rar.color, def.color, t);
-    drawTurret(ctx, def, { t, atk, angle, rarColor: rar.color });
+    const base = def.parents ? def.parents[0] : def;
+    const partner = def.parents?.[1];
+    const style = BASE_STYLE[base.id] || 'stone';
+    const pose = { t, atk, angle, rarColor: rar.color };
+    drawFoundation(ctx, style, rar.color);
+    ctx.save();
+    if (s.evolution) {
+      const intensity = drawEvolutionInlay(ctx, def, style, s.evolution);
+      ctx.shadowColor = rgba(def.color, 0.37 + 0.60 * intensity);
+      ctx.shadowBlur = 2 + 9 * intensity;
+    }
+    if (partner) {
+      ctx.translate(2, 0);
+      if (s.attackStyle === 1) pose.atk = 0;
+    }
+    drawTowerBody(ctx, base, pose);
+    ctx.restore();
+
+    if (partner) {
+      const [light, shade, edge] = BASE_MATERIALS[BASE_STYLE[partner.id] || 'stone'];
+      const active = s.attackStyle === 1 ? atk : 0;
+      poly(ctx, [[-17,2],[-11,0],[-6,4],[-6,9],[-11,13],[-17,9]], material(ctx, 13, 0, light, shade), '#111827', 1.2);
+      textureLine(ctx, [[-17,5],[-11,9],[-7,7]], partner.color, 1 + active);
+      circle(ctx, -13, 10, 1.4 + active * 0.6, partner.color, edge, 0.7);
+      ctx.save();
+      ctx.translate(-11, 4);
+      ctx.scale(0.40, 0.40);
+      drawTowerBody(ctx, partner, { t, atk: active, angle, rarColor: rar.color });
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -1159,7 +1157,7 @@
   };
 
   function drawDeckStageBg(ctx, def, w, h, t) {
-    const style = BASE_STYLE[def.id] || 'stone';
+    const style = BASE_STYLE[def.parents?.[0].id ?? def.id] || 'stone';
     const pal = DECK_BG[style] || DECK_BG.stone;
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, pal[0]);
@@ -1190,15 +1188,15 @@
     ctx.restore();
   }
 
-  function drawCuteTower(ctx, def, tx, ty, bounce, t, atk, angle) {
+  function drawCuteTower(ctx, def, tx, ty, bounce, t, atk, angle, skin) {
     ctx.save();
     ctx.translate(tx, ty + bounce);
     ctx.scale(1.15, 1.15);
-    drawBattlefield(ctx, def, { t, atk, angle });
+    drawBattlefield(ctx, skin?.def ?? def, { t, atk, angle, evolution: skin?.evolution, attackStyle: skin?.attackStyle });
     ctx.restore();
   }
 
-  function drawDeckDemo(ctx, def, w, h, t, hp, hov) {
+  function drawDeckDemo(ctx, def, w, h, t, hp, hov, skin) {
     const id = def.id;
     const tx = 40;
     const ty = h * 0.56;
@@ -1982,7 +1980,7 @@
     }
 
     ctx.restore();
-    drawCuteTower(ctx, def, tx, ty, bounce, t, atkPulse, aimAngle);
+    drawCuteTower(ctx, def, tx, ty, bounce, t, atkPulse, aimAngle, skin);
   }
 
   function spawnMuzzleFX(def, x, y, angle, target, fxList) {
@@ -2049,10 +2047,10 @@
     }
   }
 
-  function drawDeckCard(ctx, def, w, h, t, hoverP, isHovered) {
+  function drawDeckCard(ctx, def, w, h, t, hoverP, isHovered, skin) {
     ctx.clearRect(0, 0, w, h);
-    drawDeckStageBg(ctx, def, w, h, isHovered ? t : 0);
-    drawDeckDemo(ctx, def, w, h, t, hoverP, isHovered);
+    drawDeckStageBg(ctx, skin?.def ?? def, w, h, isHovered ? t : 0);
+    drawDeckDemo(ctx, def, w, h, t, hoverP, isHovered, skin);
   }
 
   function drawMiniIcon(ctx, def, size) {
@@ -2337,7 +2335,7 @@
     celestial: { rays: 24, rings: 5, motes: 80, beam: true,  runes: true,  halo: true,  aurora: true,  crown: true  }
   };
 
-  function drawConquestFrame(ctx, def, w, h, elapsed) {
+  function drawConquestFrame(ctx, def, w, h, elapsed, evolution) {
     const rar = (global.RARITIES && global.RARITIES[def.rarity]) || { color: '#9ca3af', name: 'Comum', order: 0 };
     const tier = RARITY_TIERS[def.rarity] || RARITY_TIERS.comum;
     const cx = w / 2;
@@ -2514,7 +2512,34 @@
     drawBattlefield(ctx, def, {
       t: after,
       atk,
-      angle: -Math.PI / 6 + Math.sin(after * 1.8) * 0.35
+      angle: -Math.PI / 6 + Math.sin(after * 1.8) * 0.35,
+      evolution
+    });
+    ctx.restore();
+  }
+
+  function drawFusionReveal(ctx, base, material, result, w, h, elapsed) {
+    drawConquestFrame(ctx, result.def, w, h, elapsed, result.evolution);
+    if (elapsed >= 0.56) return;
+    const progress = Math.min(1, elapsed / 0.56);
+    const distance = w * 0.26 * (1 - progress ** 1.5);
+    for (const [def, side, evolution] of [[base.def, -1, base.evolution], [material, 1, 0]]) {
+      ctx.save();
+      ctx.translate(w / 2 + side * distance, h * 0.52);
+      ctx.scale(1.9, 1.9);
+      drawBattlefield(ctx, def, {
+        t: elapsed, angle: side === -1 ? 0 : Math.PI, evolution,
+        alpha: 1 - Math.max(0, (progress - 0.76) / 0.24)
+      });
+      ctx.restore();
+    }
+  }
+
+  function drawFusionDemo(ctx, result, attack, attackStyle, w, h, elapsed) {
+    ctx.save();
+    ctx.scale(2, 2);
+    drawDeckCard(ctx, attack, w / 2, h / 2, elapsed, 1, true, {
+      def: result.def, evolution: result.evolution, attackStyle
     });
     ctx.restore();
   }
@@ -2528,6 +2553,8 @@
     drawEffect,
     spawnMuzzleFX,
     spawnImpactFX,
-    drawConquestFrame
+    drawConquestFrame,
+    drawFusionReveal,
+    drawFusionDemo
   };
 })(window);

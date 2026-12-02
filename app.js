@@ -551,12 +551,13 @@ App.applyEvolution = function (damageByTower, evoMult) {
 
 /* ---------------------------- Navegação -------------------------------- */
 
-const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'shop', 'exchange', 'results', 'game'];
+const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'shop', 'exchange', 'settings', 'results', 'game'];
 
 App.showScreen = function (name) {
   for (const s of SCREENS) {
     document.getElementById('screen-' + s).classList.toggle('hidden', s !== name);
   }
+  if (name !== 'game') window.GameAudio?.enterMenu();
 };
 
 App.hideDifficulty = function () {
@@ -590,6 +591,29 @@ App.showExchange = function () {
   this.hideDifficulty();
   this.showScreen('exchange');
   this.renderExchange();
+};
+
+App.showSettings = function (fromPause = false) {
+  this.settingsFromPause = fromPause;
+  if (fromPause) document.getElementById('pauseModal').classList.add('hidden');
+  this.showScreen('settings');
+  for (const input of document.querySelectorAll('[data-volume]')) {
+    input.value = GameAudio.getVolume(input.dataset.volume);
+    input.closest('.volume-row').querySelector('output').textContent = `${input.value}%`;
+  }
+  document.getElementById('btnSettingsBack').focus();
+};
+
+App.closeSettings = function () {
+  if (this.settingsFromPause && window.Game?.active) {
+    this.showScreen('game');
+    document.getElementById('pauseModal').classList.remove('hidden');
+    document.getElementById('btnPauseSettings').focus();
+  } else {
+    this.goHome();
+    document.getElementById('btnSettings').focus();
+  }
+  this.settingsFromPause = false;
 };
 
 App.renderHome = function () {
@@ -2684,6 +2708,40 @@ App.init = function () {
   });
   const btnExchange = document.getElementById('btnExchange');
   if (btnExchange) btnExchange.addEventListener('click', () => App.showExchange());
+  document.getElementById('btnSettings').addEventListener('click', () => this.showSettings());
+  document.getElementById('btnPauseSettings').addEventListener('click', () => this.showSettings(true));
+  document.getElementById('btnSettingsBack').addEventListener('click', () => this.closeSettings());
+  for (const input of document.querySelectorAll('[data-volume]')) {
+    const output = input.closest('.volume-row').querySelector('output');
+    input.addEventListener('input', () => {
+      GameAudio.setVolume(input.dataset.volume, input.valueAsNumber);
+      output.textContent = `${input.value}%`;
+    });
+  }
+  for (const button of document.querySelectorAll('[data-audio-preview]')) {
+    button.addEventListener('click', () => GameAudio.preview(button.dataset.audioPreview));
+  }
+
+  const resetDialog = document.getElementById('resetProgressDialog');
+  const resetError = document.getElementById('resetProgressError');
+  document.getElementById('btnResetProgress').addEventListener('click', () => {
+    resetError.textContent = '';
+    resetDialog.showModal();
+  });
+  document.getElementById('btnCancelResetProgress').addEventListener('click', () => resetDialog.close());
+  document.getElementById('btnConfirmResetProgress').addEventListener('click', () => {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (error) {
+      resetError.textContent = 'Não foi possível apagar o progresso salvo neste navegador.';
+      return;
+    }
+    window.location.reload();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === SAVE_KEY && event.newValue === null) window.location.reload();
+  });
+
   const btnExGold = document.getElementById('btnExGoldToCoins');
   if (btnExGold) btnExGold.addEventListener('click', () => App.exchangeGoldToCoins());
   const btnExCoins = document.getElementById('btnExCoinsToGold');

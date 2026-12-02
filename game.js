@@ -94,6 +94,7 @@ const game = {
   continuing: false,
   phaseCleared: false,
   paused: false,
+  fusions: 0,
   speed: 1,
   autoStart: false,
   autoSkip: false,
@@ -193,6 +194,7 @@ class Enemy {
     this.dummy = !!t.dummy;
     this.dead = false;
     this.leaked = false;
+    window.GameAudio?.monster('spawn', this.type);
   }
 
   applySlow(factor, dur) {
@@ -283,11 +285,13 @@ class Enemy {
 }
 
 class Tower {
-  constructor(def, c, r) {
-    const stats = App.getTowerStats(def);
+  constructor(def, c, r, stats = App.getTowerStats(def)) {
     this.def = def;
     this.id = def.id;
     this.level = stats.level;
+    this.evolution = stats.evolution || 0;
+    this.nextAttack = 0;
+    this.attackStyle = 0;
     this.c = c;
     this.r = r;
     this.x = c * TILE + TILE / 2;
@@ -359,9 +363,17 @@ class Tower {
     const mx = this.x + Math.cos(this.angle) * 18;
     const my = this.y + Math.sin(this.angle) * 18;
     this.attackAnim = 1;
-    projectiles.push(new Projectile(this.def, mx, my, target, damage, this));
-    if (window.TowerArt) TowerArt.spawnMuzzleFX(this.def, mx, my, this.angle, target, effects);
-    spawnParticles(mx, my, this.def.color, 3, 65);
+    let attack = this.def;
+    if (this.def.parents) {
+      this.attackStyle = this.nextAttack;
+      attack = this.def.parents[this.attackStyle];
+      this.nextAttack = 1 - this.nextAttack;
+    }
+    // Each hybrid shot keeps its parent's projectile, effects and XP attribution.
+    projectiles.push(new Projectile(attack, mx, my, target, damage, this));
+    if (window.TowerArt) TowerArt.spawnMuzzleFX(attack, mx, my, this.angle, target, effects);
+    spawnParticles(mx, my, attack.color, 3, 65);
+    window.GameAudio?.attack(attack.id);
   }
 }
 
@@ -698,6 +710,7 @@ function update(dt) {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
     if (e.dead) {
+      window.GameAudio?.monster('defeated', e.type);
       game.gold += e.reward;
       game.score += e.reward * 2;
       spawnParticles(e.x, e.y, e.color, e.boss ? 34 : 12, e.boss ? 220 : 150);
@@ -977,16 +990,63 @@ function endGame(win) {
 
 /* ------------------------------ Construção ----------------------------- */
 
+function startFusion(base, material) {
+  const issue = TowerFusion.issue(base.def, material);
+  if (issue) {
+    showToast(issue);
+    return;
+  }
+  const price = TowerFusion.quote(material, game.fusions);
+  if (game.gold < price.total) {
+    showToast(`A fusão custa ${TowerFusion.format(price.total)} ouro da partida.`);
+    return;
+  }
+
+  const proposal = TowerFusion.propose(base, material, App.getTowerStats(material), price);
+  const tile = key(base.c, base.r);
+  const wasPaused = game.paused;
+  game.paused = true;
+  TowerFusion.open(proposal, (result, attribute) => {
+    if (!Game.active || towerAt.get(tile) !== base || game.gold < price.total) return false;
+    if (result.def.parents) {
+      const hybrid = new Tower(result.def, base.c, base.r, result);
+      hybrid.cooldown = base.cooldown;
+      hybrid.angle = base.angle;
+      hybrid.target = base.target;
+      hybrid.attackAnim = base.attackAnim;
+      towers[towers.indexOf(base)] = hybrid;
+      towerAt.set(tile, hybrid);
+    } else {
+      base.level = result.level;
+      base.evolution = result.evolution;
+      base[attribute] = TowerFusion.upgraded(result[attribute]);
+    }
+    game.gold -= price.total;
+    game.fusions += 1;
+    updateHud();
+    return true;
+  }, () => {
+    game.paused = wasPaused;
+    last = performance.now();
+  });
+}
+
 function tryBuild(c, r) {
+  if (TowerFusion.isOpen()) return;
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
-  if (BLOCKED.has(key(c, r))) return;
-  if (towerAt.has(key(c, r))) return;
+  const tile = key(c, r);
+  if (BLOCKED.has(tile)) return;
   const def = TOWER_BY_ID[game.selected];
+  const base = towerAt.get(tile);
+  if (base && def) {
+    startFusion(base, def);
+    return;
+  }
   if (!def || game.gold < def.cost) return;
   if (game.mode !== 'training') game.gold -= def.cost;
   const t = new Tower(def, c, r);
   towers.push(t);
-  towerAt.set(key(c, r), t);
+  towerAt.set(tile, t);
   spawnParticles(t.x, t.y, def.color, 8, 90);
   updateHud();
 }
@@ -1113,7 +1173,7 @@ function drawPath() {
 }
 
 function drawHover() {
-  if (!game.selected || game.state === 'over') return;
+  if (!game.selected || game.state === 'over' || TowerFusion.isOpen()) return;
   const c = game.mouse.c;
   const r = game.mouse.r;
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
@@ -1122,7 +1182,17 @@ function drawHover() {
   if (!def) return;
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
-  const valid = !BLOCKED.has(key(c, r)) && !towerAt.has(key(c, r)) && game.gold >= def.cost;
+  const tile = key(c, r);
+  const base = towerAt.get(tile);
+  if (base) {
+    const eligible = !TowerFusion.issue(base.def, def);
+    const price = eligible ? TowerFusion.quote(def, game.fusions).total : 0;
+    ctx.strokeStyle = eligible && game.gold >= price ? '#c4b5fd' : '#f87171';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
+    return;
+  }
+  const valid = !BLOCKED.has(tile) && game.gold >= def.cost;
   const stats = App.getTowerStats(def);
   const drawRange = def.buff ? def.buff.radius : (def.slowAura ? def.slowAura.range : stats.range);
 
@@ -1157,7 +1227,9 @@ function drawTower(t) {
   ctx.save();
   ctx.translate(t.x, t.y);
   if (window.TowerArt) {
-    TowerArt.drawBattlefield(ctx, t.def, { t: animTime, atk: t.attackAnim, angle: t.angle, level: t.level });
+    TowerArt.drawBattlefield(ctx, t.def, {
+      t: animTime, atk: t.attackAnim, angle: t.angle, evolution: t.evolution, attackStyle: t.attackStyle
+    });
   } else {
     const def = t.def;
     const rar = RARITIES[def.rarity];
@@ -1175,12 +1247,12 @@ function drawTower(t) {
     ctx.font = 'bold 9px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Lv' + t.level, t.x, t.y + 23);
+    ctx.fillText('Lv' + TowerFusion.format(t.level), t.x, t.y + 23);
   }
 }
 
 function drawEnemy(e) {
-  if (!e.dummy && window.WorldArt) {
+  if (window.WorldArt) {
     WorldArt.drawEnemySprite(ctx, e, game, animTime);
   } else {
     ctx.beginPath();
@@ -1381,7 +1453,7 @@ canvas.addEventListener('contextmenu', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (!Game.active || game.state === 'over' || game.state === 'menu') return;
+  if (!Game.active || game.paused || game.state === 'over' || game.state === 'menu') return;
   if (e.key === 'Escape') {
     game.selected = null;
     updateHud();
@@ -1399,6 +1471,7 @@ Game.startMatch = function (config) {
   config = config || { mode: 'campaign', world: 0, phase: 0, difficulty: 'normal' };
   const deck = App.getDeck();
   if (deck.length === 0) return;
+  TowerFusion.close();
   deckDefs = deck;
 
   game.config = config;
@@ -1450,6 +1523,7 @@ Game.startMatch = function (config) {
   game.state = 'idle';
   game.selected = null;
   game.paused = false;
+  game.fusions = 0;
   game.spawnQueue = [];
   game.spawnTimer = 0;
   game.raidTimer = 0;
@@ -1479,12 +1553,14 @@ Game.startMatch = function (config) {
   overlay.classList.add('hidden');
   buildTowerButtons();
   Game.active = true;
+  if (!document.getElementById('screen-game').classList.contains('hidden')) window.GameAudio?.enterMatch(game);
   last = performance.now();
   updateHud();
   render();
 };
 
 Game.stop = function () {
+  TowerFusion.close();
   if (Game.active) finalizeEvolution();
   Game.active = false;
   game.state = 'menu';
@@ -1506,6 +1582,7 @@ Game.continueEndless = function () {
   game.autoStartTimer = 1.2;
   Game.active = true;
   App.showScreen('game');
+  window.GameAudio?.enterMatch(game);
   last = performance.now();
   updateHud();
   render();
@@ -1553,11 +1630,13 @@ document.getElementById('btnLeave').addEventListener('click', () => {
   if (!Game.active) return;
   game.paused = true;
   document.getElementById('pauseModal').classList.remove('hidden');
+  window.GameAudio?.enterMenu();
 });
 document.getElementById('btnPauseResume').addEventListener('click', () => {
   game.paused = false;
   last = performance.now();
   document.getElementById('pauseModal').classList.add('hidden');
+  window.GameAudio?.enterMatch(game);
 });
 document.getElementById('btnPauseQuit').addEventListener('click', () => {
   document.getElementById('pauseModal').classList.add('hidden');

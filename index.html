@@ -106,6 +106,7 @@
       backdrop-filter: blur(8px);
     }
     .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); }
+    .btn-danger { color: #fff; background: #a12e46; }
     .btn-lg { padding: 17px 62px; font-size: 19px; letter-spacing: 1px; }
     .btn small { font-size: 11px; font-weight: 700; opacity: 0.9; }
 
@@ -170,6 +171,8 @@
     }
     @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.82); } }
     .home-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .home-settings { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; }
+    .home-settings svg { width: 16px; height: 16px; }
 
     .home-hero {
       position: relative; z-index: 1;
@@ -890,6 +893,52 @@
     .cq-actions .btn { margin: 0; }
     @media (max-width: 520px) { .cq-relic-slots { grid-template-columns: 1fr; } }
 
+    .modal:is(.fusion-modal, .reset-modal) {
+      width: 100%; height: 100%; max-width: none; max-height: none;
+      margin: 0; border: 0; color: var(--text);
+    }
+    :is(.fusion-modal, .reset-modal)::backdrop { background: transparent; }
+    :is(.fusion-modal, .reset-modal):not([open]), .fusion-modal [hidden] { display: none !important; }
+    #fusionCanvas {
+      display: block; width: 100%; max-width: 460px; height: auto; margin: 12px auto 6px;
+      border: 1px solid var(--line); border-radius: 14px; background: #080d1a;
+    }
+    .fusion-attack, .fusion-cost { font-size: 14px; margin: 8px 0 12px; }
+    .fusion-attack { color: #cbd5e1; min-height: 1.35em; }
+    .fusion-cost { color: var(--amber); font-weight: 750; }
+    .fusion-choices { margin: 0 0 14px; padding: 0; border: 0; }
+    .fusion-choices legend { margin: 0 auto 8px; font-size: 14px; color: #dbe6f8; }
+    .fusion-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .fusion-options label {
+      display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+      padding: 9px 6px; border: 1px solid var(--line-strong); border-radius: 10px;
+      background: rgba(255,255,255,0.045); text-align: left; font-size: 13px;
+    }
+    .fusion-options label:has(:checked) { background: rgba(255,255,255,0.11); border-color: var(--cq-color); }
+    .fusion-options input { margin: 0; accent-color: var(--cq-color); }
+    @media (max-width: 480px) { .fusion-options { grid-template-columns: 1fr; } }
+
+    #screen-settings { width: min(700px, 100%); margin: 0 auto; }
+    .settings-panel {
+      margin-bottom: 16px; padding: clamp(18px, 4vw, 30px); border-radius: 20px;
+      background: linear-gradient(155deg, #192641, #111b2e); border: 1px solid var(--line-strong);
+    }
+    .settings-panel h3 { margin: 0 0 16px; font-size: 17px; }
+    .volume-row + .volume-row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .volume-head, .volume-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .volume-head { font-size: 15px; font-weight: 750; }
+    .volume-head output { color: var(--mint); font-variant-numeric: tabular-nums; }
+    .volume-controls { margin-top: 7px; min-height: 34px; }
+    .volume-controls input { flex: 1; min-width: 0; margin: 0; accent-color: var(--mint); cursor: pointer; }
+    .volume-controls .btn { padding: 7px 13px; }
+    .reset-panel { border-color: rgba(255, 127, 144, 0.30); }
+    .reset-panel h3 { margin-bottom: 6px; }
+    .reset-panel p, .reset-modal .modal-sub { font-size: 14px; line-height: 1.5; color: #c9d5eb; }
+    .reset-panel p { margin: 0 0 14px; }
+    .reset-modal .modal-sub { margin-top: 10px; }
+    .reset-error { margin: 10px 0 0; text-align: center; color: #ffabb5; }
+    .reset-error:empty { display: none; }
+
     /* ---------- Painel Dev ---------- */
     .dev-panel { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; }
     .dev-resources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 18px; }
@@ -953,6 +1002,10 @@
           <span class="pill">Ouro <b id="homeGold">0</b></span>
           <span class="pill">Torres <b id="homeOwned">0</b></span>
           <span class="pill">Deck <b id="homeDeck">0/6</b></span>
+          <button id="btnSettings" type="button" class="btn btn-ghost home-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#16223c"/><circle cx="15" cy="12" r="2" fill="#16223c"/><circle cx="11" cy="18" r="2" fill="#16223c"/></svg>
+            Configurações
+          </button>
         </div>
       </div>
 
@@ -1176,6 +1229,40 @@
       <p class="exchange-note">Moedas vêm de torres repetidas na invocação e ouro vem das partidas. A troca é imediata e o valor não é arredondado para cima: moedas sobrando ficam com você.</p>
     </section>
 
+    <!-- ================= CONFIGURAÇÕES ================= -->
+    <section id="screen-settings" class="screen hidden">
+      <div class="topbar">
+        <button id="btnSettingsBack" type="button" class="btn btn-ghost back">Voltar</button>
+        <h2>Configurações</h2>
+      </div>
+      <section class="settings-panel" aria-labelledby="settingsAudioTitle">
+        <h3 id="settingsAudioTitle">Volume</h3>
+        <div class="volume-row">
+          <div class="volume-head"><label for="volumeMonsters">Monstros</label><output for="volumeMonsters" aria-hidden="true">50%</output></div>
+          <div class="volume-controls">
+            <input id="volumeMonsters" type="range" min="0" max="100" value="50" data-volume="monsters">
+            <button type="button" class="btn btn-ghost" data-audio-preview="monsters" aria-label="Ouvir som dos monstros">Ouvir</button>
+          </div>
+        </div>
+        <div class="volume-row">
+          <div class="volume-head"><label for="volumeAttacks">Ataques das torres</label><output for="volumeAttacks" aria-hidden="true">70%</output></div>
+          <div class="volume-controls">
+            <input id="volumeAttacks" type="range" min="0" max="100" value="70" data-volume="attacks">
+            <button type="button" class="btn btn-ghost" data-audio-preview="attacks" aria-label="Ouvir som dos ataques">Ouvir</button>
+          </div>
+        </div>
+        <div class="volume-row">
+          <div class="volume-head"><label for="volumeMusic">Música</label><output for="volumeMusic" aria-hidden="true">60%</output></div>
+          <div class="volume-controls"><input id="volumeMusic" type="range" min="0" max="100" value="60" data-volume="music"></div>
+        </div>
+      </section>
+      <section class="settings-panel reset-panel" aria-labelledby="settingsProgressTitle">
+        <h3 id="settingsProgressTitle">Progresso</h3>
+        <p>Apague o save deste navegador e comece uma nova campanha.</p>
+        <button id="btnResetProgress" type="button" class="btn btn-danger">Reiniciar progresso</button>
+      </section>
+    </section>
+
     <!-- ================= RESULTADOS ================= -->
     <section id="screen-results" class="screen hidden">
       <div class="results-wrap">
@@ -1242,7 +1329,7 @@
         </div>
       </div>
 
-      <p id="hint">Clique numa torre e depois no mapa para construir. Botao direito vende. 1-6 escolhem torres. Use 1x / 2x / 4x para acelerar a partida. "Auto Início" inicia a próxima rodada sozinho e "Auto Pulo" chama a próxima assim que os inimigos da rodada atual terminarem de surgir.</p>
+      <p id="hint">Clique numa torre e depois no mapa para construir. Para fundir, coloque a carta sobre uma torre da mesma raridade a partir de Épica. Botão direito vende. 1-6 escolhem torres. Use 1x / 2x / 4x para acelerar a partida. "Auto Início" inicia a próxima rodada sozinho e "Auto Pulo" chama a próxima assim que os inimigos da rodada atual terminarem de surgir.</p>
     </section>
 
     <!-- ================= MODAL DE DIFICULDADE ================= -->
@@ -1262,6 +1349,7 @@
         <p class="modal-sub">O jogo está congelado enquanto este menu estiver aberto.</p>
         <div class="panel-btns" style="margin-top:6px">
           <button id="btnPauseResume" class="btn btn-green">Continuar</button>
+          <button id="btnPauseSettings" type="button" class="btn btn-ghost">Configurações</button>
           <button id="btnPauseQuit" class="btn btn-ghost">Sair da partida</button>
         </div>
       </div>
@@ -1360,12 +1448,47 @@
       </div>
     </div>
 
+    <dialog id="resetProgressDialog" class="modal reset-modal" aria-labelledby="resetProgressTitle" aria-describedby="resetProgressMessage">
+      <div class="modal-panel">
+        <h2 id="resetProgressTitle">Reiniciar o jogo do zero?</h2>
+        <p id="resetProgressMessage" class="modal-sub">Isso apaga suas torres, relíquias, recursos e fases desbloqueadas. A ação é definitiva.</p>
+        <div class="cq-actions">
+          <button id="btnCancelResetProgress" type="button" class="btn btn-ghost" autofocus>Cancelar</button>
+          <button id="btnConfirmResetProgress" type="button" class="btn btn-danger">Apagar save e reiniciar</button>
+        </div>
+        <p id="resetProgressError" class="reset-error" role="alert"></p>
+      </div>
+    </dialog>
+
+    <dialog id="fusionModal" class="modal fusion-modal" aria-labelledby="fusionTitle" aria-describedby="fusionCost">
+      <div class="modal-panel conquest-panel">
+        <span id="fusionBadge" class="cq-badge"></span>
+        <h2 id="fusionTitle" class="cq-title"></h2>
+        <p id="fusionParents" class="cq-sub"></p>
+        <canvas id="fusionCanvas" width="460" height="224" role="img" aria-label="Demonstração animada de fusão e ataque"></canvas>
+        <p id="fusionAttack" class="fusion-attack"></p>
+        <p id="fusionCost" class="fusion-cost"></p>
+        <div id="fusionStats" class="cq-stats"></div>
+        <fieldset id="fusionChoices" class="fusion-choices">
+          <legend>Escolha um atributo para melhorar</legend>
+          <div id="fusionOptions" class="fusion-options"></div>
+        </fieldset>
+        <div class="cq-actions">
+          <button id="fusionDismiss" class="btn btn-ghost">Cancelar</button>
+          <button id="fusionConfirm" class="btn btn-green" disabled>Confirmar fusão</button>
+        </div>
+      </div>
+    </dialog>
+
   </div>
   <script src="towers.js"></script>
   <script src="tower-art.js"></script>
   <script src="world-art.js"></script>
   <script src="relic-art.js"></script>
+  <script src="music.js"></script>
+  <script src="audio.js"></script>
   <script src="app.js"></script>
+  <script src="fusion.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
