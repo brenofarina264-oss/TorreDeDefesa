@@ -28,43 +28,53 @@ const TowerFusion = (() => {
     }
   }
 
-  const attributes = { damage: 'Dano', range: 'Alcance', rate: 'Cadência' };
-  const upgradeFactor = 1.15;
+  const attributes = { damage: 'Dano', range: 'Alcance', rate: 'Cadência', income: 'Ouro por onda' };
+  const upgradeFactors = { damage: 1.12, range: 1.08, rate: 1.09, income: 1.15 };
   const numbers = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
   const format = value => numbers.format(value);
 
   function issue(base, material) {
     if (TOWER_BY_ID[base.id] !== base || TOWER_BY_ID[material.id] !== material) return 'Use apenas torres-base para fundir.';
-    if (RARITIES[base.rarity].order < firstRarity || RARITIES[material.rarity].order < firstRarity) return 'Fusões disponíveis a partir da raridade Épica.';
+    if (base === material) return '';
     if (base.rarity !== material.rarity) return 'As duas torres precisam ter a mesma raridade.';
-    if (base !== material && !recipes.has(hybridId(base, material))) return 'Esta combinação não tem receita de fusão.';
+    if (RARITIES[base.rarity].order < firstRarity) return 'Fusões híbridas disponíveis a partir da raridade Épica.';
+    if (!recipes.has(hybridId(base, material))) return 'Esta combinação não tem receita de fusão.';
     return '';
   }
 
   function quote(material, completed) {
-    const fee = 50 + completed * 25;
+    const fee = 30 + Math.round(material.cost * 0.18) + completed * 24 + completed * (completed - 1) * 5;
     return { card: material.cost, fee, total: material.cost + fee };
   }
 
-  function upgraded(value) {
-    return value * upgradeFactor;
+  function upgraded(value, attribute) {
+    return value * upgradeFactors[attribute];
+  }
+
+  function evolutionAttributes(def) {
+    if (def.income) return ['income'];
+    if (def.buff || def.slowAura) return ['range'];
+    return ['damage', 'range', 'rate'];
   }
 
   function propose(base, material, stats, price) {
     const recipe = recipes.get(hybridId(base.def, material));
     const result = recipe ? {
       def: recipe, level: (base.level + stats.level) / 2, evolution: 0,
-      damage: Math.max(base.damage, stats.damage) * 1.18,
-      range: Math.max(base.range, stats.range) * 1.08,
-      rate: Math.max(base.rate, stats.rate) * 1.10
+      damage: Math.max(base.damage, stats.damage) * 1.15,
+      range: Math.max(base.range, stats.range) * 1.06,
+      rate: Math.max(base.rate, stats.rate) * 1.06
     } : {
       def: base.def, level: base.level + 1, evolution: base.evolution + 1,
-      damage: base.damage, range: base.range, rate: base.rate
+      damage: base.damage, range: base.range, rate: base.rate, income: base.income
     };
     return { base, material, materialStats: stats, price, result };
   }
 
   function attackDescription(def) {
+    if (def.income) return 'Gera ouro ao fim da onda';
+    if (def.buff) return 'Fortalece torres próximas';
+    if (def.slowAura) return 'Desacelera inimigos próximos';
     const effects = [];
     if (def.mapDamage) effects.push('Mapa inteiro');
     else if (def.splash) effects.push('Dano em área');
@@ -94,9 +104,9 @@ const TowerFusion = (() => {
 
   function renderStats() {
     const { result, choice } = current;
-    const values = Object.entries(attributes).map(([key, label]) => {
-      const value = choice === key && !current.committed ? upgraded(result[key]) : result[key];
-      return `${label} ${format(value)}`;
+    const values = evolutionAttributes(result.def).map((key) => {
+      const value = choice === key && !current.committed ? upgraded(result[key], key) : result[key];
+      return `${attributes[key]} ${format(value)}`;
     });
     stats.replaceChildren(...[`Nível ${format(result.level)}`, ...values].map(value => {
       const chip = document.createElement('span');
@@ -121,7 +131,7 @@ const TowerFusion = (() => {
         operation.previewAttack = attack;
         attackLabel.textContent = `${attack.name} · ${attackDescription(attack)}`;
       }
-      const rate = operation.choice === 'rate' && !operation.committed ? upgraded(result.rate) : result.rate;
+      const rate = operation.choice === 'rate' && !operation.committed ? upgraded(result.rate, 'rate') : result.rate;
       const attackTime = (result.def.parents ? demoTime % demoSeconds : demoTime) * (rate / (next === 0 ? operation.baseRate : materialStats.rate));
       TowerArt.drawFusionDemo(ctx, result, attack, next, canvas.width, canvas.height, attackTime);
       if (!operation.demoDone && demoTime >= demoSeconds * (result.def.parents ? 2 : 1)) {
@@ -152,14 +162,14 @@ const TowerFusion = (() => {
     const options = document.getElementById('fusionOptions');
     options.replaceChildren();
     if (!hybrid) {
-      for (const [key, label] of Object.entries(attributes)) {
+      for (const key of evolutionAttributes(result.def)) {
         const row = document.createElement('label');
         const radio = document.createElement('input');
         const copy = document.createElement('span');
         radio.type = 'radio';
         radio.name = 'fusionAttribute';
         radio.value = key;
-        copy.textContent = `${label} ${format(result[key])} → ${format(upgraded(result[key]))}`;
+        copy.textContent = `${attributes[key]} ${format(result[key])} → ${format(upgraded(result[key], key))}`;
         row.append(radio, copy);
         options.append(row);
       }
@@ -181,7 +191,7 @@ const TowerFusion = (() => {
   }
 
   choices.addEventListener('change', event => {
-    if (!current || current.committed || !Object.hasOwn(attributes, event.target.value)) return;
+    if (!current || current.committed || !evolutionAttributes(current.result.def).includes(event.target.value)) return;
     current.choice = event.target.value;
     confirm.disabled = !current.demoDone;
     renderStats();
@@ -192,7 +202,7 @@ const TowerFusion = (() => {
     if (!result.def.parents && !choice) return;
     if (!commit(result, choice)) return;
     current.committed = true;
-    if (choice) result[choice] = upgraded(result[choice]);
+    if (choice) result[choice] = upgraded(result[choice], choice);
     badge.textContent = result.def.parents ? 'Torre híbrida criada' : 'Torre evoluída';
     cost.textContent = `${format(price.total)} ouro pagos`;
     choices.hidden = true;

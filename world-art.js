@@ -350,6 +350,13 @@
    * ====================================================================== */
 
   const mapCache = { key: '', canvas: null };
+  const campaignMapCache = new Map();
+  const campaignDetails = new WeakMap();
+
+  function isCampaignBoard(mode, cols, rows) {
+    // The small arena on the home screen has its own routes and animation.
+    return mode === 'campaign' && cols === 24 && rows === 15;
+  }
 
   function seeded(seed) {
     let s = seed >>> 0;
@@ -367,6 +374,13 @@
     const mode = gameObj.mode || 'campaign';
     const world = gameObj.world || 0;
     const phase = gameObj.phase || 0;
+    if (isCampaignBoard(mode, COLS, ROWS)) {
+      const detail = CampaignScenery.paint(c, world, phase, W, H, TILE, COLS, ROWS, PATH);
+      if (detail) {
+        campaignDetails.set(cv, detail);
+        return cv;
+      }
+    }
     const themeKey = getThemeKey(gameObj);
     const rng = seeded((world + 1) * 9973 + (phase + 1) * 313 + (mode === 'raid' ? 777 : mode === 'endless' ? 555 : 11));
 
@@ -693,6 +707,13 @@
   function drawMapBackground(ctx, gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH, time) {
     const mode = gameObj.mode || 'campaign';
     const key = [mode, gameObj.world || 0, gameObj.phase || 0, gameObj.raidWorld || 'terra', W, H].join(':');
+    if (isCampaignBoard(mode, COLS, ROWS)) {
+      if (!campaignMapCache.has(key)) campaignMapCache.set(key, buildMapCanvas(gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH));
+      const cached = campaignMapCache.get(key);
+      ctx.drawImage(cached, 0, 0);
+      CampaignScenery.paintDetail(ctx, campaignDetails.get(cached), gameObj.sceneryDetail);
+      return;
+    }
     if (mapCache.key !== key || !mapCache.canvas) {
       mapCache.key = key;
       mapCache.canvas = buildMapCanvas(gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH);

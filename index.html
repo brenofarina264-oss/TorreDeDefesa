@@ -118,6 +118,7 @@
     }
     .pill b { color: #fff; font-variant-numeric: tabular-nums; }
     .pill.coins b { color: var(--amber); }
+    .pill.player-xp { color: #deceff; background: rgba(188,166,255,0.12); border-color: rgba(188,166,255,0.36); }
 
     /* ---------- Topbar ---------- */
     .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -129,18 +130,14 @@
     /* ---------- Home ---------- */
     #screen-home {
       position: fixed; inset: 0; z-index: 10;
-      width: 100vw; min-height: 100vh; height: 100dvh;
-      display: flex; flex-direction: column; justify-content: space-between;
-      gap: clamp(16px, 2.6vh, 30px);
-      padding: clamp(18px, 2.8vh, 34px) clamp(20px, 4vw, 56px);
-      overflow-x: hidden; overflow-y: auto;
-      border-radius: 0; border: none;
+      display: flex; flex-direction: column;
+      padding: clamp(18px, 4vh, 48px) clamp(16px, 4vw, 48px);
+      overflow: auto;
+      scrollbar-width: thin; scrollbar-color: #415474 #0b1221;
       background:
-        radial-gradient(760px 420px at 14% 8%, rgba(124, 196, 255, 0.16), transparent 62%),
-        radial-gradient(620px 420px at 88% 22%, rgba(255, 207, 122, 0.13), transparent 64%),
-        radial-gradient(560px 360px at 50% 105%, rgba(127, 227, 181, 0.10), transparent 62%),
-        linear-gradient(175deg, #13203a, #0b1425 65%, #09101f);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        radial-gradient(ellipse at 50% 13%, #22304d, transparent 68%),
+        radial-gradient(ellipse at 76% 55%, #192d3d, transparent 56%),
+        #0b1221;
     }
     #screen-home::before {
       content: ''; position: fixed; inset: 0; pointer-events: none;
@@ -148,54 +145,34 @@
         linear-gradient(rgba(150, 185, 255, 0.045) 1px, transparent 1px),
         linear-gradient(90deg, rgba(150, 185, 255, 0.045) 1px, transparent 1px);
       background-size: 46px 46px;
-      mask-image: radial-gradient(circle at 60% 42%, #000 18%, transparent 82%);
-      -webkit-mask-image: radial-gradient(circle at 60% 42%, #000 18%, transparent 82%);
+      mask-image: radial-gradient(ellipse at 50% 40%, #000, transparent 76%);
       opacity: 0.75;
     }
+    .home-shell {
+      position: relative; width: min(1160px, 100%); margin: auto;
+      display: grid; gap: clamp(23px, 4vh, 42px);
+    }
     .home-topbar {
-      position: relative; z-index: 1;
-      width: 100%; max-width: 1460px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding-bottom: 14px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; gap: 12px 18px; flex-wrap: wrap;
+      padding-bottom: 16px; border-bottom: 1px solid var(--line);
     }
-    .home-brand-tag {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 999px;
-      background: rgba(131, 200, 255, 0.10); border: 1px solid rgba(131, 200, 255, 0.25);
-      font-size: 11.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--sky);
-    }
-    .home-brand-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--mint);
-      box-shadow: 0 0 10px var(--mint);
-      animation: pulseDot 2s ease-in-out infinite;
-    }
-    @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.82); } }
-    .home-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .home-settings { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; }
-    .home-settings svg { width: 16px; height: 16px; }
+    .home-meta, .home-tools { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; justify-content: center; }
+    .home-meta .pill, .home-settings { min-height: 36px; }
+    .home-meta .pill b { color: var(--resource, var(--text)); }
+    .home-meta .pill svg { width: 14px; height: 14px; color: var(--resource); }
+    .home-tools { padding-left: 18px; border-left: 1px solid var(--line-strong); }
+    .home-settings { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; font-size: 12px; }
+    .home-settings svg { width: 15px; height: 15px; }
 
+    .home-intro { display: grid; justify-items: center; gap: 12px; text-align: center; }
     .home-hero {
-      position: relative; z-index: 1;
-      flex: 1; width: 100%; max-width: 1460px; margin: 0 auto;
-      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-      gap: clamp(24px, 4vw, 64px); align-items: center;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+      gap: clamp(18px, 3vw, 34px); align-items: center;
     }
-    .home-left {
-      display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 18px;
-    }
-    .home-crest-row { display: flex; align-items: center; gap: 14px; }
-    .home-emblem {
-      position: relative; width: 58px; height: 58px; flex: none; border-radius: 16px;
-      display: grid; place-items: center;
-      background: linear-gradient(155deg, #ffe7b0, #ffaf66);
-      box-shadow: 0 10px 26px rgba(255, 179, 107, 0.36), inset 0 1px 0 rgba(255,255,255,0.65);
-      color: #201204;
-    }
-    .home-emblem svg { width: 30px; height: 30px; }
-    .kicker { margin: 0; font-size: 13px; letter-spacing: 4px; color: var(--sky); font-weight: 800; text-transform: uppercase; }
+    .home-left { display: grid; gap: 14px; min-width: 0; }
     .home-title {
-      margin: 0; font-size: clamp(46px, 6.2vw, 76px); line-height: 0.96;
-      letter-spacing: -1.5px; font-weight: 900;
+      margin: 0; font-size: clamp(33px, 6.2vw, 76px); line-height: 1.06;
+      letter-spacing: -0.055em; font-weight: 900;
       background: linear-gradient(180deg, #ffffff, #c3dbff 58%, #8bb4ee);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
@@ -203,44 +180,115 @@
       background: linear-gradient(180deg, #ffebb8, #ffaa5e);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .home-sub { margin: 0; max-width: 560px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+    .home-sub { margin: 0; max-width: 56ch; color: #b7c6e1; font-size: clamp(13px, 2vw, 16px); line-height: 1.55; text-wrap: pretty; }
 
     .home-deck-preview {
-      width: 100%; max-width: 560px; min-height: 86px;
-      padding: 16px 20px; border-radius: 18px;
-      background: rgba(9, 15, 29, 0.56); border: 1px solid var(--line);
+      min-height: 84px;
+      padding: 14px 16px; border-radius: 16px;
+      background: rgba(13, 22, 39, 0.76); border: 1px solid var(--line);
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       cursor: pointer; transition: 0.15s;
     }
     .home-deck-preview:hover { border-color: var(--line-strong); background: rgba(16, 26, 48, 0.72); transform: translateY(-1px); }
-    .hdp-label { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
-    .hdp-label b { font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text); }
-    .hdp-label span { font-size: 11.5px; color: var(--muted); }
-    .hdp-slots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .hdp-label { display: flex; flex-direction: column; gap: 3px; }
+    .hdp-label b { font-size: 14px; color: var(--text); }
+    .hdp-label span { font-size: 12px; color: var(--muted); }
+    .hdp-slots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .hdp-slot {
-      width: 48px; height: 48px; border-radius: 12px;
+      width: clamp(37px, 3.6vw, 48px); aspect-ratio: 1; border-radius: 10px;
       display: grid; place-items: center;
       background: rgba(255,255,255,0.04); border: 1px solid var(--line);
       overflow: hidden;
     }
-    .hdp-slot canvas { width: 40px; height: 40px; display: block; }
+    .hdp-slot canvas { width: 88%; height: auto; display: block; }
     .hdp-slot.filled { background: rgba(18, 30, 54, 0.9); border-color: var(--slot-col, var(--line-strong)); box-shadow: inset 0 0 10px rgba(255,255,255,0.04); }
     .hdp-slot.empty { border-style: dashed; color: rgba(157,176,210,0.45); font-size: 17px; font-weight: 800; }
 
-    .home-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+    .home-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
     .btn-play-hero {
-      display: inline-flex; align-items: center; gap: 12px;
-      padding: 18px 46px; font-size: 20px; letter-spacing: 1px;
-      box-shadow: 0 14px 34px rgba(95, 214, 162, 0.34), inset 0 1px 0 rgba(255,255,255,0.6);
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px 14px; font-size: clamp(13px, 1.6vw, 17px); letter-spacing: 0.5px; border-radius: 14px;
+      box-shadow: 0 9px 24px rgba(95, 214, 162, 0.21), inset 0 1px 0 rgba(255,255,255,0.6);
     }
-    .btn-play-hero svg { width: 22px; height: 22px; }
+    .btn-play-hero svg { width: 19px; height: 19px; flex: none; }
     .home-progress-pill {
-      display: inline-flex; flex-direction: column; gap: 2px;
-      padding: 11px 18px; border-radius: 16px;
-      background: rgba(255,255,255,0.045); border: 1px solid var(--line);
-      font-size: 12px; color: var(--muted);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
+      padding: 9px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.045); border: 1px solid var(--line); text-align: center;
+      font-size: 11px; color: var(--muted);
     }
-    .home-progress-pill b { font-size: 14px; color: var(--amber); }
+    .home-progress-pill b { font-size: 13px; color: var(--amber); }
+
+    .home-level-card {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: 16px;
+      background: linear-gradient(125deg, #232344, #161d32 72%); border: 1px solid rgba(188,166,255,0.24);
+    }
+    .hlc-level {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      min-width: 54px; min-height: 54px; padding: 6px; flex: none; border-radius: 13px;
+      background: linear-gradient(155deg, rgba(188,166,255,0.22), rgba(188,166,255,0.08));
+      border: 1px solid rgba(188,166,255,0.32);
+    }
+    .hlc-level span { font-size: 9px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #dad0f4; }
+    .hlc-level b { font-size: 24px; line-height: 1; color: #e6dbff; font-variant-numeric: tabular-nums; }
+    .hlc-main { min-width: 0; display: grid; gap: 5px; }
+    .hlc-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; color: #e6dbff; font-size: 12px; }
+    .hlc-top b { font-size: 11px; color: #d7ccf5; font-variant-numeric: tabular-nums; }
+    .hlc-bar { appearance: none; display: block; width: 100%; height: 7px; border: 0; border-radius: 999px; overflow: hidden; background: #343650; }
+    .hlc-bar::-webkit-progress-bar { background: #343650; }
+    .hlc-bar::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, #9b7bf3, #d1bfff); }
+    .hlc-bar::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, #9b7bf3, #d1bfff); }
+    .hlc-next { font-size: 11px; color: #b8afd4; }
+    .hlc-rewards { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border-radius: 10px; font-size: 11px; color: #eadfff; }
+    .hlc-rewards svg { width: 16px; height: 16px; flex: none; color: #cfb8ff; }
+    .hlc-rewards.has-reward { border-color: rgba(255,207,122,0.55); }
+    .hlc-rewards.has-reward svg { color: var(--amber); }
+    .hlc-badge {
+      min-width: 17px; min-height: 17px; display: grid; place-items: center; padding: 0 4px; border-radius: 999px;
+      background: #ffcf7a; color: #211505; font-size: 10px; font-weight: 900;
+    }
+
+    /* ---------- Recompensas de nível ---------- */
+    .level-rewards-panel {
+      width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+      margin: auto; padding: clamp(16px, 4vw, 26px); border-radius: 22px; overflow: auto;
+      background: linear-gradient(160deg, #22243f, #151d31 58%); color: var(--text);
+      border: 1px solid rgba(188,166,255,0.32); box-shadow: 0 30px 80px #050912cc;
+    }
+    .level-rewards-panel::backdrop { background: rgba(6,10,20,0.76); backdrop-filter: blur(5px); }
+    .level-rewards-head { position: relative; padding: 0 38px; text-align: center; }
+    .level-rewards-head h2 { margin: 0; font-size: clamp(19px, 4vw, 26px); line-height: 1.2; }
+    .level-rewards-head .btn { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+    .level-rewards-head svg { width: 17px; height: 17px; }
+    .level-rewards-summary {
+      display: flex; align-items: center; gap: 13px; margin-top: 18px; padding: 12px;
+      border-radius: 14px; background: rgba(188,166,255,0.07); border: 1px solid rgba(188,166,255,0.22);
+    }
+    .level-rewards-summary .hlc-main { flex: 1; }
+    .level-rewards-note { margin: 12px auto; max-width: 48ch; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; }
+    .level-rewards-list {
+      position: relative; display: grid; gap: 8px; max-height: min(48dvh, 380px); overflow-y: auto;
+      padding: 2px 6px 2px 2px; scrollbar-width: thin; scrollbar-color: #60577e transparent;
+    }
+    .level-reward-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.035);
+    }
+    .level-reward-row.available { border-color: rgba(127,227,181,0.38); background: rgba(127,227,181,0.07); }
+    .level-reward-info { min-width: 0; }
+    .level-reward-name { font-size: 14px; font-weight: 800; }
+    .level-reward-desc { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+    .level-reward-status {
+      flex: none; font-size: 11px; font-weight: 800;
+      color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 9px;
+    }
+    .level-reward-row.available .level-reward-status { color: #052e1f; background: var(--mint); border-color: var(--mint); padding: 8px 10px; }
+    .level-reward-row.claimed .level-reward-status { color: #a7f3d0; border-color: rgba(167,243,208,0.35); }
+    .level-rewards-msg { margin: 0; font-size: 12px; font-weight: 700; color: #a7f3d0; text-align: center; }
+    .level-rewards-msg:not(:empty) { margin-top: 12px; }
+    .level-rewards-msg.bad { color: #ffabb5; }
 
     /* Live Arena Diorama */
     .home-stage {
@@ -252,11 +300,10 @@
     }
     .home-stage-head {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 8px; padding: 0 4px;
+      flex-wrap: wrap; margin-bottom: 10px; padding: 0 4px;
     }
     .home-stage-title {
-      display: inline-flex; align-items: center; gap: 7px;
-      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #dbeafe;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.25px; color: #dbeafe;
     }
     .home-stage-badge {
       font-size: 10.5px; font-weight: 700; color: var(--muted);
@@ -271,7 +318,7 @@
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px;
     }
     .hw-tab {
-      padding: 6px 4px; border-radius: 10px; border: 1px solid var(--line);
+      padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line);
       background: rgba(255,255,255,0.035); color: var(--muted);
       font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
       transition: 0.14s; text-align: center;
@@ -285,25 +332,23 @@
     }
 
     .home-nav {
-      position: relative; z-index: 1;
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;
-      width: 100%; max-width: 1460px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
     }
     .nav-tile {
-      display: flex; align-items: center; gap: 12px;
-      min-height: 86px; padding: 16px 18px;
-      border-radius: 18px; text-align: left; cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; gap: 9px;
+      min-height: 72px; padding: 10px 11px;
+      border-radius: 14px; text-align: left; cursor: pointer; font-family: inherit;
       background: rgba(255,255,255,0.045); border: 1px solid var(--line);
       color: var(--text); transition: 0.16s;
     }
     .nav-tile:hover { transform: translateY(-3px); background: rgba(255,255,255,0.10); border-color: var(--tile-col, var(--line-strong)); box-shadow: 0 14px 30px rgba(0,0,0,0.3); }
     .nt-ico {
-      width: 46px; height: 46px; flex: none; border-radius: 13px;
+      width: 34px; height: 34px; flex: none; border-radius: 10px;
       display: grid; place-items: center;
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
     }
-    .nav-tile svg { width: 24px; height: 24px; color: var(--tile-col, var(--amber)); }
-    .nav-tile .nt-title { display: block; font-weight: 800; font-size: 15px; }
+    .nav-tile svg { width: 18px; height: 18px; color: var(--tile-col, var(--amber)); }
+    .nav-tile .nt-title { display: block; font-weight: 800; font-size: 14px; }
     .nav-tile .nt-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .nav-tile.dev-tile { border-style: dashed; border-color: rgba(127, 227, 181, 0.42); background: rgba(127, 227, 181, 0.06); }
 
@@ -480,8 +525,48 @@
       display: none; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.45);
     }
     .tcard.in-deck .tc-check { display: flex; }
+    @keyframes shinySweep {
+      0% { transform: translateX(-150%) rotate(18deg); }
+      100% { transform: translateX(260%) rotate(18deg); }
+    }
+    .tcard.shiny, .slot.filled.shiny, .tower-btn.shiny {
+      position: relative; overflow: hidden; border-color: #fde047;
+      box-shadow: 0 0 0 1px rgba(253,224,71,0.55), 0 0 22px rgba(253,224,71,0.28);
+    }
+    .tcard.shiny::after, .slot.filled.shiny::after, .tower-btn.shiny::after {
+      content: ''; position: absolute; inset: -40% -60%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(253,224,71,0.38), transparent);
+      animation: shinySweep 3.4s ease-in-out infinite;
+    }
+    .tower-btn.shiny { overflow: hidden; }
+    .tc-shiny {
+      display: inline-block; margin-top: 6px; font-size: 9px; font-weight: 900; letter-spacing: 0.7px;
+      color: #fde047; background: rgba(253,224,71,0.14); border: 1px solid rgba(253,224,71,0.45);
+      border-radius: 999px; padding: 2px 8px;
+    }
+    .pill.shiny-pill { background: rgba(253,224,71,0.14); border-color: rgba(253,224,71,0.55); color: #fde047; }
+    .shiny-rate { color: #fde047; }
+    .cq-chip.shiny, .res-row.shiny { box-shadow: inset 0 0 0 1px rgba(253,224,71,0.45); }
+    .res-row.shiny { background: rgba(253,224,71,0.05); }
     .empty-note { grid-column: 1 / -1; color: var(--muted); font-size: 13px; text-align: center; padding: 30px 20px; }
     .deck-footer { display: flex; justify-content: center; margin-top: 18px; }
+    .deck-drag-hint { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .slot.deck-drop-target {
+      border-color: var(--mint); color: var(--text); background: rgba(127,227,181,0.16);
+      box-shadow: inset 0 0 0 1px var(--mint), 0 0 20px rgba(127,227,181,0.16);
+    }
+
+    :is(.tcard, .slot.filled, .tower-btn)[data-drag-tower] { cursor: grab; user-select: none; }
+    .tcard .tc-art, .slot.filled, .tower-btn { touch-action: none; }
+    .tower-dragging, .tower-dragging * { cursor: grabbing !important; }
+    .tower-drag-source { opacity: 0.55; }
+    .tower-drag-ghost {
+      position: fixed; inset: 0 auto auto 0; pointer-events: none; z-index: 80;
+      display: flex; align-items: center; gap: 7px; max-width: 210px;
+      padding: 5px 10px 5px 6px; border-radius: 12px; border: 1px solid var(--line-strong);
+      color: var(--text); background: #17243c; box-shadow: 0 10px 22px #0008; font-size: 13px; font-weight: 750;
+    }
+    .tower-drag-ghost canvas { flex: none; display: block; }
 
     /* ---------- Evolucao ---------- */
     .evo-bar { flex: 1; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.1); }
@@ -670,7 +755,7 @@
       animation: screenIn 0.3s ease both;
     }
 
-    /* ---------- Game (inalterado) ---------- */
+    /* ---------- Tela de partida ---------- */
     header.game-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
     .game-header .brand { display: flex; align-items: center; gap: 14px; }
     .game-header h1 { margin: 0; font-size: 18px; letter-spacing: 1px; color: #cfe1ff; }
@@ -697,7 +782,11 @@
     .tower-btn .swatch-cv { width: 32px; height: 32px; display: block; margin-bottom: 2px; border-radius: 8px; background: rgba(0,0,0,0.28); }
     .tower-btn .tname { font-size: 13px; font-weight: 600; }
     .tower-btn .tcost { font-size: 11px; color: #9fb0cf; }
-    .tower-btn .tkey { font-size: 10px; color: #64748b; }
+    .tower-btn .tlimit {
+      padding: 2px 4px; border-radius: 5px; font-size: 10px; line-height: 1; font-weight: 800;
+      font-variant-numeric: tabular-nums; color: #dbeafe; background: rgba(131,200,255,0.12);
+    }
+    .tower-btn.at-limit .tlimit { color: var(--amber); background: rgba(255,207,122,0.16); }
     #startBtn, #skipBtn {
       padding: 0 20px; border: none; border-radius: 10px;
       font-weight: 700; font-size: 14px; font-family: inherit; color: #fff; cursor: pointer;
@@ -738,6 +827,144 @@
     #autoSkipBtn.active { color: #2a1a02; background: linear-gradient(180deg, #ffe3a8, #ffc266); box-shadow: 0 6px 18px rgba(255, 194, 102, 0.28); }
     #autoSkipBtn.active::before { background: #2a1a02; box-shadow: 0 0 7px rgba(42, 26, 2, 0.7); }
     #hint { text-align: center; color: #7c8bab; font-size: 12px; margin: 10px 0 0; }
+    #screen-game.training-layout #stage {
+      width: min(100%, 960px, calc((100dvh - 268px) * 1.6));
+      margin-inline: auto;
+    }
+    #screen-game.training-layout canvas#game { width: 100%; height: auto; }
+    #screen-game.training-layout #controls {
+      justify-content: center; gap: 8px; margin-top: 8px;
+    }
+    #screen-game.training-layout #towers {
+      display: grid; flex: 0 0 100%; width: 100%;
+      grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+    }
+    #screen-game.training-layout .tower-btn {
+      min-width: 0; min-height: 68px; padding: 5px 7px; align-items: center;
+      text-align: center;
+    }
+    #screen-game.training-layout .tower-btn .swatch-cv { width: 30px; height: 30px; }
+    #screen-game.training-layout .tower-btn .tname {
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #screen-game.training-layout #startBtn,
+    #screen-game.training-layout #skipBtn,
+    #screen-game.training-layout .speed-btn,
+    #screen-game.training-layout .auto-btn { min-height: 42px; touch-action: manipulation; }
+    #screen-game.training-layout #hint { margin-top: 7px; }
+    @media (max-width: 620px) {
+      #screen-game.training-layout #towers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #screen-game.training-layout .tower-btn { min-height: 72px; padding: 5px 4px; }
+      #screen-game.training-layout #controls { gap: 6px; }
+      #screen-game.training-layout #autoControls { flex: 1 1 auto; }
+      #screen-game.training-layout .auto-btn { padding-inline: 8px; font-size: 11px; }
+    }
+    /* Campaign matches share a viewport-sized width for the arena and controls. */
+    body:has(#screen-game.campaign-layout:not(.hidden)) { padding: 8px clamp(8px, 1.1vw, 16px); }
+    #app:has(> #screen-game.campaign-layout:not(.hidden)) { width: 100%; margin: 0 auto; }
+    #screen-game.campaign-layout {
+      --match-ui-height: 160px;
+      width: min(100%, max(460px, calc((100dvh - var(--match-ui-height)) * 1.6)));
+      margin-inline: auto;
+      container-type: inline-size;
+    }
+    #matchActions { display: contents; }
+    .base-health { display: none; }
+    .campaign-layout header.game-header { flex-wrap: nowrap; gap: 8px; margin-bottom: 7px; }
+    .campaign-layout .game-header .brand { gap: clamp(7px, 1.1vw, 14px); }
+    .campaign-layout .game-header h1 { font-size: clamp(14px, 2.5vw, 18px); }
+    .campaign-layout #btnLeave { padding: 8px 12px; }
+    .campaign-layout #stats { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; }
+    .campaign-layout #stats .stat { display: none; }
+    .campaign-layout #stats .stat-wave {
+      display: flex; align-items: baseline; gap: 5px;
+      padding: 5px 9px; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: #131d30;
+      box-shadow: inset 0 1px 0 #ffffff12;
+      font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .campaign-layout #stats .stat-wave .lbl {
+      font-size: 9px; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted);
+    }
+    .campaign-layout #stats .stat-wave b { font-size: 14px; color: var(--amber); }
+    .campaign-layout #stats .stat-wave #maxWave { color: var(--muted); }
+    .campaign-layout .base-health {
+      display: flex; align-items: center; gap: 7px; flex: 0 0 auto;
+      padding: 5px 8px; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: #131d30;
+      box-shadow: inset 0 1px 0 #ffffff12;
+    }
+    .base-health-icon { color: #ff8799; font-size: 19px; line-height: 1; text-shadow: 0 0 10px #ff778659; }
+    .base-health-track {
+      width: clamp(68px, 18vw, 154px); height: 12px; position: relative;
+      border-radius: 3px; overflow: hidden; background: #372433;
+      box-shadow: inset 0 1px 3px #0009;
+    }
+    .base-health-track::before {
+      content: ''; position: absolute; inset: 0 auto 0 0;
+      width: var(--health-fill, 100%); border-radius: inherit;
+      background: linear-gradient(#fca0aa 0%, #ee6d84 46%, #b93150 100%);
+      box-shadow: inset 0 1px 0 #ffeaf28a;
+      transition: width 160ms ease-out;
+    }
+    .base-health-track::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to right, transparent calc(100% - 2px), #131d30 0) 0 0 / 10% 100%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .base-health-track::before { transition: none; }
+    }
+    .campaign-layout #controls {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center; gap: 8px; margin-top: 7px;
+    }
+    .campaign-layout #towers {
+      --deck-gap: 5px;
+      flex-wrap: nowrap; overflow-x: auto; gap: var(--deck-gap);
+      scrollbar-width: thin; overscroll-behavior-inline: contain;
+    }
+    .campaign-layout .tower-btn {
+      display: grid; grid-template-columns: 1fr auto; grid-template-rows: 22px 1fr auto;
+      align-items: center; min-height: 64px; min-width: 0;
+      flex: 0 0 clamp(76px, calc((100% - var(--deck-gap) * 5) / 6), 84px);
+      gap: 2px; padding: 4px 5px; text-align: left; touch-action: pan-x;
+      transition-property: background-color, box-shadow, opacity;
+    }
+    .campaign-layout .tower-btn:focus-visible { outline-offset: -3px; }
+    .campaign-layout .tower-btn .swatch-cv { width: 22px; height: 22px; margin: 0; border-radius: 5px; }
+    .campaign-layout .tower-btn .tname {
+      grid-column: 1 / -1; font-size: 11px; line-height: 1.1; overflow-wrap: anywhere;
+    }
+    .campaign-layout .tower-btn .tname small { font-size: 10px; white-space: nowrap; }
+    .campaign-layout .tower-btn .tcost { grid-column: 1 / -1; line-height: 1.1; }
+    .campaign-layout .tower-btn .tlimit {
+      grid-column: 2; grid-row: 1; justify-self: end;
+    }
+    .campaign-layout #matchActions { display: grid; grid-template-columns: 98px 74px auto auto; gap: 4px; align-items: center; }
+    .campaign-layout #speedControls, .campaign-layout #autoControls {
+      gap: 3px; padding: 0; border: 0; background: none;
+    }
+    .campaign-layout #startBtn, .campaign-layout #skipBtn, .campaign-layout .speed-btn, .campaign-layout .auto-btn {
+      min-height: 34px; padding: 0 5px; font-size: 11px; line-height: 1.15; border-radius: 7px;
+    }
+    .campaign-layout .speed-btn { min-width: 26px; }
+    .campaign-layout :is(.auto-btn, .speed-btn) { transition-property: background-color, color, box-shadow; }
+    .campaign-layout .auto-btn { gap: 4px; }
+    .campaign-layout .speed-btn:not(.active), .campaign-layout .auto-btn:not(.active) { border-color: var(--line); background: #142035; }
+    .campaign-layout .auto-btn::before { width: 5px; height: 5px; }
+    .campaign-layout #hint { font-size: 11px; line-height: 1.3; margin-top: 6px; }
+    .campaign-match-hint, .campaign-layout .default-match-hint { display: none; }
+    .campaign-layout .campaign-match-hint { display: inline; }
+    @container (min-width: 1140px) {
+      .campaign-layout .tower-btn { flex-basis: 100px; grid-template-rows: 26px 1fr auto; }
+      .campaign-layout .tower-btn .swatch-cv { width: 26px; height: 26px; }
+      .campaign-layout .tower-btn .tname { font-size: 12px; }
+    }
+    @container (max-width: 620px) {
+      .campaign-layout #matchActions { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 166px; gap: 4px; }
+      .campaign-layout #speedControls, .campaign-layout #autoControls { grid-column: 1 / -1; }
+      .campaign-layout :is(.auto-btn, .speed-btn) { flex: 1 1 0; justify-content: center; }
+    }
     #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,8,16,0.82); backdrop-filter: blur(4px); }
     .panel { max-width: 80%; padding: 28px 34px; text-align: center; border-radius: 16px; background: var(--panel, #121a2e); border: 1px solid rgba(120,160,255,0.3); }
     .panel h2 { margin: 0 0 8px; font-size: 26px; }
@@ -909,6 +1136,7 @@
     .fusion-choices { margin: 0 0 14px; padding: 0; border: 0; }
     .fusion-choices legend { margin: 0 auto 8px; font-size: 14px; color: #dbe6f8; }
     .fusion-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .fusion-options:has(> :only-child) { grid-template-columns: 1fr; }
     .fusion-options label {
       display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
       padding: 9px 6px; border: 1px solid var(--line-strong); border-radius: 10px;
@@ -939,6 +1167,45 @@
     .reset-error { margin: 10px 0 0; text-align: center; color: #ffabb5; }
     .reset-error:empty { display: none; }
 
+    .dev-access-panel {
+      border-color: rgba(188,166,255,0.30); text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(155,123,243,0.16), transparent 70%), #151e33;
+    }
+    .dev-access-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .dev-access-title h3 { margin: 0; font-size: clamp(16px, 5vw, 20px); }
+    .dev-access-icon {
+      display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px;
+      color: #dfd0ff; background: rgba(188,166,255,0.12); border: 1px solid rgba(188,166,255,0.28);
+    }
+    .dev-access-icon svg { width: 22px; height: 22px; }
+    .dev-access-panel > p { margin: 8px 0 17px; font-size: 13px; line-height: 1.5; color: #c9d5eb; }
+    .dev-code-form, .dev-unlocked { width: min(430px, 100%); margin-inline: auto; }
+    .dev-code-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+    .dev-code-label { grid-column: 1 / -1; justify-self: start; font-size: 12px; font-weight: 700; color: #e2dcf6; }
+    .dev-code-form input {
+      width: 100%; min-height: 44px; padding: 10px 13px; border-radius: 11px; font: inherit;
+      color: var(--text); background: #0d1527; border: 1px solid rgba(188,166,255,0.32);
+    }
+    .dev-code-form input::placeholder { color: var(--muted); }
+    .dev-code-form input:focus { outline: 2px solid #c3aaff; outline-offset: 2px; }
+    .dev-code-form input[aria-invalid="true"] { border-color: #ffabb5; }
+    .dev-code-form .btn {
+      min-height: 44px; border-radius: 11px; padding: 10px 20px;
+      background: linear-gradient(180deg, #e4d8ff, #bc9cff); color: #291b47;
+    }
+    .dev-unlocked {
+      display: flex; align-items: center; justify-content: center; gap: 10px 18px; flex-wrap: wrap;
+      padding: 9px 12px; border-radius: 12px;
+      background: rgba(127,227,181,0.07); border: 1px solid rgba(127,227,181,0.30);
+    }
+    .dev-unlocked p { margin: 0; font-size: 13px; font-weight: 800; color: var(--mint); }
+    .dev-unlocked .btn { border-radius: 10px; }
+    .dev-access-panel .dev-code-msg { margin: 10px 0 0; font-size: 12px; font-weight: 700; }
+    .dev-access-panel .dev-code-msg:empty { margin: 0; }
+    .dev-access-panel .dev-code-msg.good { color: #a7f3d0; }
+    .dev-access-panel .dev-code-msg.bad { color: #ffabb5; }
+    @media (max-width: 420px) { .dev-code-form { grid-template-columns: 1fr; } }
+
     /* ---------- Painel Dev ---------- */
     .dev-panel { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; }
     .dev-resources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 18px; }
@@ -968,21 +1235,213 @@
       .dev-row { grid-template-columns: 1fr 90px 16px; }
     }
 
+    /* ---------- Passivas ---------- */
+    .pill.crystals { background: rgba(103,232,249,0.10); border-color: rgba(103,232,249,0.42); color: #67e8f9; }
+    .tc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tc-tags .tc-shiny { margin-top: 0; }
+    .tc-passive {
+      display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: 0.5px;
+      color: var(--pc, #9fb0cf); background: rgba(255,255,255,0.04);
+      border: 1px solid var(--pc, #9fb0cf); border-radius: 999px; padding: 2px 8px;
+    }
+    .tpassive { font-size: 8.5px; font-weight: 800; opacity: 0.9; }
+    .passive-rate { color: #67e8f9; }
+    .wheel-passive { margin-top: 7px; font-size: 12px; font-weight: 800; line-height: 1.35; }
+    .res-passive { font-style: normal; font-weight: 700; font-size: 10px; }
+    .sr-row em { font-style: normal; font-weight: 700; font-size: 10px; }
+
+    .cq-passive {
+      margin: 2px 0 14px; padding: 12px; border-radius: 16px;
+      background: rgba(8, 13, 26, 0.65); border: 1px solid var(--line);
+      text-align: left;
+    }
+    .cq-passive.hidden { display: none; }
+    .cq-passive-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px; font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted);
+    }
+    .cq-passive-card {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pc, var(--line-strong));
+      background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .cq-passive-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+    .cq-lock {
+      font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px;
+      border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 8px; color: var(--muted);
+    }
+    .cq-lock.on { color: #fde047; border-color: rgba(253,224,71,0.55); background: rgba(253,224,71,0.10); }
+    .cq-passive-desc { margin-top: 6px; font-size: 12px; line-height: 1.45; color: #cbd5e1; }
+    .cq-passive-empty { padding: 6px 2px 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+    /* ---------- Cristais ---------- */
+    .crystals-layout {
+      display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px;
+      width: min(1060px, 100%); margin: 0 auto; align-items: start;
+    }
+    .crystals-panel {
+      border: 1px solid var(--line-strong); border-radius: 18px;
+      padding: clamp(15px, 3vw, 22px); background: linear-gradient(160deg, #16223c, #0d1527);
+    }
+    .crystals-panel h3 { margin: 0 0 6px; font-size: 17px; }
+    .crystals-hint { margin: 0 0 14px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+    .crystal-tower-list { display: flex; flex-direction: column; gap: 8px; max-height: min(62vh, 620px); overflow-y: auto; padding-right: 3px; }
+    .crystal-tower {
+      --ct-color: var(--line-strong);
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 9px 10px; border-radius: 13px; text-align: left; cursor: pointer; font-family: inherit;
+      color: var(--text); background: rgba(255,255,255,0.035);
+      border: 1px solid var(--line); transition: 0.15s;
+    }
+    .crystal-tower:hover { background: rgba(255,255,255,0.075); border-color: var(--ct-color); }
+    .crystal-tower.active {
+      border-color: var(--ct-color); background: rgba(103,232,249,0.07);
+      box-shadow: inset 0 0 0 1px var(--ct-color), 0 0 16px rgba(103,232,249,0.10);
+    }
+    .crystal-tower canvas { width: 42px; height: 42px; flex: none; border-radius: 10px; background: rgba(0,0,0,0.22); }
+    .ct-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .ct-main b { font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ct-main small { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .ct-main em { font-style: normal; font-size: 10.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ct-main em.muted { color: #64748b; font-weight: 600; }
+    .ct-pick { flex: none; font-size: 8.5px; font-weight: 900; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); }
+    .crystal-tower.active .ct-pick { color: #67e8f9; }
+    .crystal-detail-head { display: flex; align-items: center; gap: 14px; }
+    .crystal-portrait { width: 84px; height: 84px; flex: none; border-radius: 16px; background: rgba(0,0,0,0.24); border: 1px solid var(--line-strong); }
+    .crystal-kicker { font-size: 10px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+    .crystal-name { margin: 3px 0 0; font-size: clamp(20px, 3.2vw, 28px); }
+    .crystal-sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+    .crystal-wheel {
+      --pc: #9fb0cf;
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; min-height: 176px; margin: 16px 0 14px; padding: 20px 16px;
+      text-align: center; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--pc); background:
+        radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--pc) 16%, transparent), transparent 62%),
+        rgba(8,13,26,0.68);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .crystal-orb {
+      width: 54px; height: 54px; display: grid; place-items: center; flex: none;
+      border-radius: 15px; font-size: 27px; color: var(--pc);
+      border: 1px solid var(--pc); background: rgba(255,255,255,0.05);
+      text-shadow: 0 0 16px var(--pc);
+    }
+    .crystal-passive-name { font-size: clamp(17px, 2.6vw, 22px); font-weight: 900; line-height: 1.2; }
+    .crystal-passive-name.muted { color: #64748b; }
+    .crystal-passive-desc { max-width: 520px; font-size: 12.5px; line-height: 1.5; color: #cbd5e1; }
+    .crystal-lock-tag {
+      margin-top: 3px; padding: 2px 9px; border-radius: 999px; font-size: 8.5px; font-weight: 900;
+      letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
+      border: 1px solid var(--line-strong);
+    }
+    .crystal-lock-tag.on { color: #fde047; border-color: rgba(253,224,71,0.55); background: rgba(253,224,71,0.10); }
+    .crystal-wheel.spinning .crystal-orb { animation: crystal-spin 0.68s linear infinite; }
+    .crystal-wheel.spinning .crystal-passive-name,
+    .crystal-wheel.spinning .crystal-passive-desc { animation: crystal-flicker 0.24s linear infinite; }
+    @keyframes crystal-spin { to { transform: rotate(360deg); } }
+    @keyframes crystal-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .crystal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .crystal-actions .btn { flex: 1; min-width: 150px; padding: 11px 14px; }
+    .crystal-msg { min-height: 17px; margin: 11px 0 0; font-size: 12px; font-weight: 800; line-height: 1.45; color: #a7f3d0; }
+    .crystal-msg.bad { color: #ffabb5; }
+    .crystal-msg.good { color: #a7f3d0; }
+    .crystal-note { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+    .crystal-note b { color: #67e8f9; }
+    .crystal-rates { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .crystal-rates > summary { padding: 5px 0; font-size: 13px; }
+    .crystal-rate-groups { display: grid; gap: 6px; margin-top: 8px; }
+    .crystal-rate-group { border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.035); }
+    .crystal-rate-group > summary {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px; list-style: none; color: var(--rarity-color);
+    }
+    .crystal-rate-group > summary::-webkit-details-marker { display: none; }
+    .crystal-rate-group > summary::before {
+      content: ''; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(-45deg); flex: none;
+    }
+    .crystal-rate-group[open] > summary::before { transform: rotate(45deg); }
+    .crystal-rate-group > summary b { margin-left: auto; }
+    .crystal-rate-group ul { margin: 0 12px 10px; padding: 7px 0 0 15px; border-top: 1px solid var(--line); }
+    .crystal-rate-group li { gap: 8px; line-height: 1.45; }
+    .crystal-rate-group b { color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .crystal-rate-group small { margin-left: 3px; color: var(--rarity-color); font-size: 10px; }
+    .crystal-rates .rates-note { margin-bottom: 0; color: var(--muted); line-height: 1.45; }
+    .empty-note { padding: 22px 10px; text-align: center; font-size: 13px; color: var(--muted); }
+    @media (max-width: 780px) {
+      .crystals-layout { grid-template-columns: 1fr; }
+      .crystal-tower-list { max-height: 290px; }
+    }
+
+    /* ---------- Versões ---------- */
+    .versions-layout {
+      display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px;
+      width: min(1040px, 100%); margin: 0 auto; align-items: start;
+    }
+    .versions-list { display: flex; flex-direction: column; gap: 9px; }
+    .version-item {
+      display: flex; flex-direction: column; gap: 4px; text-align: left; font-family: inherit;
+      color: var(--text); background: rgba(255,255,255,0.045); border: 1px solid var(--line);
+      border-radius: 14px; padding: 11px 13px; cursor: pointer; transition: 0.15s;
+    }
+    .version-item:hover { background: rgba(255,255,255,0.09); border-color: var(--line-strong); }
+    .version-item.active {
+      border-color: var(--mint); background: rgba(127,227,181,0.08);
+      box-shadow: inset 0 0 0 1px var(--mint), 0 0 18px rgba(127,227,181,0.12);
+    }
+    .v-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .v-name { font-size: 14px; font-weight: 900; }
+    .v-tag { font-size: 8.5px; font-weight: 900; letter-spacing: 0.8px; color: #052e1f; background: var(--mint); border-radius: 999px; padding: 2px 6px; }
+    .v-date { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+    .v-title { font-size: 11.5px; line-height: 1.35; color: #cbd5e1; }
+    .version-detail {
+      border: 1px solid var(--line-strong); border-radius: 18px;
+      padding: clamp(16px, 3vw, 26px); background: linear-gradient(160deg, #16223c, #0d1527);
+    }
+    .version-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .version-kicker { font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .version-head h2 { margin: 2px 0 0; font-size: 24px; }
+    .version-title { margin: 4px 0 0; font-size: 14px; font-weight: 800; color: var(--mint); }
+    .version-date { font-size: 11px; font-weight: 800; color: var(--muted); }
+    .version-summary { margin: 14px 0 0; font-size: 13.5px; line-height: 1.55; color: #cbd5e1; }
+    .version-changes { margin-top: 8px; }
+    .version-change { padding: 13px 0; border-top: 1px solid var(--line); }
+    .version-change h4 { margin: 0 0 4px; font-size: 13.5px; color: #fff; }
+    .version-change p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #b9c6de; }
+    .version-notes {
+      margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(103,232,249,0.06); border: 1px solid rgba(103,232,249,0.22);
+    }
+    .version-notes h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #67e8f9; }
+    .version-notes ul { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+
+    @media (max-width: 1040px) {
+      .home-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     @media (max-width: 860px) {
-      .home-hero { grid-template-columns: 1fr; }
-      .home-left { align-items: center; text-align: center; }
-      .home-deck-preview { max-width: 100%; }
-      .home-actions { justify-content: center; }
+      .home-shell { width: min(600px, 100%); }
+      .home-hero { grid-template-columns: minmax(0, 1fr); }
+      .versions-layout { grid-template-columns: 1fr; }
       .deck-layout { grid-template-columns: 1fr; }
       .summon-layout { grid-template-columns: 1fr; }
       .phases { grid-template-columns: repeat(3, 1fr); }
-      .home-nav { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 560px) {
-      #screen-home { padding: 16px; }
-      .home-title { letter-spacing: 0; }
+      .home-tools { padding-left: 0; border-left: 0; }
+      .home-meta .pill { padding-inline: 8px; gap: 5px; font-size: 12px; }
+      .home-deck-preview { flex-direction: column; gap: 10px; text-align: center; padding: 12px; }
+      .hdp-slots { justify-content: center; }
+      .home-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .topbar h2 { font-size: 18px; }
       .summon-buttons { flex-wrap: wrap; }
+    }
+    @media (max-width: 430px) {
+      .home-level-card { grid-template-columns: auto minmax(0, 1fr); }
+      .hlc-rewards { grid-column: 1 / -1; }
+      .home-stage-head { flex-direction: column; text-align: center; }
+      .btn-play-hero { padding-inline: 8px; gap: 5px; font-size: 12px; }
+      .btn-play-hero svg { width: 16px; height: 16px; }
+      .home-progress-pill { padding-inline: 8px; }
     }
   </style>
 </head>
@@ -991,100 +1450,111 @@
 
     <!-- ================= HOME ================= -->
     <section id="screen-home" class="screen">
-      <div class="home-topbar">
-        <div class="home-brand-tag">
-          <span class="home-brand-dot" aria-hidden="true"></span>
-          <span>Tower Defense · 5 Mundos · 30 Fases</span>
-        </div>
-        <div class="home-meta">
-          <span class="pill">Gemas <b id="homeGems">0</b></span>
-          <span class="pill coins">Moedas <b id="homeCoins">0</b></span>
-          <span class="pill">Ouro <b id="homeGold">0</b></span>
-          <span class="pill">Torres <b id="homeOwned">0</b></span>
-          <span class="pill">Deck <b id="homeDeck">0/6</b></span>
-          <button id="btnSettings" type="button" class="btn btn-ghost home-settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#16223c"/><circle cx="15" cy="12" r="2" fill="#16223c"/><circle cx="11" cy="18" r="2" fill="#16223c"/></svg>
-            Configurações
-          </button>
-        </div>
-      </div>
-
-      <div class="home-hero">
-        <div class="home-left">
-          <div class="home-crest-row">
-            <div class="home-emblem" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 7h14l-1.5 13h-11L5 7Z"/>
-                <path d="M4 7V4h3v2h3V4h4v2h3V4h3v3"/>
-                <path d="M10 20v-4a2 2 0 0 1 4 0v4"/>
-              </svg>
-            </div>
-            <p class="kicker">Defesa Estratégica</p>
+      <div class="home-shell">
+        <div class="home-topbar">
+          <div class="home-meta" role="group" aria-label="Saldos">
+            <span class="pill" style="--resource:#c8b1ff"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h12l2.5 4-8.5 8-8.5-8zM2 8.5h16M8 4.5l-1.5 4L10 16l3.5-7.5-1.5-4"/></svg>Gemas <b id="homeGems">0</b></span>
+            <span class="pill" style="--resource:#ffcf7a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 6h9l3 8h-15zM5.5 6 7 9h6l1.5-3M3.5 11h13"/></svg>Ouro <b id="homeGold">0</b></span>
+            <span class="pill" style="--resource:#e5b890"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 7v6"/></svg>Moedas <b id="homeCoins">0</b></span>
           </div>
+          <div class="home-tools">
+            <button id="btnVersions" type="button" class="btn btn-ghost home-settings">Versões</button>
+            <button id="btnSettings" type="button" class="btn btn-ghost home-settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#16223c"/><circle cx="15" cy="12" r="2" fill="#16223c"/><circle cx="11" cy="18" r="2" fill="#16223c"/></svg>
+              Configurações
+            </button>
+          </div>
+        </div>
+
+        <header class="home-intro">
           <h1 class="home-title">Torre <span>de</span> Defesa</h1>
           <p class="home-sub">Posicione torres únicas, sobreviva a hordas características de cada mundo e derrote chefes colossais antes que invadam sua fortaleza.</p>
+        </header>
 
-          <div id="homeDeckPreview" class="home-deck-preview" role="button" tabindex="0" title="Clique para editar seu deck">
-            <div class="hdp-label">
-              <b>Seu Deck</b>
-              <span id="homeDeckStatus">Clique para montar</span>
+        <div class="home-hero">
+          <div class="home-left">
+            <div class="home-actions">
+              <button id="btnPlay" class="btn btn-green btn-play-hero">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.52.85l11.2-7.2a1 1 0 0 0 0-1.7L8.52 3.95A1 1 0 0 0 7 4.8Z"/></svg>
+                <span>JOGAR CAMPANHA</span>
+              </button>
+              <div class="home-progress-pill">
+                <span>Progresso atual</span>
+                <b id="homeProgressText">Mundo 1 · Fase 1</b>
+              </div>
             </div>
-            <div id="homeDeckSlots" class="hdp-slots"></div>
+
+            <div id="homeDeckPreview" class="home-deck-preview" role="button" tabindex="0" title="Clique para editar seu deck">
+              <div class="hdp-label">
+                <b>Seu Deck</b>
+                <span id="homeDeckStatus">Clique para montar</span>
+              </div>
+              <div id="homeDeckSlots" class="hdp-slots"></div>
+            </div>
+
+            <div class="home-level-card" role="group" aria-labelledby="homePlayerTitle">
+              <div class="hlc-level">
+                <span>Nível</span>
+                <b id="homePlayerLevel">1</b>
+              </div>
+              <div class="hlc-main">
+                <div class="hlc-top">
+                  <strong id="homePlayerTitle">Nível do jogador</strong>
+                  <b id="homePlayerXpText">0 / 80 XP</b>
+                </div>
+                <progress id="homePlayerXpBar" class="hlc-bar" max="80" value="0" aria-label="Experiência até o próximo nível"></progress>
+                <span id="homePlayerNextReward" class="hlc-next">Próxima recompensa no nível 5</span>
+              </div>
+              <button id="btnLevelRewards" type="button" class="btn btn-ghost hlc-rewards" aria-haspopup="dialog" aria-controls="levelRewardsModal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16v8H4zM3 8h18v4H3zM12 8v12M12 8H8.5A2.5 2.5 0 1 1 11 5.5zm0 0h3.5A2.5 2.5 0 1 0 13 5.5z"/></svg>
+                <span>Recompensas</span>
+                <span id="levelRewardBadge" class="hlc-badge hidden" aria-hidden="true"></span>
+              </button>
+            </div>
           </div>
 
-          <div class="home-actions">
-            <button id="btnPlay" class="btn btn-green btn-play-hero">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.52.85l11.2-7.2a1 1 0 0 0 0-1.7L8.52 3.95A1 1 0 0 0 7 4.8Z"/></svg>
-              <span>JOGAR CAMPANHA</span>
-            </button>
-            <div class="home-progress-pill">
-              <span>Progresso atual</span>
-              <b id="homeProgressText">Mundo 1 · Fase 1</b>
+          <div class="home-stage">
+            <div class="home-stage-head">
+              <span class="home-stage-title">Campo de Batalha ao Vivo</span>
+              <span id="homeStageWorldLabel" class="home-stage-badge">Mundo 1 - Gelo · Chefe: Pe Grande</span>
+            </div>
+            <canvas id="homeArenaCanvas" width="440" height="260"></canvas>
+            <div id="homeWorldTabs" class="home-world-tabs">
+              <button type="button" class="hw-tab active" data-world="0" style="--hw-col:#7dd3fc">Gelo</button>
+              <button type="button" class="hw-tab" data-world="1" style="--hw-col:#fb923c">Vulcão</button>
+              <button type="button" class="hw-tab" data-world="2" style="--hw-col:#4ade80">Floresta</button>
+              <button type="button" class="hw-tab" data-world="3" style="--hw-col:#facc15">Deserto</button>
+              <button type="button" class="hw-tab" data-world="4" style="--hw-col:#a78bfa">Cosmos</button>
             </div>
           </div>
         </div>
 
-        <div class="home-stage">
-          <div class="home-stage-head">
-            <span class="home-stage-title">Campo de Batalha ao Vivo</span>
-            <span id="homeStageWorldLabel" class="home-stage-badge">Mundo 1 - Gelo · Chefe: Pe Grande</span>
-          </div>
-          <canvas id="homeArenaCanvas" width="440" height="260"></canvas>
-          <div id="homeWorldTabs" class="home-world-tabs">
-            <button type="button" class="hw-tab active" data-world="0" style="--hw-col:#7dd3fc">Gelo</button>
-            <button type="button" class="hw-tab" data-world="1" style="--hw-col:#fb923c">Vulcão</button>
-            <button type="button" class="hw-tab" data-world="2" style="--hw-col:#4ade80">Floresta</button>
-            <button type="button" class="hw-tab" data-world="3" style="--hw-col:#facc15">Deserto</button>
-            <button type="button" class="hw-tab" data-world="4" style="--hw-col:#a78bfa">Cosmos</button>
-          </div>
+        <div class="home-nav">
+          <button id="btnModes" class="nav-tile" style="--tile-col:#c084fc">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
+            <span><span class="nt-title">Modos</span><span class="nt-sub">Infinito, Raid e mais</span></span>
+          </button>
+          <button id="btnDeck" class="nav-tile" style="--tile-col:#83c8ff">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/></svg></span>
+            <span><span class="nt-title">Meu Deck</span><span class="nt-sub">Escolha até 6 torres</span></span>
+          </button>
+          <button id="btnOpenSummon" class="nav-tile" style="--tile-col:#ffcf7a">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.4 2.4M15.6 15.6 18 18M18 6l-2.4 2.4M8.4 15.6 6 18"/></svg></span>
+            <span><span class="nt-title">Invocar</span><span class="nt-sub">Roleta de torres</span></span>
+          </button>
+          <button id="btnCrystals" class="nav-tile" style="--tile-col:#67e8f9">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.6 9l7.4 12.2L19.4 9 12 2.8Z"/><path d="m4.6 9 7.4 3.1L19.4 9"/><path d="M12 12.1v9.1"/></svg></span>
+            <span><span class="nt-title">Cristais</span><span class="nt-sub">Roletar passivas</span></span>
+          </button>
+          <button id="btnShop" class="nav-tile" style="--tile-col:#7fe3b5">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5L4 9Z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/></svg></span>
+            <span><span class="nt-title">Loja</span><span class="nt-sub">Relíquias com ouro</span></span>
+          </button>
+          <button id="btnExchange" class="nav-tile" style="--tile-col:#ff9f73">
+            <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
+            <span><span class="nt-title">Troca</span><span class="nt-sub">Ouro e moedas</span></span>
+          </button>
         </div>
-      </div>
-
-      <div class="home-nav">
-        <button id="btnModes" class="nav-tile" style="--tile-col:#c084fc">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
-          <span><span class="nt-title">Modos</span><span class="nt-sub">Infinito, Raid e mais</span></span>
-        </button>
-        <button id="btnDeck" class="nav-tile" style="--tile-col:#83c8ff">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/></svg></span>
-          <span><span class="nt-title">Meu Deck</span><span class="nt-sub">Escolha até 6 torres</span></span>
-        </button>
-        <button id="btnOpenSummon" class="nav-tile" style="--tile-col:#ffcf7a">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.4 2.4M15.6 15.6 18 18M18 6l-2.4 2.4M8.4 15.6 6 18"/></svg></span>
-          <span><span class="nt-title">Invocar</span><span class="nt-sub">Roleta de torres</span></span>
-        </button>
-        <button id="btnShop" class="nav-tile" style="--tile-col:#7fe3b5">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5L4 9Z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/></svg></span>
-          <span><span class="nt-title">Loja</span><span class="nt-sub">Relíquias com ouro</span></span>
-        </button>
-        <button id="btnExchange" class="nav-tile" style="--tile-col:#ff9f73">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
-          <span><span class="nt-title">Troca</span><span class="nt-sub">Ouro e moedas</span></span>
-        </button>
-        <button id="btnDev" class="nav-tile dev-tile" style="--tile-col:#7fe3b5">
-          <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg></span>
-          <span><span class="nt-title">Dev</span><span class="nt-sub">Recursos e chances</span></span>
-        </button>
       </div>
     </section>
 
@@ -1122,11 +1592,13 @@
         <div class="resources">
           <span class="pill">Gemas <b id="deckGems">0</b></span>
           <span class="pill coins">Moedas <b id="deckCoins">0</b></span>
+          <span class="pill crystals">Cristais <b id="deckCrystals">0</b></span>
         </div>
       </div>
       <div class="deck-layout">
         <div class="deck-panel">
           <h3>Seu time</h3>
+          <p class="deck-drag-hint">Arraste uma torre da coleção para o deck. Solte sobre outra para trocar.</p>
           <div id="deckSlots" class="deck-slots"></div>
         </div>
         <div class="collection-panel">
@@ -1147,6 +1619,7 @@
         <div class="resources">
           <span class="pill">Gemas <b id="summonGems">0</b></span>
           <span class="pill coins">Moedas <b id="summonCoins">0</b></span>
+          <span class="pill crystals">Cristais <b id="summonCrystals">0</b></span>
         </div>
       </div>
       <div class="summon-layout">
@@ -1168,6 +1641,32 @@
             <summary>Índice de chances</summary>
             <ul id="ratesList"></ul>
             <p class="rates-note">Torres acima de Mítico ficam ocultas na roleta, mas podem ser invocadas.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CRISTAIS ================= -->
+    <section id="screen-crystals" class="screen hidden">
+      <div class="topbar">
+        <button class="btn btn-ghost back" data-home>Voltar</button>
+        <h2>Cristais</h2>
+        <div class="resources">
+          <span class="pill crystals">Cristais <b id="crystalsBalance">0</b></span>
+        </div>
+      </div>
+      <div class="crystals-layout">
+        <div class="crystals-panel">
+          <h3>Escolha a torre</h3>
+          <p class="crystals-hint">Selecione uma torre da sua coleção para girar a passiva dela. Torres mais raras custam mais cristais.</p>
+          <div id="crystalTowerList" class="crystal-tower-list"></div>
+        </div>
+        <div class="crystals-panel crystals-stage">
+          <div id="crystalDetail"></div>
+          <details class="rates crystal-rates">
+            <summary>Índice de chances das passivas</summary>
+            <div id="crystalPassiveRates" class="crystal-rate-groups"></div>
+            <p class="rates-note">Chances por giro. A passiva atual fica fora do sorteio quando há outras opções da mesma raridade.</p>
           </details>
         </div>
       </div>
@@ -1256,11 +1755,43 @@
           <div class="volume-controls"><input id="volumeMusic" type="range" min="0" max="100" value="60" data-volume="music"></div>
         </div>
       </section>
+      <section class="settings-panel dev-access-panel" aria-labelledby="settingsDevTitle">
+        <div class="dev-access-title">
+          <span class="dev-access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16"/></svg></span>
+          <h3 id="settingsDevTitle">Código de desenvolvedor</h3>
+        </div>
+        <p>Libere o painel Dev e o modo Treinamento.</p>
+        <form id="devCodeForm" class="dev-code-form" autocomplete="off">
+          <label for="devCodeInput" class="dev-code-label">Código de acesso</label>
+          <input id="devCodeInput" type="text" placeholder="Digite o código" aria-describedby="devCodeMsg" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="btn">Ativar</button>
+        </form>
+        <div id="devUnlockedBox" class="dev-unlocked hidden">
+          <p>Modo Dev liberado.</p>
+          <button id="btnOpenDevFromSettings" type="button" class="btn btn-green">Abrir painel Dev</button>
+        </div>
+        <p id="devCodeMsg" class="dev-code-msg" role="status"></p>
+      </section>
       <section class="settings-panel reset-panel" aria-labelledby="settingsProgressTitle">
         <h3 id="settingsProgressTitle">Progresso</h3>
         <p>Apague o save deste navegador e comece uma nova campanha.</p>
         <button id="btnResetProgress" type="button" class="btn btn-danger">Reiniciar progresso</button>
       </section>
+    </section>
+
+    <!-- ================= VERSÕES ================= -->
+    <section id="screen-versions" class="screen hidden">
+      <div class="topbar">
+        <button class="btn btn-ghost back" data-home>Voltar</button>
+        <h2>Versões</h2>
+        <div class="resources">
+          <span class="pill crystals">Cristais <b id="versionsCrystals">0</b></span>
+        </div>
+      </div>
+      <div class="versions-layout">
+        <div id="versionsList" class="versions-list"></div>
+        <div id="versionDetail" class="version-detail"></div>
+      </div>
     </section>
 
     <!-- ================= RESULTADOS ================= -->
@@ -1291,10 +1822,16 @@
             <div id="worldLabel" class="world-label">Mundo 1 - Fase 1</div>
           </div>
         </div>
+        <div class="base-health">
+          <span class="base-health-icon" aria-hidden="true">♥</span>
+          <div id="baseHealthTrack" class="base-health-track" role="progressbar" aria-label="Vida da base"
+               aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"></div>
+        </div>
         <div id="stats">
           <span class="stat"><span class="lbl">Vidas</span><b id="lives">20</b></span>
-          <span class="stat"><span class="lbl">Ouro</span><b id="gold">250</b></span>
-          <span class="stat"><span class="lbl">Onda</span><b id="wave">0</b>&nbsp;/&nbsp;<span id="maxWave">15</span></span>
+          <span class="stat"><span class="lbl">Ouro</span><b id="gold">205</b></span>
+          <span class="stat"><span class="lbl">Gemas ganhas</span><b id="matchGems">0</b></span>
+          <span class="stat stat-wave"><span class="lbl">Onda</span><b id="wave">0</b>&nbsp;/&nbsp;<span id="maxWave">15</span></span>
           <span class="stat"><span class="lbl">Pontos</span><b id="score">0</b></span>
         </div>
       </header>
@@ -1315,21 +1852,26 @@
       </div>
 
       <div id="controls">
-        <div id="towers"></div>
-        <button id="startBtn">Iniciar Onda</button>
-        <button id="skipBtn">Pular Onda</button>
-        <div id="speedControls" role="group" aria-label="Velocidade da partida" title="Velocidade da partida (inimigos e torres)">
-          <button class="speed-btn active" data-speed="1" aria-pressed="true">1x</button>
-          <button class="speed-btn" data-speed="2" aria-pressed="false">2x</button>
-          <button class="speed-btn" data-speed="4" aria-pressed="false">4x</button>
-        </div>
-        <div id="autoControls" role="group" aria-label="Automação de rodadas">
-          <button id="autoStartBtn" class="auto-btn" aria-pressed="false" title="Inicia a próxima rodada automaticamente">Auto Início</button>
-          <button id="autoSkipBtn" class="auto-btn" aria-pressed="false" title="Pula para a próxima rodada assim que os inimigos atuais terminarem de surgir">Auto Pulo</button>
+        <div id="towers" role="group" aria-label="Meu Deck"></div>
+        <div id="matchActions">
+          <button id="startBtn">Iniciar Onda</button>
+          <button id="skipBtn" title="Disponível depois que todos os inimigos da onda atual surgirem">Adiantar Onda</button>
+          <div id="speedControls" role="group" aria-label="Velocidade da partida" title="Velocidade da partida (inimigos e torres)">
+            <button class="speed-btn active" data-speed="1" aria-pressed="true">1x</button>
+            <button class="speed-btn" data-speed="2" aria-pressed="false">2x</button>
+            <button class="speed-btn" data-speed="4" aria-pressed="false">4x</button>
+          </div>
+          <div id="autoControls" role="group" aria-label="Automação de rodadas">
+            <button id="autoStartBtn" class="auto-btn" aria-pressed="false" title="Inicia a próxima rodada automaticamente">Auto Início</button>
+            <button id="autoSkipBtn" class="auto-btn" aria-pressed="false" title="Pula para a próxima rodada assim que os inimigos atuais terminarem de surgir">Auto Pulo</button>
+          </div>
         </div>
       </div>
 
-      <p id="hint">Clique numa torre e depois no mapa para construir. Para fundir, coloque a carta sobre uma torre da mesma raridade a partir de Épica. Botão direito vende. 1-6 escolhem torres. Use 1x / 2x / 4x para acelerar a partida. "Auto Início" inicia a próxima rodada sozinho e "Auto Pulo" chama a próxima assim que os inimigos da rodada atual terminarem de surgir.</p>
+      <p id="hint">
+        <span class="default-match-hint">Arraste uma carta ou selecione com 1–6 e clique no mapa. O contador mostra as casas ocupadas por carta. Sobreponha uma torre igual para evoluí-la. Torres diferentes da mesma raridade podem formar híbridas a partir de Épica. Botão direito vende. Passe o cursor ou clique em um inimigo para ver a vida.</span>
+        <span class="campaign-match-hint">Arraste uma carta ou selecione com 1–6. O contador mostra as casas ocupadas por carta. Sobreponha uma torre igual para evoluir na mesma casa. Botão direito vende.</span>
+      </p>
     </section>
 
     <!-- ================= MODAL DE DIFICULDADE ================= -->
@@ -1341,6 +1883,26 @@
         <button id="btnDiffCancel" class="btn btn-ghost">Cancelar</button>
       </div>
     </div>
+
+    <!-- ================= MODAL DE RECOMPENSAS DE NÍVEL ================= -->
+    <dialog id="levelRewardsModal" class="level-rewards-panel" aria-labelledby="levelRewardsTitle">
+      <div class="level-rewards-head">
+        <h2 id="levelRewardsTitle">Recompensas de nível</h2>
+        <button id="btnLevelRewardsClose" type="button" class="btn btn-ghost" aria-label="Fechar" autofocus>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="level-rewards-summary">
+        <div class="hlc-level"><span>Nível</span><b id="levelRewardsLevel">1</b></div>
+        <div class="hlc-main">
+          <div class="hlc-top"><strong>Experiência do jogador</strong><b id="levelRewardsXpText">0 / 80 XP</b></div>
+          <progress id="levelRewardsXpBar" class="hlc-bar" max="80" value="0" aria-label="Experiência até o próximo nível"></progress>
+        </div>
+      </div>
+      <p class="level-rewards-note">Vença fases da campanha para ganhar XP. Resgate uma recompensa a cada 5 níveis até o nível <span id="levelRewardsMax"></span>.</p>
+      <div id="levelRewardsList" class="level-rewards-list" role="region" aria-label="Marcos de nível" tabindex="0"></div>
+      <p id="levelRewardsMsg" class="level-rewards-msg" role="status"></p>
+    </dialog>
 
     <!-- ================= MODAL DE PAUSA ================= -->
     <div id="pauseModal" class="modal hidden">
@@ -1432,6 +1994,7 @@
         <div id="cqSub" class="cq-sub"></div>
         <p id="cqDesc" class="cq-desc"></p>
         <div id="cqStats" class="cq-stats"></div>
+        <div id="cqPassive" class="cq-passive hidden"></div>
         <div id="cqRelics" class="cq-relics hidden">
           <div class="cq-relics-head">
             <span>Slots de Relíquias</span>
@@ -1482,11 +2045,23 @@
 
   </div>
   <script src="towers.js"></script>
+  <script src="passives.js"></script>
+  <script src="versions.js"></script>
+  <script src="forged-towers.js"></script>
+  <script src="workshop-combat.js"></script>
+  <script src="workshop-forged-art.js"></script>
+  <script src="workshop-art.js"></script>
   <script src="tower-art.js"></script>
+  <script src="campaign-regions.js"></script>
+  <script src="campaign-scenery.js"></script>
+  <script src="campaign-ice-forest.js"></script>
+  <script src="campaign-volcano-desert.js"></script>
+  <script src="campaign-cosmos.js"></script>
   <script src="world-art.js"></script>
   <script src="relic-art.js"></script>
   <script src="music.js"></script>
   <script src="audio.js"></script>
+  <script src="tower-drag.js"></script>
   <script src="app.js"></script>
   <script src="fusion.js"></script>
   <script src="game.js"></script>

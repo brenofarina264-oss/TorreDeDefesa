@@ -1,15 +1,15 @@
 'use strict';
 
 const RARITIES = {
-  comum:    { id: 'comum',    name: 'Comum',    chance: 61,        color: '#9ca3af', glow: 'rgba(156,163,175,0.35)', order: 0 },
+  comum:    { id: 'comum',    name: 'Comum',    chance: 54,        color: '#9ca3af', glow: 'rgba(156,163,175,0.35)', order: 0 },
   raro:     { id: 'raro',     name: 'Raro',     chance: 30,        color: '#3b82f6', glow: 'rgba(59,130,246,0.35)',  order: 1 },
-  epico:    { id: 'epico',    name: 'Épico',    chance: 5,         color: '#a855f7', glow: 'rgba(168,85,247,0.35)',  order: 2 },
-  lendario: { id: 'lendario', name: 'Lendário', chance: 2.5,       color: '#f59e0b', glow: 'rgba(245,158,11,0.35)',  order: 3 },
-  mitico:   { id: 'mitico',   name: 'Mítico',   chance: 0.5,       color: '#ef4444', glow: 'rgba(239,68,68,0.35)',   order: 4 },
-  mestre:   { id: 'mestre',   name: 'Mestre',   chance: 0.1,       color: '#14b8a6', glow: 'rgba(20,184,166,0.35)',  order: 5 },
-  lenda:    { id: 'lenda',    name: 'Lenda',    chance: 0.01,      color: '#f97316', glow: 'rgba(249,115,22,0.35)',  order: 6 },
-  secreto:  { id: 'secreto',  name: 'Secreto',  chance: 0.001,     color: '#e879f9', glow: 'rgba(232,121,249,0.35)', order: 7 },
-  divino:   { id: 'divino',   name: 'Divino',   chance: 0.0000001, color: '#fde047', glow: 'rgba(253,224,71,0.45)',  order: 8 },
+  epico:    { id: 'epico',    name: 'Épico',    chance: 10,         color: '#a855f7', glow: 'rgba(168,85,247,0.35)',  order: 2 },
+  lendario: { id: 'lendario', name: 'Lendário', chance: 4,       color: '#f59e0b', glow: 'rgba(245,158,11,0.35)',  order: 3 },
+  mitico:   { id: 'mitico',   name: 'Mítico',   chance: 1.35,       color: '#ef4444', glow: 'rgba(239,68,68,0.35)',   order: 4 },
+  mestre:   { id: 'mestre',   name: 'Mestre',   chance: 0.42,       color: '#14b8a6', glow: 'rgba(20,184,166,0.35)',  order: 5 },
+  lenda:    { id: 'lenda',    name: 'Lenda',    chance: 0.15,      color: '#f97316', glow: 'rgba(249,115,22,0.35)',  order: 6 },
+  secreto:  { id: 'secreto',  name: 'Secreto',  chance: 0.06,     color: '#e879f9', glow: 'rgba(232,121,249,0.35)', order: 7 },
+  divino:   { id: 'divino',   name: 'Divino',   chance: 0.02, color: '#fde047', glow: 'rgba(253,224,71,0.45)',  order: 8 },
   // Exclusivas de Raid - nao entram na roleta (chance 0 / fora de RARITY_ORDER)
   rei:      { id: 'rei',      name: 'Rei',      chance: 0,         color: '#ffd166', glow: 'rgba(255,209,102,0.45)', order: 9 },
   celestial:{ id: 'celestial',name: 'Celestial',chance: 0,         color: '#e0f2fe', glow: 'rgba(224,242,254,0.5)',  order: 10 }
@@ -18,15 +18,15 @@ const RARITIES = {
 const DUP_COINS = {
   comum: 10,
   raro: 25,
-  epico: 60,
-  lendario: 120,
-  mitico: 300,
-  mestre: 800,
-  lenda: 2000,
-  secreto: 5000,
-  divino: 20000,
-  rei: 1000,
-  celestial: 40000
+  epico: 50,
+  lendario: 95,
+  mitico: 170,
+  mestre: 300,
+  lenda: 520,
+  secreto: 850,
+  divino: 1400,
+  rei: 200,
+  celestial: 1600
 };
 for (const id of Object.keys(DUP_COINS)) RARITIES[id].dupCoins = DUP_COINS[id];
 
@@ -56,9 +56,9 @@ const TOWER_CATALOG = [
   { id: 'r08', name: 'Lâmina',        rarity: 'raro',  cost: 105, range: 100, damage: 28,  rate: 1.9, projSpeed: 420, color: '#e2e8f0', splash: 0,  desc: 'Lâminas giratórias afiadas.' },
   { id: 'r09', name: 'Cristal',       rarity: 'raro',  cost: 100, range: 128, damage: 26,  rate: 1.5, projSpeed: 400, color: '#c084fc', splash: 0,  desc: 'Energia cristalina concentrada.' },
   { id: 'r10', name: 'Arpão',         rarity: 'raro',  cost: 95,  range: 145, damage: 30,  rate: 1.1, projSpeed: 560, color: '#2dd4bf', splash: 0,  slow: 0.7, slowDur: 0.8, desc: 'Perfura e prende alvos.' },
-  { id: 'r11', name: 'Fazenda de Ouro', rarity: 'raro', cost: 80,  range: 0,   damage: 0,   rate: 0,   projSpeed: 0,   color: '#facc15', splash: 0,  income: 25, desc: 'Gera 25 de ouro a cada rodada.' },
-  { id: 'r12', name: 'Bandeira de Guerra', rarity: 'raro', cost: 120, range: 120, damage: 0, rate: 0, projSpeed: 0, color: '#f472b6', splash: 0, buff: { radius: 120, damage: 0.25, rate: 0.15 }, desc: 'Buffa torres proximas: +25% dano e +15% cadencia.' },
-  { id: 'r13', name: 'Pantano',       rarity: 'raro',  cost: 100, range: 130, damage: 0,   rate: 0,   projSpeed: 0,   color: '#22d3ee', splash: 0, slowAura: { factor: 0.55, range: 130 }, desc: 'Deixa inimigos proximos lentos (aura).' },
+  { id: 'r11', name: 'Fazenda de Ouro', rarity: 'raro', cost: 115,  range: 0,   damage: 0,   rate: 0,   projSpeed: 0,   color: '#facc15', splash: 0,  income: 16, desc: 'A primeira fazenda rende 16 de ouro por onda concluída. Fazendas extras rendem menos.' },
+  { id: 'r12', name: 'Bandeira de Guerra', rarity: 'raro', cost: 120, range: 120, damage: 0, rate: 0, projSpeed: 0, color: '#f472b6', splash: 0, buff: { radius: 120, damage: 0.18, rate: 0.10 }, desc: 'Torres próximas ganham +18% de dano e +10% de cadência. O bônus não acumula.' },
+  { id: 'r13', name: 'Pantano',       rarity: 'raro',  cost: 110, range: 116, damage: 0,   rate: 0,   projSpeed: 0,   color: '#22d3ee', splash: 0, slowAura: { factor: 0.7, range: 116 }, desc: 'Reduz em até 30% a velocidade dos inimigos próximos.' },
 
   // Épicos (5)
   { id: 'e01', name: 'Tempestade',    rarity: 'epico', cost: 160, range: 135, damage: 30,  rate: 2.0, projSpeed: 650, color: '#818cf8', splash: 0,  chain: 3, chainRange: 80, desc: 'Raios encadeados devastadores.' },

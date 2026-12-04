@@ -38,6 +38,7 @@ function buildBlocked(gridPath) {
 }
 
 let BLOCKED = buildBlocked(GRID_PATH);
+let pinnedEnemyId = null;
 
 function setMapPath(gridPath) {
   if (!Array.isArray(gridPath) || gridPath.length < 2) return;
@@ -47,16 +48,16 @@ function setMapPath(gridPath) {
 }
 
 const ENEMY_DEFS = {
-  grunt:    { hp: 42,   speed: 58,  reward: 8,   radius: 11, color: '#ef4444', lives: 1 },
-  runner:   { hp: 28,   speed: 100, reward: 9,   radius: 9,  color: '#facc15', lives: 1 },
-  tank:     { hp: 170,  speed: 36,  reward: 20,  radius: 15, color: '#a855f7', lives: 2 },
-  armored:  { hp: 150,  speed: 44,  reward: 24,  radius: 14, color: '#94a3b8', lives: 2, armor: 0.45 },
-  regen:    { hp: 120,  speed: 50,  reward: 20,  radius: 13, color: '#34d399', lives: 1, regen: 0.05 },
-  healer:   { hp: 90,   speed: 52,  reward: 22,  radius: 12, color: '#22d3ee', lives: 1, heal: 14, healRange: 120, healCd: 1.4 },
-  splitter: { hp: 130,  speed: 54,  reward: 18,  radius: 14, color: '#f472b6', lives: 1, split: { type: 'grunt', count: 2 } },
-  boss:     { hp: 1800, speed: 28,  reward: 300, radius: 38, color: '#ef4444', lives: 12, boss: true, armor: 0.30 },
-  raidboss: { hp: 6000, speed: 20,  reward: 900, radius: 48, color: '#c026d3', lives: 50, boss: true, raid: true, armor: 0.35 },
-  planet:   { hp: 900,  speed: 24,  reward: 60,  radius: 22, color: '#8b5cf6', lives: 5,  armor: 0.30 },
+  grunt:    { hp: 40,   speed: 55, reward: 5,   radius: 11, color: '#ef4444', lives: 1 },
+  runner:   { hp: 29,   speed: 92, reward: 6,   radius: 9,  color: '#facc15', lives: 1 },
+  tank:     { hp: 146,  speed: 39, reward: 15,  radius: 15, color: '#a855f7', lives: 1 },
+  armored:  { hp: 114,  speed: 47, reward: 14,  radius: 14, color: '#94a3b8', lives: 1, armor: 0.30 },
+  regen:    { hp: 102,  speed: 52, reward: 13,  radius: 13, color: '#34d399', lives: 1, regen: 0.024 },
+  healer:   { hp: 82,   speed: 54, reward: 15,  radius: 12, color: '#22d3ee', lives: 1, heal: 7, healRange: 96, healCd: 2.3 },
+  splitter: { hp: 123,  speed: 53, reward: 12,  radius: 14, color: '#f472b6', lives: 1, split: { type: 'grunt', count: 2 } },
+  boss:     { hp: 940,  speed: 32, reward: 160, radius: 38, color: '#ef4444', lives: 9, boss: true, armor: 0.23 },
+  raidboss: { hp: 9200, speed: 29, reward: 0,   radius: 48, color: '#c026d3', lives: 50, boss: true, raid: true, armor: 0.28 },
+  planet:   { hp: 330,  speed: 33, reward: 26,  radius: 22, color: '#8b5cf6', lives: 3, armor: 0.22 },
   dummy:    { hp: 999999, speed: 0, reward: 0,   radius: 16, color: '#7dd3fc', lives: 0, dummy: true }
 };
 
@@ -70,12 +71,16 @@ const game = {
   phase: 0,
   extraction: { startHp: 1, growthPct: 0 },
   diffHpMult: 1,
+  diffSpeedMult: 1,
   rewardMult: 1,
   evoMult: 1,
   lives: 20,
-  gold: 250,
+  maxLives: 20,
+  gold: 205,
   score: 0,
   wave: 0,
+  waveProgress: new Map(),
+  wavesCleared: 0,
   maxWave: WAVES_PER_PHASE,
   state: 'menu',
   selected: null,
@@ -89,7 +94,10 @@ const game = {
   damageByTower: {},
   cumDamage: {},
   levelStart: {},
-  rewards: { gems: 0, coins: 0, gold: 0 },
+  builtTowers: new Set(),
+  matchXp: 0,
+  evoResult: null,
+  rewards: { gems: 0, coins: 0, gold: 0, crystals: 0 },
   evoApplied: false,
   continuing: false,
   phaseCleared: false,
@@ -111,6 +119,7 @@ const particles = [];
 const effects = [];
 let animTime = 0;
 let towerAt = new Map();
+let towerDropPreview = null;
 
 let deckDefs = [];
 const towerButtons = [];
@@ -120,6 +129,8 @@ let overlayMenu = null;
 const startBtn = document.getElementById('startBtn');
 const skipBtn = document.getElementById('skipBtn');
 const overlay = document.getElementById('overlay');
+const gameScreen = document.getElementById('screen-game');
+const baseHealthTrack = document.getElementById('baseHealthTrack');
 const speedBtns = Array.from(document.querySelectorAll('.speed-btn'));
 const autoStartBtn = document.getElementById('autoStartBtn');
 const autoSkipBtn = document.getElementById('autoSkipBtn');
@@ -157,7 +168,7 @@ function toggleAutoSkip() {
 let enemyId = 0;
 
 class Enemy {
-  constructor(type, hpScale) {
+  constructor(type, hpScale, spawnWave = game.wave) {
     const t = ENEMY_DEFS[type] || ENEMY_DEFS.grunt;
     this.id = ++enemyId;
     this.type = type;
@@ -165,21 +176,22 @@ class Enemy {
     this.raid = !!t.raid;
     this.maxHp = Math.round(t.hp * hpScale);
     this.hp = this.maxHp;
-    this.baseSpeed = t.speed;
+    const worldPace = game.mode === 'campaign' ? 1 + game.world * 0.035 + game.phase * 0.007 : 1;
+    this.baseSpeed = t.speed * game.diffSpeedMult * worldPace;
     this.reward = t.reward;
     this.radius = t.radius;
     const vis = (!t.boss && !t.dummy && window.WorldArt) ? WorldArt.getEnemyVisual(type, game) : null;
     this.color = type === 'boss' ? (WORLDS[game.world] ? WORLDS[game.world].bossColor : '#ef4444')
       : (type === 'raidboss' && game.raidWorld === 'universo' ? '#a78bfa' : (vis ? vis.color : t.color));
-    this.lives = t.lives;
+    this.lives = type === 'boss' && game.mode === 'campaign' && !game.continuing ? 12 : t.lives;
     this.armor = t.armor || 0;
     this.regenRate = t.regen || 0;
-    this.healAmount = t.heal || 0;
+    this.healAmount = t.heal ? t.heal * hpScale : 0;
     this.healRange = t.healRange || 0;
     this.healCd = t.healCd || 0;
     this.healTimer = 0;
     this.split = t.split || null;
-    this.spawnWave = game.wave;
+    this.spawnWave = spawnWave;
     this.x = PATH[0].x;
     this.y = PATH[0].y;
     this.wp = 0;
@@ -198,22 +210,34 @@ class Enemy {
   }
 
   applySlow(factor, dur) {
-    this.slowFactor = factor;
-    this.slowTimer = Math.max(this.slowTimer, dur);
+    const minimum = this.boss ? 0.74 : 0.42;
+    const applied = Math.max(minimum, factor);
+    if (this.slowTimer > 0 && applied > this.slowFactor) return;
+    this.slowTimer = applied === this.slowFactor ? Math.max(this.slowTimer, dur) : dur;
+    this.slowFactor = applied;
   }
 
-  applyBurn(dps, dur) {
-    if (dps >= this.burn) this.burn = dps;
-    this.burnTimer = Math.max(this.burnTimer, dur);
+  applyDamageOverTime(kind, dps, duration, source) {
+    const timer = kind + 'Timer';
+    if (this[timer] > 0 && dps < this[kind]) return;
+    this[timer] = this[timer] > 0 && dps === this[kind] ? Math.max(this[timer], duration) : duration;
+    this[kind] = dps;
+    this[kind + 'Source'] = source;
   }
 
-  applyPoison(dps, dur) {
-    if (dps >= this.poison) this.poison = dps;
-    this.poisonTimer = Math.max(this.poisonTimer, dur);
+  tickDamageOverTime(kind, dt) {
+    const timer = kind + 'Timer';
+    const activeTime = Math.min(dt, this[timer]);
+    if (this.dead || activeTime <= 0) return;
+    const damage = Math.min(this.hp, this[kind] * activeTime);
+    this[timer] -= activeTime;
+    this.hp -= damage;
+    this.dead = this.hp <= 0;
+    recordDamage(this[kind + 'Source'], damage);
   }
 
-  damage(amount) {
-    const real = amount * (1 - this.armor);
+  damage(amount, armorPierce = 0) {
+    const real = amount * (1 - this.armor * (1 - armorPierce));
     this.hp -= real;
     this.hitFlash = 0.08;
     if (this.hp <= 0 && !this.dead) this.dead = true;
@@ -224,16 +248,8 @@ class Enemy {
       this.slowTimer -= dt;
       if (this.slowTimer <= 0) this.slowFactor = 1;
     }
-    if (this.burnTimer > 0) {
-      this.burnTimer -= dt;
-      this.hp -= this.burn * dt;
-      if (this.hp <= 0) this.dead = true;
-    }
-    if (this.poisonTimer > 0) {
-      this.poisonTimer -= dt;
-      this.hp -= this.poison * dt;
-      if (this.hp <= 0) this.dead = true;
-    }
+    this.tickDamageOverTime('burn', dt);
+    this.tickDamageOverTime('poison', dt);
     if (this.hitFlash > 0) this.hitFlash -= dt;
     if (this.dummy) return;
     if (this.dead) return;
@@ -299,7 +315,8 @@ class Tower {
     this.range = stats.range;
     this.damage = stats.damage;
     this.rate = stats.rate;
-    this.cooldown = 0;
+    this.income = def.income || 0;
+    this.cooldown = def.workshop?.windup || 0;
     this.angle = -Math.PI / 2;
     this.target = null;
     this.attackAnim = 0;
@@ -307,6 +324,7 @@ class Tower {
   }
 
   findTarget() {
+    if (this.def.workshop?.version === 2) return WorkshopCombat.targetFor(this.def, this, enemies);
     let best = null;
     let bestProgress = -1;
     for (const e of enemies) {
@@ -330,7 +348,7 @@ class Tower {
         this.auraTimer = 1.8;
         effects.push({
           kind: 'ring', x: this.x, y: this.y,
-          r0: 14, r1: this.def.buff.radius,
+          r0: 14, r1: this.range,
           color: '#f472b6', lw: 1.8, fill: false,
           life: 0.7, max: 0.7
         });
@@ -339,23 +357,30 @@ class Tower {
     if (!(this.rate > 0) || !(this.damage > 0)) return;
     this.cooldown -= dt;
     this.target = this.findTarget();
-    if (!this.target) return;
+    if (!this.target) {
+      if (this.def.workshop) this.cooldown = Math.max(this.cooldown, this.def.workshop.windup);
+      return;
+    }
 
     const desired = Math.atan2(this.target.y - this.y, this.target.x - this.x);
     this.angle = rotateToward(this.angle, desired, 14 * dt);
 
     if (this.cooldown <= 0) {
-      let dmg = this.damage;
-      let rate = this.rate;
+      let damageBonus = 0;
+      let rateBonus = 0;
       for (const b of towers) {
         if (b === this || !b.def.buff) continue;
-        if (Math.hypot(b.x - this.x, b.y - this.y) <= b.def.buff.radius) {
-          dmg *= 1 + b.def.buff.damage;
-          rate *= 1 + b.def.buff.rate;
+        if (Math.hypot(b.x - this.x, b.y - this.y) <= b.range) {
+          const bp = App.getTowerPassive(b.def.id);
+          const bd = b.def.buff.damage * (bp ? 1 + (bp.mods.damage || 0) : 1);
+          const br = b.def.buff.rate * (bp ? 1 + (bp.mods.rate || 0) : 1);
+          damageBonus = Math.max(damageBonus, bd);
+          rateBonus = Math.max(rateBonus, br);
         }
       }
-      this.fire(this.target, dmg);
-      this.cooldown = 1 / rate;
+      this.fire(this.target, this.damage * (1 + damageBonus));
+      const cycle = 1 / (this.rate * (1 + rateBonus));
+      this.cooldown = this.def.workshop?.version === 2 ? cycle + this.cooldown : cycle;
     }
   }
 
@@ -363,6 +388,22 @@ class Tower {
     const mx = this.x + Math.cos(this.angle) * 18;
     const my = this.y + Math.sin(this.angle) * 18;
     this.attackAnim = 1;
+    if (this.def.workshop?.version === 2) {
+      this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+      projectiles.push(new WorkshopCombat.Volley(this.def, this, target, damage, { enemies, hit: applyHit, time: animTime }));
+      window.GameAudio?.attack(this.def.id);
+      return;
+    }
+    if (this.def.workshop) {
+      if (this.def.workshop.pattern === 0) {
+        projectiles.push(new Projectile(this.def, mx, my, target, damage, this));
+        effects.push(ForgedTowers.burst(this.def, this, target, []));
+      } else {
+        fireWorkshop(this.def, this, target, damage);
+      }
+      window.GameAudio?.attack(this.def.id);
+      return;
+    }
     let attack = this.def;
     if (this.def.parents) {
       this.attackStyle = this.nextAttack;
@@ -377,26 +418,33 @@ class Tower {
   }
 }
 
+function recordDamage(id, damage) {
+  if (id && damage > 0) game.damageByTower[id] = (game.damageByTower[id] || 0) + damage;
+}
+
 function applyHit(e, def, damage) {
   if (!e || e.dead || e.leaked) return;
-  const dmg = damage != null ? damage : def.damage;
+  const modern = def.workshop?.version === 2;
+  const baseDamage = damage ?? def.damage;
+  const dmg = modern ? WorkshopCombat.conditionalDamage(def, e, baseDamage) : baseDamage;
   if (e.dummy) {
     e.hitFlash = 0.08;
-    if (def && def.id) {
-      game.damageByTower[def.id] = (game.damageByTower[def.id] || 0) + dmg;
-    }
     return;
   }
   const before = e.hp;
-  e.damage(dmg);
-  const after = Math.max(0, e.hp);
-  const credited = Math.max(0, before - after);
-  if (def && def.id) {
-    game.damageByTower[def.id] = (game.damageByTower[def.id] || 0) + credited;
-  }
+  e.damage(dmg, modern ? def.workshop.material.armorPierce : 0);
+  recordDamage(def.id, before - Math.max(0, e.hp));
+  if (e.dead) return;
   if (def.slow) e.applySlow(def.slow, def.slowDur || 1);
-  if (def.burn) e.applyBurn(def.burn, def.burnDur || 2);
-  if (def.poison) e.applyPoison(def.poison, def.poisonDur || 2);
+  const statusScale = modern ? 1 : dmg / (def.damage * Math.max(1, def.rate));
+  if (def.burn) e.applyDamageOverTime('burn', def.burn * statusScale, def.burnDur || 2, def.id);
+  if (def.poison) e.applyDamageOverTime('poison', def.poison * statusScale, def.poisonDur || 2, def.id);
+}
+
+function fireWorkshop(def, source, target, damage, projectile = false) {
+  const hits = ForgedTowers.hits(def, source, target, enemies);
+  for (const hit of hits) applyHit(hit.target, def, damage * hit.multiplier);
+  effects.push(ForgedTowers.burst(def, source, target, hits, projectile));
 }
 
 class Projectile {
@@ -445,13 +493,19 @@ class Projectile {
   hit() {
     this.dead = true;
     const def = this.def;
+    if (def.workshop) {
+      fireWorkshop(def, this.tower, this.target, this.damage, true);
+      return;
+    }
     const hitSet = new Set();
     const chainLinks = [];
 
     if (def.mapDamage) {
       for (const e of enemies) {
         if (e.dead || e.leaked) continue;
-        applyHit(e, def, this.damage);
+        const nearby = Math.hypot(e.x - this.x, e.y - this.y) <= this.splash;
+        const factor = e === this.target ? 1 : nearby ? 0.60 : 0.20;
+        applyHit(e, def, this.damage * factor);
       }
       if (window.TowerArt) TowerArt.spawnImpactFX(def, this.x, this.y, enemies, effects, chainLinks);
       spawnParticles(this.x, this.y, def.color, 24, 220);
@@ -461,8 +515,10 @@ class Projectile {
     if (this.splash > 0) {
       for (const e of enemies) {
         if (e.dead || e.leaked) continue;
-        if (Math.hypot(e.x - this.x, e.y - this.y) <= this.splash + e.radius) {
-          applyHit(e, def, this.damage);
+        const distance = Math.max(0, Math.hypot(e.x - this.x, e.y - this.y) - e.radius);
+        if (distance <= this.splash) {
+          const factor = e === this.target ? 1 : 0.72 - 0.37 * distance / this.splash;
+          applyHit(e, def, this.damage * factor);
           hitSet.add(e);
         }
       }
@@ -493,7 +549,7 @@ class Projectile {
         }
         if (!best) break;
         chainLinks.push({ x1: from.x, y1: from.y, x2: best.x, y2: best.y });
-        applyHit(best, def, this.damage);
+        applyHit(best, def, this.damage * Math.max(0.24, 0.78 ** (count + 1)));
         hitSet.add(best);
         spawnParticles(best.x, best.y, def.color, 4, 80);
         from = best;
@@ -549,32 +605,75 @@ function updateParticles(dt) {
 }
 
 function hpScaleFor(waveNum) {
-  const world = WORLDS[game.world] || WORLDS[0];
-  let scale = (1 + (waveNum - 1) * 0.35) * world.hpMult * (1 + game.phase * 0.12) * game.diffHpMult;
-  if (game.mode === 'endless') scale *= (1 + waveNum * 0.06);
-  if (game.mode === 'raid') scale *= (game.raidHpMult || 1);
+  const steps = waveNum - 1;
+  if (game.mode === 'raid') return game.raidHpMult;
   if (game.mode === 'extraction') {
-    const ex = game.extraction || { startHp: 1, growthPct: 0 };
-    scale *= ex.startHp * (1 + (ex.growthPct / 100) * Math.max(0, waveNum - 1));
+    const ex = game.extraction;
+    return extractionHpScale(waveNum) * ex.startHp * (1 + ex.growthPct * steps / 100) * game.diffHpMult;
   }
-  if (game.continuing) scale *= (1 + Math.max(0, waveNum - WAVES_PER_PHASE) * 0.08);
-  return scale;
+  if (game.mode === 'endless') return 1.02 + steps * 0.18 + steps ** 2 * 0.016;
+  if (game.mode === 'training') return 0.9 + steps * 0.12 + steps ** 2 * 0.006;
+  const world = WORLDS[game.world] || WORLDS[0];
+  const threat = PHASE_THREAT[game.phase] || 1;
+  return (0.78 + steps * 0.155 + steps ** 2 * 0.015) * world.hpMult *
+    (1 + 0.055 * game.phase) * threat * game.diffHpMult;
 }
 
-function towerIncome() {
-  let total = 0;
-  for (const t of towers) if (t.def.income) total += t.def.income;
-  return total;
+function payWaveIncome(wave) {
+  game.gold += 20 + Math.min(140, wave * 4) + game.world * 6;
+  let farms = 0;
+  for (const t of towers) {
+    if (!t.income) continue;
+    const passive = App.getTowerPassive(t.def.id);
+    const passiveBoost = passive
+      ? 1 + ((passive.mods.damage || 0) + (passive.mods.rate || 0) + (passive.mods.range || 0)) * 0.6
+      : 1;
+    const income = Math.round(t.income * Math.max(0.2, passiveBoost) * 0.58 ** farms);
+    farms++;
+    if (!income) continue;
+    game.gold += income;
+    effects.push({ kind: 'floatText', x: t.x, y: t.y - 12, text: '+' + income + 'g', color: '#fde047', life: 1.15, max: 1.15 });
+  }
+}
+
+function resolveWaveEnemy(enemy) {
+  const wave = enemy.spawnWave;
+  const progress = game.waveProgress.get(wave);
+  if (!progress) return;
+  progress.remaining--;
+  if (enemy.leaked) progress.clean = false;
+  if (progress.remaining > 0) return;
+
+  game.waveProgress.delete(wave);
+  game.wavesCleared++;
+  game.score += 50;
+  payWaveIncome(wave);
+  if (!progress.clean) return;
+  let gems = 0;
+  if (game.mode === 'endless' && wave % 5 === 0) {
+    gems = 1 + Math.floor(wave / 20);
+  } else if (game.mode === 'campaign') {
+    const threat = PHASE_THREAT[game.phase] || 1;
+    if (game.continuing && wave % 10 === 0) gems = Math.round((8 + game.world * 2) * game.rewardMult * threat);
+    if (!game.continuing && wave % 3 === 0) gems = Math.round((1 + Math.floor(game.world / 2)) * game.rewardMult * threat);
+  }
+  if (gems) {
+    awardRewards(gems, 0, 0);
+    showToast('+' + gems + ' gemas · onda ' + wave + ' sem vazamentos');
+  }
 }
 
 function applyAuras(dt) {
   for (const t of towers) {
     const sa = t.def.slowAura;
     if (!sa) continue;
+    const bp = App.getTowerPassive(t.def.id);
+    const slowPower = bp ? 1 + ((bp.mods.damage || 0) + (bp.mods.rate || 0)) * 0.25 : 1;
+    const factor = Math.max(0.08, 1 - (1 - sa.factor) * slowPower);
     for (const e of enemies) {
       if (e.dead || e.leaked) continue;
-      if (Math.hypot(e.x - t.x, e.y - t.y) <= sa.range + e.radius) {
-        e.applySlow(sa.factor, 0.15);
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.range + e.radius) {
+        e.applySlow(factor, 0.15);
       }
     }
   }
@@ -598,15 +697,16 @@ function spawnTrainingDummies() {
 
 function buildMobWave(n) {
   const list = [];
-  const count = Math.min(45, 5 + Math.floor(n * 1.6) + game.world * 2);
+  const pressure = n + Math.floor(game.phase / 2) + Math.floor(game.world / 2);
+  const count = Math.min(54, 5 + Math.floor(n * 1.5) + game.world * 2 + Math.floor(game.phase / 2));
   for (let i = 0; i < count; i++) {
     let type = 'grunt';
-    if (n >= 7 && i % 9 === 8) type = 'splitter';
-    else if (n >= 6 && i % 8 === 7) type = 'healer';
-    else if (n >= 5 && i % 6 === 5) type = 'regen';
-    else if (n >= 3 && i % 5 === 4) type = 'armored';
-    else if (n >= 4 && i % 7 === 6) type = 'tank';
-    else if (n >= 2 && i % 4 === 3) type = 'runner';
+    if (pressure >= 8 && i % 11 === 10) type = 'splitter';
+    else if (pressure >= 7 && i % 10 === 9) type = 'healer';
+    else if (pressure >= 6 && i % 8 === 7) type = 'regen';
+    else if (pressure >= 4 && i % 5 === 4) type = 'armored';
+    else if (pressure >= 5 && i % 7 === 6) type = 'tank';
+    else if (pressure >= 2 && i % 4 === 3) type = 'runner';
     list.push(type);
   }
   return list;
@@ -614,8 +714,9 @@ function buildMobWave(n) {
 
 function makeCampaignWave(n) {
   const bossPhase = game.phase === PHASES_PER_WORLD - 1;
-  if (bossPhase && n === WAVES_PER_PHASE) return ['boss'];
-  return buildMobWave(n);
+  const mobs = buildMobWave(n);
+  if (bossPhase && n === WAVES_PER_PHASE) return [...mobs.slice(0, 10 + game.world * 3), 'boss'];
+  return mobs;
 }
 
 function makeEndlessWave(n) {
@@ -632,6 +733,7 @@ function beginWave() {
   else if (game.mode === 'extraction') list = makeEndlessWave(game.wave);
   else list = makeCampaignWave(game.wave);
   if (game.mode === 'training' && game.wave % 15 === 0) list.push('boss');
+  game.waveProgress.set(game.wave, { remaining: list.length, clean: true });
 
   let i = 0;
   for (const type of list) {
@@ -642,7 +744,7 @@ function beginWave() {
       i++;
     }
   }
-  game.spawnInterval = Math.max(0.30, 0.75 - game.wave * 0.02);
+  game.spawnInterval = Math.max(0.30, 0.77 - (game.wave - 1) * 0.019 - game.world * 0.025);
   game.spawnTimer = 0.2;
 }
 
@@ -667,11 +769,9 @@ function startWave() {
 }
 
 function callNextEarly() {
-  if (!Game.active || game.state !== 'wave') return;
+  if (!Game.active || game.paused || game.state !== 'wave' || game.spawnQueue.length) return;
   if (game.mode === 'raid') return;
   if (game.wave >= game.maxWave) return;
-  game.gold += 8;
-  game.score += 10;
   beginWave();
   updateHud();
 }
@@ -684,7 +784,7 @@ function update(dt) {
     game.spawnTimer -= dt;
     if (game.spawnQueue.length && game.spawnTimer <= 0 && game.spawnQueue[0].delay <= 0) {
       const item = game.spawnQueue.shift();
-      enemies.push(new Enemy(item.type, hpScaleFor(item.wave)));
+      enemies.push(new Enemy(item.type, hpScaleFor(item.wave), item.wave));
       game.spawnTimer = game.spawnInterval;
     }
 
@@ -693,10 +793,10 @@ function update(dt) {
       const bossAlive = enemies.some((e) => e.type === 'raidboss' && !e.dead && !e.leaked);
       if (bossAlive && game.raidTimer <= 0) {
         const universe = game.raidWorld === 'universo';
-        game.raidTimer = universe ? 2.4 : 3.2;
+        game.raidTimer = universe ? 2.6 : 3.3;
         const kinds = universe ? ['planet', 'planet', 'armored'] : ['grunt', 'runner', 'armored'];
         const t = kinds[Math.floor(Math.random() * kinds.length)];
-        enemies.push(new Enemy(t, hpScaleFor(1) * 1.2));
+        enemies.push(new Enemy(t, 0.9 + game.raidHpMult * 0.42));
       }
     }
   }
@@ -715,8 +815,10 @@ function update(dt) {
       game.score += e.reward * 2;
       spawnParticles(e.x, e.y, e.color, e.boss ? 34 : 12, e.boss ? 220 : 150);
       if (e.split) {
+        const progress = game.waveProgress.get(e.spawnWave);
+        if (progress) progress.remaining += e.split.count;
         for (let k = 0; k < e.split.count; k++) {
-          const child = new Enemy(e.split.type, hpScaleFor(e.spawnWave) * 0.6);
+          const child = new Enemy(e.split.type, hpScaleFor(e.spawnWave) * 0.65, e.spawnWave);
           child.x = e.x;
           child.y = e.y;
           child.wp = e.wp;
@@ -724,6 +826,7 @@ function update(dt) {
           enemies.push(child);
         }
       }
+      resolveWaveEnemy(e);
       enemies.splice(i, 1);
     } else if (e.leaked) {
       if (game.mode !== 'training') {
@@ -737,6 +840,7 @@ function update(dt) {
         endGame(false);
         return;
       }
+      resolveWaveEnemy(e);
     }
   }
 
@@ -754,19 +858,6 @@ function update(dt) {
 
   const liveEnemies = enemies.filter((e) => !e.dummy);
   if (game.mode !== 'raid' && game.state === 'wave' && game.spawnQueue.length === 0 && liveEnemies.length === 0) {
-    game.gold += 20 + game.wave * 8 + towerIncome();
-    for (const t of towers) {
-      if (t.def.income) {
-        effects.push({ kind: 'floatText', x: t.x, y: t.y - 12, text: '+' + t.def.income + 'g', color: '#fde047', life: 1.15, max: 1.15 });
-        spawnParticles(t.x, t.y, '#facc15', 8, 80);
-      }
-    }
-    game.score += 50;
-    if (game.mode === 'campaign' && game.continuing && game.wave % 10 === 0) {
-      const g = phaseGemReward();
-      awardRewards(g, 0, 0);
-      showToast('+' + g + ' gemas (fase infinita)');
-    }
     if ((game.mode === 'campaign' && !game.continuing && game.wave >= game.maxWave) ||
         (game.mode === 'extraction' && game.wave >= game.maxWave)) {
       endGame(true);
@@ -790,47 +881,78 @@ function update(dt) {
   updateHud();
 }
 
-function finalizeEvolution() {
-  if (game.evoApplied) return { totalXp: 0, leveled: [] };
+function matchXpAmount(win) {
+  const evo = game.evoMult || 1;
+  let base = 0;
+  if (game.mode === 'campaign') {
+    if (game.continuing) {
+      base = 250 + (game.wavesCleared || 0) * 115;
+    } else {
+      base = 1200 + game.world * 480 + game.phase * 200;
+      if (game.phase === PHASES_PER_WORLD - 1) base *= 1.3;
+      if (!win) base *= 0.5;
+    }
+  } else if (game.mode === 'endless') {
+    base = 250 + (game.wavesCleared || 0) * 115;
+  } else if (game.mode === 'extraction') {
+    base = win ? 9000 : 4200;
+  } else if (game.mode === 'raid') {
+    base = win ? 3500 : 1400;
+  } else {
+    base = 600;
+  }
+  return Math.round(base * evo);
+}
+
+function finalizeEvolution(win) {
+  if (game.evoApplied) {
+    return game.evoResult || { totalXp: 0, leveled: [], perTower: {} };
+  }
   game.evoApplied = true;
   for (const id of Object.keys(game.damageByTower)) {
     game.cumDamage[id] = (game.cumDamage[id] || 0) + game.damageByTower[id];
   }
-  return App.applyEvolution(game.damageByTower, game.evoMult);
+  let ids = Array.from(game.builtTowers);
+  if (!ids.length) ids = Object.keys(game.damageByTower);
+  game.matchXp = matchXpAmount(win);
+  game.evoResult = App.applyMatchXp(ids, game.matchXp);
+  return game.evoResult;
 }
 
-function phaseGemReward() {
-  return Math.round((30 + game.world * 20) * game.rewardMult);
+function phaseRewards(firstClear) {
+  const threat = PHASE_THREAT[game.phase] || 1;
+  const multiplier = game.rewardMult * (firstClear ? 1.6 : 0.72) * threat;
+  return {
+    gems: Math.round((30 + game.world * 14 + game.phase * 4) * multiplier),
+    coins: Math.round((24 + game.world * 8 + game.phase * 3) * multiplier),
+    gold: Math.round((40 + game.world * 14 + game.phase * 4) * multiplier)
+  };
 }
 
-function phaseCoinReward() {
-  return Math.round((25 + game.world * 15) * game.rewardMult);
-}
-
-function phaseGoldReward() {
-  return Math.round((50 + game.world * 30) * game.rewardMult);
-}
-
-function awardRewards(gems, coins, gold) {
+function awardRewards(gems, coins, gold, crystals) {
   gems = Math.round(gems || 0);
   coins = Math.round(coins || 0);
   gold = Math.round(gold || 0);
-  if (!gems && !coins && !gold) return;
+  crystals = Math.round(crystals || 0);
+  if (!gems && !coins && !gold && !crystals) return;
   App.state.gems += gems;
   App.state.coins += coins;
   App.state.gold = (App.state.gold || 0) + gold;
+  App.state.crystals = (App.state.crystals || 0) + crystals;
   game.rewards.gems += gems;
   game.rewards.coins += coins;
   game.rewards.gold += gold;
+  game.rewards.crystals += crystals;
   App.save();
 }
 
 function towerRows() {
   const rows = [];
+  const perTower = (game.evoResult && game.evoResult.perTower) || {};
   for (const def of deckDefs) {
     const dmg = game.cumDamage[def.id] || 0;
-    if (dmg <= 0) continue;
-    const start = game.levelStart[def.id] || 1;
+    const info = perTower[def.id];
+    if (dmg <= 0 && !info) continue;
     const end = App.getTowerLevel(def.id);
     const rar = RARITIES[def.rarity] || { color: '#fff', name: '' };
     rows.push({
@@ -838,12 +960,14 @@ function towerRows() {
       color: rar.color,
       rarity: rar.name,
       damage: Math.round(dmg),
-      xp: Math.round(dmg * XP_PER_DAMAGE * game.evoMult),
+      xp: info ? info.xp : 0,
       level: end,
-      gained: Math.max(0, end - start)
+      gained: info ? Math.max(0, info.after - info.before) : 0,
+      shiny: App.isShiny(def.id),
+      passive: App.getTowerPassive(def.id)
     });
   }
-  rows.sort((a, b) => b.damage - a.damage);
+  rows.sort((a, b) => (b.shiny - a.shiny) || (b.damage - a.damage));
   return rows;
 }
 
@@ -877,30 +1001,67 @@ function rankOf(id) {
   return DIFF_RANK[id] || 1;
 }
 
+function crystalDropFor(win) {
+  if (game.mode === 'training') return 0;
+  const rank = rankOf(game.difficulty);
+  const diffBonus = rank >= 4 ? 2 : (rank >= 3 ? 1 : 0);
+
+  if (game.mode === 'endless' || (game.mode === 'campaign' && game.continuing)) {
+    const waves = game.wavesCleared || 0;
+    if (Math.random() >= Math.min(0.85, 0.12 + waves * 0.02)) return 0;
+    return 1 + Math.floor(waves / 10);
+  }
+
+  if (game.mode === 'campaign') {
+    const boss = game.phase === PHASES_PER_WORLD - 1;
+    if (!win) return Math.random() < 0.10 ? 1 : 0;
+    const chance = Math.min(0.82, 0.20 + game.world * 0.045 + game.phase * 0.03 + (boss ? 0.18 : 0) + diffBonus * 0.04);
+    if (Math.random() >= chance) return 0;
+    return 1 + (boss ? 1 : 0) + (game.world >= 2 ? 1 : 0) + (game.world >= 4 ? 1 : 0) + diffBonus;
+  }
+
+  if (game.mode === 'extraction') {
+    if (win) {
+      const ex = game.extraction || { startHp: 1, growthPct: 0 };
+      return Math.min(20, 5 + Math.round(ex.startHp * 0.8 + ex.growthPct * 0.1) + diffBonus);
+    }
+    return Math.random() < 0.35 ? 2 : 0;
+  }
+
+  if (game.mode === 'raid') {
+    if (win) return (game.raidWorld === 'universo' ? 6 : 4) + diffBonus;
+    return Math.random() < 0.20 ? 1 : 0;
+  }
+
+  return 0;
+}
+
 function endGame(win) {
   if (game.state === 'over') return;
   game.state = 'over';
 
-  finalizeEvolution();
+  finalizeEvolution(win);
 
   let title = '';
   let sub = '';
   let drop = '';
   const buttons = [];
 
+  let playerProgress = null;
   let raidConquest = null;
   if (game.mode === 'campaign') {
-    if (win) {
+    if (win && !game.continuing) {
       const clear = App.completePhase(game.world, game.phase, rankOf(game.difficulty), game.difficulty);
-      const triple = clear.firstClear && game.difficulty !== 'hardcore';
-      const rewardMult = triple ? 3 : 1;
-      awardRewards(phaseGemReward() * rewardMult, phaseCoinReward() * rewardMult, phaseGoldReward() * rewardMult);
+      playerProgress = clear.playerProgress;
+      const firstBonus = clear.firstClear && game.rewardMult > 0;
+      const reward = phaseRewards(clear.firstClear);
+      awardRewards(reward.gems, reward.coins, reward.gold);
       game.phaseCleared = true;
-      title = triple ? 'Fase concluida · recompensa x3!' : 'Fase concluida!';
+      title = firstBonus ? 'Fase concluída · bônus de primeira vitória' : 'Fase concluída!';
       sub = 'Mundo ' + (game.world + 1) + ' · Fase ' + (game.phase + 1) + ' · ' +
         difficultyName(game.difficulty) + ' · Pontos ' + game.score + '.';
-      if (triple) {
-        drop = 'Primeira vitoria nesta fase no ' + difficultyName(game.difficulty) + ': gemas, moedas e ouro x3!';
+      if (firstBonus) {
+        drop = 'Bônus da primeira vitória em ' + difficultyName(game.difficulty) + ' incluído nas recompensas.';
       }
       buttons.push({ label: 'Continuar Infinito', cls: 'btn-gold', onClick: () => Game.continueEndless() });
       if (clear.next) {
@@ -920,12 +1081,8 @@ function endGame(win) {
       buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
     }
   } else if (game.mode === 'endless') {
-    const waves = Math.max(1, game.wave);
-    awardRewards(
-      Math.round((10 + Math.floor(waves / 3) * 5) * game.rewardMult),
-      Math.round((10 + waves * 3) * game.rewardMult),
-      Math.round(waves * 6 * game.rewardMult)
-    );
+    const waves = game.wavesCleared;
+    awardRewards(Math.floor(waves / 3) * 3, waves * 2, waves * 4);
     title = 'Fim da jornada';
     sub = 'Voce sobreviveu ' + waves + ' ondas. Pontos ' + game.score + '.';
     buttons.push({ label: 'Jogar de novo', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
@@ -933,14 +1090,31 @@ function endGame(win) {
   } else if (game.mode === 'raid') {
     const rw = RAID_WORLDS[game.raidWorld] || RAID_WORLDS.terra;
     if (win) {
-      awardRewards(80 * game.rewardMult, 120 * game.rewardMult, rw.goldReward * game.rewardMult);
+      const rewardScale = App.state.raidCleared[rw.id] ? rw.repeatReward : 1;
+      App.state.raidCleared[rw.id] = true;
+      awardRewards(rw.gems * rewardScale, rw.coins * rewardScale, rw.gold * rewardScale);
       const dropTower = TOWER_BY_ID[rw.drop];
       if (dropTower && Math.random() < rw.dropChance) {
-        const grant = App.grantTower(dropTower);
-        drop = grant.dup
-          ? 'Drop: ' + dropTower.name + ' (duplicada, +' + grant.coins + ' moedas)'
-          : 'Drop exclusivo: ' + dropTower.name + '!';
-        raidConquest = { tower: dropTower, isNew: !grant.dup, coins: grant.coins, count: 1 };
+        const shiny = Math.random() * 100 < SHINY_CHANCE_PERCENT;
+        const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+        const grant = App.grantTower(dropTower, { shiny, passiveId });
+        if (grant.dup) {
+          drop = 'Drop: ' + dropTower.name + ' (duplicada, +' + grant.coins + ' moedas)';
+        } else if (grant.becameShiny) {
+          drop = 'Drop SHINY: ' + dropTower.name + '! (dano e XP em dobro)';
+        } else {
+          drop = 'Drop exclusivo: ' + dropTower.name + '!';
+        }
+        if (grant.passive) {
+          drop += ' ◆ ' + grant.passive.name + (grant.passiveBlocked ? ' (travada, mantida)' : '');
+        }
+        raidConquest = {
+          tower: dropTower,
+          isNew: grant.isNew,
+          shiny: grant.becameShiny || grant.shiny,
+          coins: grant.coins,
+          count: 1
+        };
       } else {
         drop = 'Sem drop exclusivo desta vez.';
       }
@@ -975,9 +1149,27 @@ function endGame(win) {
     buttons.push({ label: 'Tela inicial', cls: 'btn-green', onClick: () => App.goHome() });
   }
 
+  const crystals = crystalDropFor(win);
+  if (crystals > 0) {
+    awardRewards(0, 0, 0, crystals);
+    const crystalMsg = 'Cristais de passiva: +' + crystals + '.';
+    drop = drop ? drop + ' ' + crystalMsg : crystalMsg;
+  }
   App.renderHome();
   Game.active = false;
-  App.showResults({ win, title, sub, rewards: game.rewards, drop, rows: towerRows(), buttons });
+  App.showResults({
+    win,
+    title,
+    sub,
+    rewards: game.rewards,
+    drop,
+    xp: game.evoResult ? game.evoResult.totalXp : 0,
+    playerXp: playerProgress?.gain,
+    playerLevel: playerProgress?.level,
+    playerLevelUp: playerProgress?.leveled,
+    rows: towerRows(),
+    buttons
+  });
   if (raidConquest && App.openConquest) {
     App.openConquest([raidConquest], {
       badge: raidConquest.isNew
@@ -990,8 +1182,32 @@ function endGame(win) {
 
 /* ------------------------------ Construção ----------------------------- */
 
+function towerTileLimit(def) {
+  const rarity = RARITIES[def.rarity].order;
+  if (rarity <= RARITIES.raro.order) return 5;
+  if (rarity <= RARITIES.mitico.order) return 4;
+  return 3;
+}
+
+function occupiedTowerTiles(id) {
+  let occupied = 0;
+  for (const tower of towers) {
+    if (tower.id === id || tower.def.parents?.some((parent) => parent.id === id)) occupied++;
+  }
+  return occupied;
+}
+
+function towerTileLimitIssue(def) {
+  const limit = towerTileLimit(def);
+  return occupiedTowerTiles(def.id) >= limit ? def.name + ' já ocupa o limite de ' + limit + ' casas.' : '';
+}
+
+function fusionIssue(base, material) {
+  return TowerFusion.issue(base.def, material) || (base.def === material ? '' : towerTileLimitIssue(material));
+}
+
 function startFusion(base, material) {
-  const issue = TowerFusion.issue(base.def, material);
+  const issue = fusionIssue(base, material);
   if (issue) {
     showToast(issue);
     return;
@@ -1007,7 +1223,7 @@ function startFusion(base, material) {
   const wasPaused = game.paused;
   game.paused = true;
   TowerFusion.open(proposal, (result, attribute) => {
-    if (!Game.active || towerAt.get(tile) !== base || game.gold < price.total) return false;
+    if (!Game.active || towerAt.get(tile) !== base || game.gold < price.total || fusionIssue(base, material)) return false;
     if (result.def.parents) {
       const hybrid = new Tower(result.def, base.c, base.r, result);
       hybrid.cooldown = base.cooldown;
@@ -1019,7 +1235,7 @@ function startFusion(base, material) {
     } else {
       base.level = result.level;
       base.evolution = result.evolution;
-      base[attribute] = TowerFusion.upgraded(result[attribute]);
+      base[attribute] = TowerFusion.upgraded(result[attribute], attribute);
     }
     game.gold -= price.total;
     game.fusions += 1;
@@ -1031,34 +1247,42 @@ function startFusion(base, material) {
   });
 }
 
-function tryBuild(c, r) {
+function tryBuild(c, r, towerId = game.selected) {
   if (TowerFusion.isOpen()) return;
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
   const tile = key(c, r);
   if (BLOCKED.has(tile)) return;
-  const def = TOWER_BY_ID[game.selected];
+  const def = TOWER_BY_ID[towerId];
+  if (!def) return;
   const base = towerAt.get(tile);
-  if (base && def) {
+  if (base) {
     startFusion(base, def);
     return;
   }
-  if (!def || game.gold < def.cost) return;
+  const issue = towerTileLimitIssue(def);
+  if (issue) {
+    showToast(issue);
+    return;
+  }
+  if (game.gold < def.cost) return;
   if (game.mode !== 'training') game.gold -= def.cost;
   const t = new Tower(def, c, r);
   towers.push(t);
   towerAt.set(tile, t);
+  game.builtTowers.add(def.id);
   spawnParticles(t.x, t.y, def.color, 8, 90);
   updateHud();
 }
 
 function sellTower(c, r) {
   const t = towerAt.get(key(c, r));
-  if (!t) return;
+  if (!t) return false;
   game.gold += Math.floor(t.def.cost * 0.6);
   towers.splice(towers.indexOf(t), 1);
   towerAt.delete(key(c, r));
   spawnParticles(t.x, t.y, '#fbbf24', 10, 120);
   updateHud();
+  return true;
 }
 
 function selectTower(id) {
@@ -1069,9 +1293,23 @@ function selectTower(id) {
 
 /* ------------------------------ Interface ------------------------------ */
 
+function updateBaseHealth() {
+  const current = String(game.lives);
+  const maximum = String(game.maxLives);
+  if (baseHealthTrack.getAttribute('aria-valuenow') === current &&
+      baseHealthTrack.getAttribute('aria-valuemax') === maximum) return;
+
+  baseHealthTrack.setAttribute('aria-valuenow', current);
+  baseHealthTrack.setAttribute('aria-valuemax', maximum);
+  const fraction = Math.max(0, Math.min(1, game.lives / game.maxLives));
+  baseHealthTrack.style.setProperty('--health-fill', (fraction * 100) + '%');
+}
+
 function updateHud() {
+  if (game.mode !== 'training') updateBaseHealth();
   document.getElementById('lives').textContent = game.lives;
   document.getElementById('gold').textContent = game.gold;
+  document.getElementById('matchGems').textContent = game.rewards.gems;
   document.getElementById('wave').textContent = game.wave;
   document.getElementById('maxWave').textContent = game.maxWave === Infinity ? '∞' : game.maxWave;
   document.getElementById('score').textContent = game.score;
@@ -1099,6 +1337,14 @@ function updateHud() {
     if (!def) continue;
     btn.classList.toggle('unaffordable', game.gold < def.cost);
     btn.classList.toggle('active', game.selected === def.id);
+    const occupied = occupiedTowerTiles(def.id);
+    const limit = towerTileLimit(def);
+    const counter = btn.querySelector('.tlimit');
+    const capacity = occupied + '/' + limit;
+    if (counter.textContent !== capacity) {
+      counter.textContent = capacity;
+      btn.classList.toggle('at-limit', occupied >= limit);
+    }
   }
 
   const noMore = (game.mode === 'campaign' || game.mode === 'extraction') && game.wave >= game.maxWave;
@@ -1108,7 +1354,8 @@ function updateHud() {
   else if (noMore) startBtn.textContent = 'Todas as ondas';
   else startBtn.textContent = 'Iniciar Onda';
 
-  const canSkip = Game.active && game.state === 'wave' && game.mode !== 'raid' && game.wave < game.maxWave;
+  const canSkip = Game.active && !game.paused && game.state === 'wave' && game.mode !== 'raid'
+    && game.wave < game.maxWave && game.spawnQueue.length === 0;
   skipBtn.disabled = !canSkip;
 }
 
@@ -1120,15 +1367,24 @@ function buildTowerButtons() {
     const def = deckDefs[i];
     const rar = RARITIES[def.rarity];
     const level = App.getTowerLevel(def.id);
+    const shiny = App.isShiny(def.id);
+    const passive = App.getTowerPassive(def.id);
     const btn = document.createElement('button');
-    btn.className = 'tower-btn';
+    btn.className = 'tower-btn' + (shiny ? ' shiny' : '');
     btn.dataset.id = def.id;
-    btn.style.borderBottomColor = rar.color;
+    btn.dataset.dragTower = def.id;
+    btn.style.borderBottomColor = shiny ? '#fde047' : rar.color;
+    btn.title = def.name + ' · Tecla ' + (i + 1) + ' · Até ' + towerTileLimit(def) + ' casas' +
+      (passive ? ' · ' + passive.name + ': ' + passive.desc : '');
+    btn.setAttribute('aria-keyshortcuts', String(i + 1));
     btn.innerHTML =
       '<canvas class="swatch-cv" width="32" height="32"></canvas>' +
-      '<span class="tname">' + def.name + ' <small style="color:#fde047">Lv' + level + '</small></span>' +
+      '<span class="tname">' + (shiny ? '★ ' : '') + def.name +
+        ' <small style="color:#fde047">Lv' + level + '</small>' +
+        (passive ? ' <small class="tpassive" style="color:' + passiveColor(passive) + '">◆' + passive.name + '</small>' : '') +
+      '</span>' +
       '<span class="tcost">' + def.cost + ' ouro</span>' +
-      '<span class="tkey">tecla ' + (i + 1) + '</span>';
+      '<span class="tlimit" title="Casas ocupadas"></span>';
     const cv = btn.querySelector('.swatch-cv');
     if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), def, 32);
     btn.addEventListener('click', () => selectTower(def.id));
@@ -1173,34 +1429,41 @@ function drawPath() {
 }
 
 function drawHover() {
-  if (!game.selected || game.state === 'over' || TowerFusion.isOpen()) return;
-  const c = game.mouse.c;
-  const r = game.mouse.r;
+  if (game.state === 'over' || TowerFusion.isOpen()) return;
+  if (game.mode === 'campaign' && (towerDropPreview || game.selected)) {
+    CampaignScenery.paintPlacement(ctx, game.world, W, H, TILE);
+  }
+  const { c, r } = towerDropPreview ?? game.mouse;
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
 
-  const def = TOWER_BY_ID[game.selected];
+  const def = TOWER_BY_ID[towerDropPreview ? towerDropPreview.id : game.selected];
   if (!def) return;
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
   const tile = key(c, r);
   const base = towerAt.get(tile);
   if (base) {
-    const eligible = !TowerFusion.issue(base.def, def);
+    const eligible = !fusionIssue(base, def);
     const price = eligible ? TowerFusion.quote(def, game.fusions).total : 0;
     ctx.strokeStyle = eligible && game.gold >= price ? '#c4b5fd' : '#f87171';
     ctx.lineWidth = 2;
     ctx.strokeRect(c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
     return;
   }
-  const valid = !BLOCKED.has(tile) && game.gold >= def.cost;
+  const valid = !BLOCKED.has(tile) && game.gold >= def.cost && !towerTileLimitIssue(def);
   const stats = App.getTowerStats(def);
-  const drawRange = def.buff ? def.buff.radius : (def.slowAura ? def.slowAura.range : stats.range);
+  const drawRange = stats.range;
 
   if (drawRange > 0) {
     ctx.beginPath();
     ctx.arc(cx, cy, drawRange, 0, Math.PI * 2);
     ctx.fillStyle = valid ? 'rgba(74,222,128,0.10)' : 'rgba(248,113,113,0.10)';
     ctx.fill();
+    if (game.mode === 'campaign') {
+      ctx.strokeStyle = '#20262686';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
     ctx.strokeStyle = valid ? 'rgba(74,222,128,0.5)' : 'rgba(248,113,113,0.5)';
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -1208,6 +1471,11 @@ function drawHover() {
 
   ctx.fillStyle = valid ? 'rgba(74,222,128,0.22)' : 'rgba(248,113,113,0.22)';
   ctx.fillRect(c * TILE + 4, r * TILE + 4, TILE - 8, TILE - 8);
+  if (game.mode === 'campaign') {
+    ctx.strokeStyle = valid ? '#b5ebaf' : '#eb9a89';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(c * TILE + 3, r * TILE + 3, TILE - 6, TILE - 6);
+  }
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -1228,7 +1496,8 @@ function drawTower(t) {
   ctx.translate(t.x, t.y);
   if (window.TowerArt) {
     TowerArt.drawBattlefield(ctx, t.def, {
-      t: animTime, atk: t.attackAnim, angle: t.angle, evolution: t.evolution, attackStyle: t.attackStyle
+      t: animTime, atk: t.attackAnim, angle: t.angle, evolution: t.evolution, attackStyle: t.attackStyle,
+      charge: t.def.workshop && t.target ? Math.max(0, 1 - t.cooldown / t.def.workshop.windup) : 0
     });
   } else {
     const def = t.def;
@@ -1241,6 +1510,32 @@ function drawTower(t) {
     ctx.stroke();
   }
   ctx.restore();
+
+  if (App.isShiny(t.def.id)) {
+    const pulse = 0.6 + 0.4 * Math.sin(animTime * 4 + t.x * 0.05);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(253,224,71,' + (0.55 + pulse * 0.35).toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 10 + pulse * 8;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 19 + pulse * 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const passive = App.getTowerPassive(t.def.id);
+  if (passive) {
+    const pc = passiveColor(passive);
+    ctx.save();
+    ctx.translate(t.x + 14, t.y - 14);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = pc;
+    ctx.shadowColor = pc;
+    ctx.shadowBlur = 7;
+    ctx.fillRect(-3.2, -3.2, 6.4, 6.4);
+    ctx.restore();
+  }
 
   if (t.level > 1) {
     ctx.fillStyle = '#fde047';
@@ -1350,6 +1645,10 @@ function drawEnemy(e) {
 }
 
 function drawProjectile(p) {
+  if (p instanceof WorkshopCombat.Volley) {
+    ForgedTowerArt.combat(ctx, p);
+    return;
+  }
   if (window.TowerArt) {
     TowerArt.drawProjectile(ctx, p);
     return;
@@ -1371,6 +1670,79 @@ function drawParticle(p) {
   ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
+}
+
+const formatHealth = new Intl.NumberFormat('pt-BR');
+
+function enemyAtCanvas(x, y) {
+  let best = null;
+  let nearest = 1;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const enemy = enemies[i];
+    if (enemy.dead || enemy.leaked) continue;
+    const dx = x - enemy.x;
+    const dy = y - enemy.y;
+    const distance = (dx * dx + dy * dy) / (enemy.radius + 5) ** 2;
+    if (distance < nearest) {
+      nearest = distance;
+      best = enemy;
+    }
+  }
+  return best;
+}
+
+function drawEnemyTooltip(enemy, accent) {
+  if (!enemy) return;
+  const text = enemy.dummy ? 'Vida ilimitada' : 'Vida ' + formatHealth.format(Math.ceil(enemy.hp))
+    + ' / ' + formatHealth.format(enemy.maxHp);
+  ctx.save();
+  ctx.font = '700 13px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = Math.ceil(ctx.measureText(text).width) + 20;
+  const x = Math.max(4, Math.min(W - width - 4, enemy.x - width / 2));
+  const above = enemy.y - enemy.radius - (enemy.boss ? 64 : 40);
+  const y = above >= 4 ? above : Math.min(H - 29, enemy.y + enemy.radius + 8);
+  roundRect(x, y, width, 25, 6);
+  ctx.fillStyle = '#101827f5';
+  ctx.fill();
+  ctx.strokeStyle = accent || '#9ec1ec';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#f3f7ff';
+  ctx.fillText(text, x + width / 2, y + 12.5);
+  ctx.restore();
+}
+
+function pinnedEnemy() {
+  if (pinnedEnemyId == null) return null;
+  const enemy = enemies.find((e) => e.id === pinnedEnemyId && !e.dead && !e.leaked);
+  if (!enemy) pinnedEnemyId = null;
+  return enemy || null;
+}
+
+function drawPinnedEnemyMarker() {
+  const enemy = pinnedEnemy();
+  if (!enemy) return;
+  ctx.save();
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.arc(enemy.x, enemy.y, enemy.radius + 7 + Math.sin(animTime * 6) * 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawEnemyHealthTooltip() {
+  if (game.paused) return;
+  const pinned = pinnedEnemy();
+  if (pinned) {
+    drawEnemyTooltip(pinned, '#fde047');
+    return;
+  }
+  if (game.mouse.c < 0 || game.mouse.r < 0 || game.mouse.c >= COLS || game.mouse.r >= ROWS) return;
+  drawEnemyTooltip(enemyAtCanvas(game.mouse.x, game.mouse.y), '#9ec1ec');
 }
 
 function render() {
@@ -1411,6 +1783,8 @@ function render() {
   for (const e of enemies) drawEnemy(e);
   for (const fx of effects) if (window.TowerArt) TowerArt.drawEffect(ctx, fx);
   for (const p of particles) drawParticle(p);
+  drawPinnedEnemyMarker();
+  drawEnemyHealthTooltip();
 }
 
 /* ------------------------------ Entrada -------------------------------- */
@@ -1422,6 +1796,20 @@ function screenToCanvas(clientX, clientY) {
     y: (clientY - rect.top) * (canvas.height / rect.height)
   };
 }
+
+TowerDrag.bind(document.getElementById('towers'), {
+  canDrag: () => Game.active && !game.paused && (game.state === 'idle' || game.state === 'wave'),
+  locate: (tower, hit, x, y) => {
+    towerDropPreview = { id: tower.id, c: -1, r: -1 };
+    if (hit !== canvas) return null;
+    const point = screenToCanvas(x, y);
+    towerDropPreview.c = Math.floor(point.x / TILE);
+    towerDropPreview.r = Math.floor(point.y / TILE);
+    return towerDropPreview;
+  },
+  clear: () => { towerDropPreview = null; },
+  drop: (tower, { c, r }) => tryBuild(c, r, tower.id)
+});
 
 canvas.addEventListener('mousemove', (e) => {
   const p = screenToCanvas(e.clientX, e.clientY);
@@ -1439,10 +1827,19 @@ canvas.addEventListener('mouseleave', () => {
 canvas.addEventListener('click', (e) => {
   if (!Game.active || game.state === 'over' || game.state === 'menu') return;
   const p = screenToCanvas(e.clientX, e.clientY);
+  const enemy = enemyAtCanvas(p.x, p.y);
+  if (enemy) {
+    pinnedEnemyId = pinnedEnemyId === enemy.id ? null : enemy.id;
+    return;
+  }
   const c = Math.floor(p.x / TILE);
   const r = Math.floor(p.y / TILE);
-  if (game.selected) tryBuild(c, r);
-  else sellTower(c, r);
+  if (game.selected) {
+    pinnedEnemyId = null;
+    tryBuild(c, r);
+  } else if (!sellTower(c, r)) {
+    pinnedEnemyId = null;
+  }
 });
 
 canvas.addEventListener('contextmenu', (e) => {
@@ -1469,16 +1866,20 @@ window.addEventListener('keydown', (e) => {
 
 Game.startMatch = function (config) {
   config = config || { mode: 'campaign', world: 0, phase: 0, difficulty: 'normal' };
-  const deck = App.getDeck();
-  if (deck.length === 0) return;
+  if (!App.canStartWithDeck(config)) return;
+  TowerDrag.cancel();
   TowerFusion.close();
-  deckDefs = deck;
+  deckDefs = App.getDeck();
 
   game.config = config;
   game.mode = config.mode || 'campaign';
+  gameScreen.classList.toggle('training-layout', game.mode === 'training');
+  gameScreen.classList.toggle('campaign-layout', game.mode !== 'training');
+  skipBtn.textContent = game.mode === 'campaign' ? 'Pular Onda' : 'Adiantar Onda';
   game.difficulty = config.difficulty || 'normal';
   game.world = config.world || 0;
   game.phase = config.phase || 0;
+  game.sceneryDetail = CampaignScenery.newDetail(game);
   game.raidWorld = config.raidWorld === 'universo' ? 'universo' : 'terra';
   game.extraction = {
     startHp: Math.max(1, Math.min(EXTRACTION_START_HP_MAX, Number(config.extractionStartHp) || 1)),
@@ -1487,41 +1888,26 @@ Game.startMatch = function (config) {
   if (window.WorldArt) setMapPath(WorldArt.getGridPath(game));
 
   const diff = DIFFICULTIES_BY_ID[game.difficulty] || DIFFICULTIES_BY_ID.normal;
-  let diffHp = diff.hp;
-  let rewardMult = diff.reward;
-  let evoMult = diff.evo;
-  let raidHpMult = 1;
-
-  if (game.mode === 'endless') {
-    diffHp = 1;
-    rewardMult = 1;
-    evoMult = 1;
-  } else if (game.mode === 'raid') {
-    const rw = RAID_WORLDS[game.raidWorld] || RAID_WORLDS.terra;
-    diffHp = 1;
-    rewardMult = rw.rewardMult;
-    evoMult = 1.5;
-    raidHpMult = rw.hpMult;
-  } else if (game.mode === 'training') {
-    diffHp = 1;
-    rewardMult = 0;
-    evoMult = 1;
-  }
-
-  game.diffHpMult = diffHp;
-  game.rewardMult = rewardMult;
-  game.evoMult = evoMult;
-  game.raidHpMult = raidHpMult;
+  const ranked = game.mode === 'campaign' || game.mode === 'extraction';
+  game.diffHpMult = ranked ? diff.hp : 1;
+  game.diffSpeedMult = ranked ? diff.speed : 1;
+  game.rewardMult = ranked ? diff.reward : game.mode === 'training' ? 0 : 1;
+  game.evoMult = ranked ? diff.evo : game.mode === 'training' ? 0.55 : game.mode === 'raid' ? 1.12 : 1;
+  game.raidHpMult = game.mode === 'raid' ? RAID_WORLDS[game.raidWorld].hpMult : 1;
 
   game.maxWave = game.mode === 'campaign' ? WAVES_PER_PHASE
     : (game.mode === 'raid' ? 1 : (game.mode === 'extraction' ? EXTRACTION_WAVES : Infinity));
 
-  game.lives = game.mode === 'training' ? 9999 : 20;
-  game.gold = game.mode === 'training' ? 999999 : 250;
+  game.maxLives = game.mode === 'training' ? 9999 : ranked ? diff.lives : 20;
+  game.lives = game.maxLives;
+  game.gold = startingGoldFor(config);
   game.score = 0;
   game.wave = 0;
+  game.waveProgress.clear();
+  game.wavesCleared = 0;
   game.state = 'idle';
   game.selected = null;
+  game.mouse.c = game.mouse.r = -1;
   game.paused = false;
   game.fusions = 0;
   game.spawnQueue = [];
@@ -1531,7 +1917,10 @@ Game.startMatch = function (config) {
   game.autoStartTimer = 1.2;
   game.damageByTower = {};
   game.cumDamage = {};
-  game.rewards = { gems: 0, coins: 0, gold: 0 };
+  game.builtTowers.clear();
+  game.matchXp = 0;
+  game.evoResult = null;
+  game.rewards = { gems: 0, coins: 0, gold: 0, crystals: 0 };
   game.evoApplied = false;
   game.continuing = false;
   game.phaseCleared = false;
@@ -1539,6 +1928,7 @@ Game.startMatch = function (config) {
   for (const def of deckDefs) game.levelStart[def.id] = App.getTowerLevel(def.id);
 
   towers.length = 0;
+  pinnedEnemyId = null;
   enemies.length = 0;
   projectiles.length = 0;
   particles.length = 0;
@@ -1553,15 +1943,16 @@ Game.startMatch = function (config) {
   overlay.classList.add('hidden');
   buildTowerButtons();
   Game.active = true;
-  if (!document.getElementById('screen-game').classList.contains('hidden')) window.GameAudio?.enterMatch(game);
+  if (!gameScreen.classList.contains('hidden')) window.GameAudio?.enterMatch(game);
   last = performance.now();
   updateHud();
   render();
 };
 
 Game.stop = function () {
+  TowerDrag.cancel();
   TowerFusion.close();
-  if (Game.active) finalizeEvolution();
+  // Sair no meio da partida nao concede XP: a recompensa so e entregue no fim.
   Game.active = false;
   game.state = 'menu';
   game.paused = false;
@@ -1574,6 +1965,8 @@ Game.continueEndless = function () {
   game.maxWave = Infinity;
   game.damageByTower = {};
   game.evoApplied = false;
+  game.matchXp = 0;
+  game.evoResult = null;
   game.state = 'idle';
   game.paused = false;
   game.spawnQueue = [];
@@ -1595,6 +1988,7 @@ function animate(now) {
   if (dt > 0.05) dt = 0.05;
   if (Game.active) {
     if (!game.paused) {
+      CampaignScenery.advanceDetail(game, dt, game.state === 'idle' || enemies.length === 0);
       // Multiplica o tempo do jogo e divide em passos curtos para manter
       // colisões e deslocamentos estáveis em 2x e 4x.
       const scaled = dt * (game.speed || 1);
@@ -1628,6 +2022,7 @@ document.getElementById('ovMenu').addEventListener('click', () => {
 });
 document.getElementById('btnLeave').addEventListener('click', () => {
   if (!Game.active) return;
+  TowerDrag.cancel();
   game.paused = true;
   document.getElementById('pauseModal').classList.remove('hidden');
   window.GameAudio?.enterMenu();

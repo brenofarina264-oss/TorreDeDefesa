@@ -1090,6 +1090,10 @@
   }
 
   function drawBattlefield(ctx, def, state) {
+    if (def.workshop) {
+      WorkshopArt.figure(ctx, def, state);
+      return;
+    }
     const s = state || {};
     const rarities = typeof RARITIES === 'undefined' ? global.RARITIES : RARITIES;
     const rar = (rarities && rarities[def.rarity]) || { color: '#9ca3af' };
@@ -2048,6 +2052,11 @@
   }
 
   function drawDeckCard(ctx, def, w, h, t, hoverP, isHovered, skin) {
+    if (def.workshop) {
+      if (isHovered) WorkshopArt.demo(ctx, def, w, h, t % 1.5, def.range);
+      else WorkshopArt.portrait(ctx, def, w, h);
+      return;
+    }
     ctx.clearRect(0, 0, w, h);
     drawDeckStageBg(ctx, skin?.def ?? def, w, h, isHovered ? t : 0);
     drawDeckDemo(ctx, def, w, h, t, hoverP, isHovered, skin);
@@ -2069,6 +2078,10 @@
 
   function drawProjectile(ctx, p) {
     const def = p.def;
+    if (def.workshop) {
+      WorkshopArt.flight(ctx, def, p.x, p.y, p.angle, p.age);
+      return;
+    }
     const id = def.id;
     const c = def.color;
     const age = p.age || 0;
@@ -2199,6 +2212,10 @@
 
   function drawEffect(ctx, fx) {
     const u = Math.max(0, Math.min(1, 1 - fx.life / fx.max));
+    if (fx.kind === 'workshop') {
+      WorkshopArt.shot(ctx, fx, u);
+      return;
+    }
     const alpha = 1 - u;
     ctx.save();
 

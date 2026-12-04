@@ -10,25 +10,51 @@ const EXTRACTION_WAVES = 50;
 const EXTRACTION_START_HP_MAX = 8;
 const EXTRACTION_GROWTH_MAX = 20;
 const EVO_MAX_LEVEL = 100;
-const XP_PER_DAMAGE = 1 / 50;
+const BALANCE_VERSION = 2;
 
-const RARITY_TARGET_DAMAGE = {
-  comum: 10, raro: 24, epico: 57, lendario: 135,
-  mitico: 520, mestre: 1800, lenda: 6000, secreto: 22000, divino: 85000,
-  rei: 520, celestial: 150000
+const SHINY_CHANCE_PERCENT = 0.5;
+const SHINY_DAMAGE_MULT = 2;
+const SHINY_XP_MULT = 2;
+
+const RARITY_DPS = {
+  comum: 25, raro: 41, epico: 66, lendario: 105,
+  mitico: 157, mestre: 226, lenda: 325, secreto: 455, divino: 640,
+  rei: 238, celestial: 690
 };
 
-const RARITY_XP_START = {
+const LEGACY_XP_START = {
   comum: 100, raro: 200, epico: 800, lendario: 2000,
   mitico: 5000, mestre: 9000, lenda: 14000, secreto: 20000, divino: 30000,
   rei: 5000, celestial: 30000
 };
 
-const RARITY_AVG_DAMAGE = (() => {
+// Curva usada pela versao 1 (balanceVersion 1). Mantida apenas para migrar
+// saves antigos preservando o nivel das cartas.
+const LEGACY_V1_XP_START = {
+  comum: 112, raro: 172, epico: 240, lendario: 325,
+  mitico: 420, mestre: 535, lenda: 665, secreto: 810, divino: 980,
+  rei: 520, celestial: 1050
+};
+
+// Custo base de XP por nivel. A curva cresce como nivel^1.25, entao os
+// primeiros niveis sao rapidos e os ultimos ficam progressivamente mais caros.
+// Referencia: ~2000 XP levam uma carta comum do nivel 1 ao 5.
+const RARITY_XP_START = {
+  comum: 150, raro: 178, epico: 212, lendario: 254,
+  mitico: 304, mestre: 364, lenda: 436, secreto: 522, divino: 620,
+  rei: 235, celestial: 656
+};
+
+// Variacao de dificuldade por fase (6 fases por mundo). Fases com multiplicador
+// menor sao mais tranquilas e rendem menos gemas; as maiores sao mais duras e
+// recompensam melhor. A ultima fase de cada mundo e o boss.
+const PHASE_THREAT = [0.9, 1.08, 0.96, 1.18, 1.02, 1.32];
+
+const RARITY_AVG_DPS = (() => {
   const avg = {};
   for (const r of Object.keys(RARITIES)) {
     const attackers = TOWER_CATALOG.filter((t) => t.rarity === r && t.damage > 0);
-    const sum = attackers.reduce((a, t) => a + t.damage, 0);
+    const sum = attackers.reduce((a, t) => a + t.damage * t.rate, 0);
     avg[r] = attackers.length ? sum / attackers.length : 1;
   }
   return avg;
@@ -38,27 +64,27 @@ const RARITY_AVG_DAMAGE = (() => {
 const RAID_WORLDS = {
   terra: {
     id: 'terra', name: 'Terra', color: '#4ade80',
-    hpMult: 1, rewardMult: 2, goldReward: 200,
+    hpMult: 1, gems: 100, coins: 95, gold: 180, repeatReward: 0.27,
     drop: 'rei01', dropChance: 1,
-    desc: 'Chefe colossal acessivel. Vencer garante a torre exclusiva Rei (nivel mitico).'
+    desc: 'O Colosso invoca lacaios. Vencer garante Rei Soberano. A primeira vitória rende mais recursos.'
   },
   universo: {
     id: 'universo', name: 'Universo', color: '#a78bfa',
-    hpMult: 5, rewardMult: 3, goldReward: 400,
-    drop: 'cel01', dropChance: 0.1,
-    desc: 'Chefe planetario com vida altissima. 10% de chance de dropar a torre Celestial (dano divino).'
+    hpMult: 3.4, gems: 210, coins: 220, gold: 420, repeatReward: 0.42,
+    drop: 'cel01', dropChance: 0.14,
+    desc: 'O chefe invoca planetas e inimigos blindados. A vitória tem 14% de chance de conceder Aurora Celestial.'
   }
 };
 
 /* Reliquias: 2 slots por torre, compradas com ouro persistente */
 const RELIC_COST = {
-  comum: 60, raro: 160, epico: 420, lendario: 950,
-  mitico: 2100, mestre: 4600, lenda: 10000, secreto: 22000, divino: 50000
+  comum: 60, raro: 135, epico: 290, lendario: 560,
+  mitico: 1000, mestre: 1700, lenda: 2800, secreto: 4250, divino: 6200
 };
 
 const RELIC_SELL_GEMS = {
-  comum: 5, raro: 12, epico: 30, lendario: 70,
-  mitico: 160, mestre: 350, lenda: 800, secreto: 1800, divino: 5000
+  comum: 3, raro: 7, epico: 14, lendario: 25,
+  mitico: 42, mestre: 63, lenda: 94, secreto: 135, divino: 180
 };
 
 const RELIC_EFFECT_LABEL = { damage: 'dano', rate: 'cadencia', range: 'alcance' };
@@ -69,10 +95,16 @@ const RELIC_RARITY_COUNTS = {
   mestre: 10, lenda: 10, secreto: 10, divino: 2
 };
 
-const RELIC_POWER = {
+const LEGACY_RELIC_POWER = {
   comum: 0.05, raro: 0.08, epico: 0.12, lendario: 0.18,
   mitico: 0.26, mestre: 0.36, lenda: 0.50, secreto: 0.68, divino: 1.0
 };
+
+const RELIC_POWER = {
+  comum: 0.05, raro: 0.075, epico: 0.10, lendario: 0.13,
+  mitico: 0.16, mestre: 0.19, lenda: 0.22, secreto: 0.25, divino: 0.29
+};
+const RELIC_STOCK_CHANCES = [33, 28, 17, 11, 6, 3, 1.3, 0.55, 0.15];
 
 /* Cada padrao tem pelo menos um buff e um debuff */
 const RELIC_PATTERNS = [
@@ -130,39 +162,48 @@ const SHOP_BATCH = 4;
 const COINS_PER_GOLD = 10;
 
 const WORLDS = [
-  { name: 'Mundo 1 - Gelo', short: 'Gelo', accent: '#7dd3fc', bg: '#081426', road1: '#243c52', road2: '#33566f', boss: 'Pe Grande', bossColor: '#bae6fd', hpMult: 1.0 },
-  { name: 'Mundo 2 - Vulcao', short: 'Vulcao', accent: '#fb923c', bg: '#1a0d0a', road1: '#4a241a', road2: '#6b3424', boss: 'Dragao do Vulcao', bossColor: '#ef4444', hpMult: 1.5 },
-  { name: 'Mundo 3 - Floresta', short: 'Floresta', accent: '#4ade80', bg: '#07140c', road1: '#1f3f26', road2: '#2f5a33', boss: 'Ent Anciao', bossColor: '#22c55e', hpMult: 2.1 },
-  { name: 'Mundo 4 - Deserto', short: 'Deserto', accent: '#facc15', bg: '#161207', road1: '#4a3d1a', road2: '#6b5924', boss: 'Escorpiao Rei', bossColor: '#f59e0b', hpMult: 2.8 },
-  { name: 'Mundo 5 - Cosmos', short: 'Cosmos', accent: '#a78bfa', bg: '#0d0a1a', road1: '#2f2450', road2: '#3f3270', boss: 'Devorador de Mundos', bossColor: '#c026d3', hpMult: 3.6 }
+  { name: 'Mundo 1 - Gelo', short: 'Gelo', accent: '#7dd3fc', bg: '#081426', road1: '#243c52', road2: '#33566f', boss: 'Pe Grande', bossColor: '#bae6fd', hpMult: 1 },
+  { name: 'Mundo 2 - Vulcao', short: 'Vulcao', accent: '#fb923c', bg: '#1a0d0a', road1: '#4a241a', road2: '#6b3424', boss: 'Dragao do Vulcao', bossColor: '#ef4444', hpMult: 1.58 },
+  { name: 'Mundo 3 - Floresta', short: 'Floresta', accent: '#4ade80', bg: '#07140c', road1: '#1f3f26', road2: '#2f5a33', boss: 'Ent Anciao', bossColor: '#22c55e', hpMult: 2.45 },
+  { name: 'Mundo 4 - Deserto', short: 'Deserto', accent: '#facc15', bg: '#161207', road1: '#4a3d1a', road2: '#6b5924', boss: 'Escorpiao Rei', bossColor: '#f59e0b', hpMult: 3.75 },
+  { name: 'Mundo 5 - Cosmos', short: 'Cosmos', accent: '#a78bfa', bg: '#0d0a1a', road1: '#2f2450', road2: '#3f3270', boss: 'Devorador de Mundos', bossColor: '#c026d3', hpMult: 5.70 }
 ];
 
 const DIFFICULTIES = [
-  { id: 'normal', name: 'Normal', reward: 1, evo: 1, hp: 1.00, color: '#4ade80', desc: '1x recompensas' },
-  { id: 'dificil', name: 'Dificil', reward: 2, evo: 1, hp: 1.35, color: '#facc15', desc: '2x recompensas' },
-  { id: 'extremo', name: 'Extremo', reward: 4, evo: 1, hp: 1.80, color: '#f97316', desc: '4x recompensas' },
-  { id: 'hardcore', name: 'Hardcore', reward: 0, evo: 3, hp: 2.20, color: '#ef4444', desc: 'Sem recompensas, 3x evolucao' }
+  { id: 'normal', name: 'Normal', reward: 1, evo: 1, hp: 1, speed: 1, lives: 20, color: '#4ade80', desc: 'Recompensas padrão' },
+  { id: 'dificil', name: 'Difícil', reward: 1.35, evo: 1.12, hp: 1.3, speed: 1.04, lives: 18, color: '#facc15', desc: '1,35× recompensas · 18 vidas' },
+  { id: 'extremo', name: 'Extremo', reward: 1.75, evo: 1.28, hp: 1.68, speed: 1.09, lives: 15, color: '#f97316', desc: '1,75× recompensas · 15 vidas' },
+  { id: 'hardcore', name: 'Hardcore', reward: 0, evo: 1.65, hp: 2.15, speed: 1.15, lives: 12, color: '#ef4444', desc: '1,65× XP · 12 vidas · sem moedas, ouro ou gemas permanentes' }
 ];
 const DIFFICULTIES_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
 const DIFF_RANK = { normal: 1, dificil: 2, extremo: 3, hardcore: 4 };
 
 const MODES = [
   { id: 'endless', name: 'Infinito', color: '#38bdf8', extra: 'Recompensas por ondas', desc: 'Sobreviva a ondas sem fim, com um chefe a cada 10 ondas. Quanto mais longe, maior a recompensa.' },
-  { id: 'raid', name: 'Raid', color: '#c026d3', extra: 'Terra x Universo', desc: 'Enfrente um chefe colossal que invoca lacaios. Escolha Terra (drop garantido da torre Rei) ou Universo (vida altissima, 10% de drop da Celestial).' },
+  { id: 'raid', name: 'Raid', color: '#c026d3', extra: 'Terra x Universo', desc: 'Enfrente um chefe colossal que invoca lacaios. Escolha Terra (Rei Soberano garantido) ou Universo (14% de chance de Aurora Celestial).' },
   { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · Gemas em massa', desc: 'Modo de alto risco e alta recompensa. Escolha a vida inicial dos inimigos e a escala de força por onda: quanto maior o desafio e a dificuldade, mais gemas, moedas e ouro você recebe ao concluir as 50 ondas.' },
-  { id: 'training', name: 'Treinamento', color: '#4ade80', extra: 'Ouro infinito, sem recompensas', desc: 'Campo de testes sem risco de perder. Ouro ilimitado para experimentar e evoluir suas torres.' }
+  { id: 'training', name: 'Treinamento', color: '#4ade80', extra: 'Ouro infinito · Sem XP de cartas', desc: 'Teste torres livremente nos alvos fixos ou em ondas infinitas. Não concede XP de cartas.' }
 ];
 const MODES_BY_ID = Object.fromEntries(MODES.map((m) => [m.id, m]));
 
 const DEFAULT_SAVE = {
+  balanceVersion: BALANCE_VERSION,
   gems: 500,
   coins: 0,
   gold: 150,
-  owned: [],
-  deck: [],
+  owned: ['c01'],
+  deck: ['c01'],
+  shiny: [],
+  crystals: 0,
+  passives: {},
+  passiveLocks: {},
+  playerXp: 0,
+  levelRewardsClaimed: [],
+  devUnlocked: false,
   summons: 0,
   wheel: null,
   evolution: {},
+  raidCleared: { terra: false, universo: false },
   relics: [],
   relicSlots: {},
   nextRelicId: 1,
@@ -196,8 +237,9 @@ function hexToRgba(hex, alpha) {
 }
 
 function xpForLevel(rarity, level) {
-  const start = RARITY_XP_START[rarity] || 100;
-  return Math.round(start * (1 + (level - 1) * 0.12));
+  const start = RARITY_XP_START[rarity] || 150;
+  const lv = Math.max(1, level);
+  return Math.round(start * Math.pow(lv, 1.25));
 }
 
 function levelFromXp(xp, rarity) {
@@ -213,7 +255,9 @@ function levelFromXp(xp, rarity) {
 }
 
 function damageMultiplierForLevel(level) {
-  return Math.pow(2, (level - 1) / 20);
+  const lv = Math.max(1, Math.min(EVO_MAX_LEVEL, level));
+  // O dano dobra a cada 50 niveis (progressao suave, sem picos).
+  return 2 ** ((lv - 1) / 50);
 }
 
 function towerRarity(id) {
@@ -221,11 +265,52 @@ function towerRarity(id) {
   return t ? t.rarity : 'comum';
 }
 
+function legacyXpCost(fromVersion, rarity, level) {
+  if (fromVersion >= 1) {
+    const start = LEGACY_V1_XP_START[rarity] || 112;
+    const steps = level - 1;
+    return Math.round(start * (1 + steps * 0.065 + steps ** 2 * 0.0012));
+  }
+  return Math.round(LEGACY_XP_START[rarity] * (1 + (level - 1) * 0.12));
+}
+
+function migrateEvolution(evolution, fromVersion) {
+  const upgraded = {};
+  for (const [id, xp] of Object.entries(evolution)) {
+    if (!TOWER_BY_ID[id] || !Number.isFinite(xp) || xp < 0) continue;
+    const rarity = towerRarity(id);
+    let remaining = xp;
+    let converted = 0;
+    for (let level = 1; level < EVO_MAX_LEVEL; level++) {
+      const oldCost = legacyXpCost(fromVersion, rarity, level);
+      const newCost = xpForLevel(rarity, level);
+      if (remaining < oldCost) {
+        converted += newCost * (remaining / oldCost);
+        break;
+      }
+      remaining -= oldCost;
+      converted += newCost;
+    }
+    // Guarda o XP arredondado, mas garante o mesmo nivel de antes da migracao.
+    upgraded[id] = Math.round(converted);
+  }
+  return upgraded;
+}
+
+function startingGoldFor(config) {
+  if (config.mode === 'training') return 999999;
+  if (config.mode === 'raid') return config.raidWorld === 'universo' ? 1100 : 550;
+  if (config.mode === 'extraction') return 390;
+  if (config.mode === 'endless') return 235;
+  const world = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(Number(config.world) || 0)));
+  return [205, 300, 425, 550, 720][world] + (config.phase || 0) * (8 + world * 3);
+}
+
 function diffName(id) {
   return (DIFFICULTIES_BY_ID[id] || DIFFICULTIES_BY_ID.normal).name;
 }
 
-function normalizeRelic(raw) {
+function normalizeRelic(raw, legacy = false) {
   if (!raw || !RARITIES[raw.rarity] || typeof raw.id !== 'number') return null;
   let mods = [];
   if (Array.isArray(raw.mods)) {
@@ -236,6 +321,10 @@ function normalizeRelic(raw) {
     mods = [{ stat: raw.effect, value: raw.value }];
   }
   if (!mods.length) return null;
+  if (legacy && LEGACY_RELIC_POWER[raw.rarity]) {
+    const scale = RELIC_POWER[raw.rarity] / LEGACY_RELIC_POWER[raw.rarity];
+    mods = mods.map((mod) => ({ stat: mod.stat, value: Math.round(mod.value * scale * 1000) / 1000 }));
+  }
   const name = (typeof raw.name === 'string' && raw.name) ? raw.name : (RARITIES[raw.rarity].name + ' Relíquia');
   let defId = raw.defId || null;
   if (!defId && typeof RELIC_CATALOG !== 'undefined') {
@@ -249,14 +338,14 @@ function normalizeRelic(raw) {
     rarity: raw.rarity,
     name,
     mods,
-    sell: Number.isFinite(raw.sell) ? raw.sell : (RELIC_SELL_GEMS[raw.rarity] || 5)
+    sell: RELIC_SELL_GEMS[raw.rarity] || 3
   };
 }
 
-function normalizeShopRelic(raw) {
-  const relic = normalizeRelic(raw);
+function normalizeShopRelic(raw, legacy = false) {
+  const relic = normalizeRelic(raw, legacy);
   if (!relic) return null;
-  relic.price = Number.isFinite(raw.price) ? raw.price : (RELIC_COST[relic.rarity] || 0);
+  relic.price = RELIC_COST[relic.rarity] || 0;
   return relic;
 }
 
@@ -278,16 +367,37 @@ App.getWheelChances = function () {
 
 /* ---------------------------- Persistência ----------------------------- */
 
+function campaignPlayerXp(world, phase, rank) {
+  const difficulty = 1 + (rank - 1) * 0.28;
+  return Math.round((65 + world * 26) * PHASE_THREAT[phase] * difficulty);
+}
+
+function legacyCampaignXp(best) {
+  let xp = 0;
+  for (let world = 0; world < WORLDS.length; world++) {
+    for (let phase = 0; phase < PHASES_PER_WORLD; phase++) {
+      const rank = Number(best[world + '-' + phase]);
+      if (Number.isInteger(rank) && rank >= 1 && rank <= DIFF_RANK.hardcore) {
+        xp += campaignPlayerXp(world, phase, rank);
+      }
+    }
+  }
+  return xp;
+}
+
 App.load = function () {
   let data = null;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) data = JSON.parse(raw);
   } catch (e) { data = null; }
-
   if (!data || typeof data !== 'object') {
     this.state = JSON.parse(JSON.stringify(DEFAULT_SAVE));
   } else {
+    const refundedGems = ForgedTowers.restore(data.owned, data.workshop);
+    const legacyBalance = !(data.balanceVersion >= BALANCE_VERSION);
+    const legacyRelics = !(data.balanceVersion >= 1);
+    const savedVersion = Number.isFinite(data.balanceVersion) ? data.balanceVersion : 0;
     const p = data.progress || {};
     const unlocked = (p.unlocked && typeof p.unlocked === 'object') ? p.unlocked : {};
     let best = (p.best && typeof p.best === 'object') ? p.best : {};
@@ -301,20 +411,22 @@ App.load = function () {
     // Saves antigos nao tinham o controle por dificuldade: considera premiado
     // tudo que ja estiver coberto pelo melhor rank da fase.
     const rewardDiffs = ['normal', 'dificil', 'extremo', 'hardcore'];
-    for (const k of Object.keys(best)) {
-      const rec = Math.max(0, Number(best[k]) || 0);
-      for (const id of rewardDiffs) {
-        if (DIFF_RANK[id] <= rec) firstClears[k + '-' + id] = true;
+    if (!p.firstClears || typeof p.firstClears !== 'object') {
+      for (const k of Object.keys(best)) {
+        const rec = Math.max(0, Number(best[k]) || 0);
+        for (const id of rewardDiffs) {
+          if (DIFF_RANK[id] <= rec) firstClears[k + '-' + id] = true;
+        }
       }
     }
     const relics = Array.isArray(data.relics)
-      ? data.relics.map(normalizeRelic).filter(Boolean)
+      ? data.relics.map((relic) => normalizeRelic(relic, legacyRelics)).filter(Boolean)
       : [];
     let nextRelicId = Number.isFinite(data.nextRelicId) ? data.nextRelicId : 1;
     for (const r of relics) if (r.id >= nextRelicId) nextRelicId = r.id + 1;
     let shop = null;
     if (data.shop && Array.isArray(data.shop.stock)) {
-      const stock = data.shop.stock.map(normalizeShopRelic).filter(Boolean);
+      const stock = data.shop.stock.map((relic) => normalizeShopRelic(relic, legacyRelics)).filter(Boolean);
       for (const r of stock) if (r.id >= nextRelicId) nextRelicId = r.id + 1;
       shop = {
         stock,
@@ -330,15 +442,46 @@ App.load = function () {
       }
       if (!Object.keys(wheelChances).length) wheelChances = null;
     }
+    const evolution = (data.evolution && typeof data.evolution === 'object') ? data.evolution : {};
+    const owned = Array.isArray(data.owned) ? data.owned.filter((id) => TOWER_BY_ID[id]) : [];
+    const passives = {};
+    if (data.passives && typeof data.passives === 'object') {
+      for (const id of Object.keys(data.passives)) {
+        const pid = data.passives[id];
+        if (owned.includes(id) && PASSIVE_BY_ID[pid]) passives[id] = pid;
+      }
+    }
+    const passiveLocks = {};
+    if (data.passiveLocks && typeof data.passiveLocks === 'object') {
+      for (const id of Object.keys(data.passiveLocks)) {
+        if (passives[id]) passiveLocks[id] = Boolean(data.passiveLocks[id]);
+      }
+    }
     this.state = {
-      gems: Number.isFinite(data.gems) ? data.gems : DEFAULT_SAVE.gems,
+      balanceVersion: BALANCE_VERSION,
+      gems: (Number.isFinite(data.gems) ? data.gems : DEFAULT_SAVE.gems) + refundedGems,
       coins: Number.isFinite(data.coins) ? data.coins : 0,
       gold: Number.isFinite(data.gold) ? data.gold : DEFAULT_SAVE.gold,
-      owned: Array.isArray(data.owned) ? data.owned.filter((id) => TOWER_BY_ID[id]) : [],
+      owned,
       deck: Array.isArray(data.deck) ? data.deck : [],
+      shiny: Array.isArray(data.shiny) ? data.shiny.filter((id) => TOWER_BY_ID[id] && owned.includes(id)) : [],
+      crystals: Number.isFinite(data.crystals) ? Math.max(0, Math.floor(data.crystals)) : 0,
+      passives,
+      passiveLocks,
+      playerXp: Number.isFinite(data.playerXp) ? Math.max(0, Math.floor(data.playerXp)) : legacyCampaignXp(best),
+      levelRewardsClaimed: Array.isArray(data.levelRewardsClaimed)
+        ? Array.from(new Set(data.levelRewardsClaimed
+          .map((level) => Math.floor(Number(level)))
+          .filter((level) => Number.isFinite(level) && level >= 5 && level % 5 === 0)))
+        : [],
+      devUnlocked: Boolean(data.devUnlocked),
       summons: Number.isFinite(data.summons) ? data.summons : 0,
       wheel: data.wheel || null,
-      evolution: (data.evolution && typeof data.evolution === 'object') ? data.evolution : {},
+      evolution: legacyBalance ? migrateEvolution(evolution, savedVersion) : evolution,
+      raidCleared: {
+        terra: Boolean(data.raidCleared?.terra ?? owned.includes('rei01')),
+        universo: Boolean(data.raidCleared?.universo ?? owned.includes('cel01'))
+      },
       relics,
       relicSlots: (data.relicSlots && typeof data.relicSlots === 'object') ? data.relicSlots : {},
       nextRelicId,
@@ -347,31 +490,126 @@ App.load = function () {
       progress: { unlocked, best, firstClears }
     };
     this.state.deck = clampDeck(this.state.deck, this.state.owned);
+    if (legacyBalance && !this.state.owned.some((id) => {
+      const tower = TOWER_BY_ID[id];
+      return tower.damage > 0 && tower.cost <= startingGoldFor({ mode: 'campaign' });
+    })) {
+      this.state.owned.push('c01');
+      if (this.state.deck.length < DECK_SIZE) this.state.deck.unshift('c01');
+    }
   }
   this.save();
 };
 
-App.save = function () {
+App.save = function (state = this.state) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
-  } catch (e) { /* armazenamento indisponível */ }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    return false;
+  }
 };
 
 App.getDeck = function () {
   return this.state.deck.map((id) => TOWER_BY_ID[id]).filter(Boolean);
 };
 
-App.grantTower = function (tower) {
-  if (!tower) return { dup: false, coins: 0, tower: null };
-  if (this.state.owned.includes(tower.id)) {
+App.canStartWithDeck = function (config) {
+  const deck = this.getDeck();
+  if (config.mode === 'training') return deck.length > 0;
+  const gold = startingGoldFor(config);
+  return deck.some((tower) => tower.damage > 0 && tower.cost <= gold);
+};
+
+App.isShiny = function (id) {
+  return Array.isArray(this.state.shiny) && this.state.shiny.includes(id);
+};
+
+App.getTowerPassiveId = function (id) {
+  const map = this.state.passives;
+  const pid = map && map[id];
+  return pid && PASSIVE_BY_ID[pid] ? pid : null;
+};
+
+App.getTowerPassive = function (id) {
+  const pid = this.getTowerPassiveId(id);
+  return pid ? PASSIVE_BY_ID[pid] : null;
+};
+
+App.isPassiveLocked = function (id) {
+  return !!(this.state.passiveLocks && this.state.passiveLocks[id]);
+};
+
+App.passiveRerollCost = function (id) {
+  return PASSIVE_REROLL_COST[towerRarity(id)] || 1;
+};
+
+App.rollPassive = function (excludeId) {
+  let roll = Math.random() * PASSIVE_TOTAL_WEIGHT;
+  let rarity = PASSIVE_RARITY_ORDER[0];
+  for (const r of PASSIVE_RARITY_ORDER) {
+    roll -= PASSIVE_RARITY_WEIGHTS[r] || 0;
+    if (roll <= 0) { rarity = r; break; }
+  }
+  const pool = passiveRollPool(rarity, excludeId);
+  return pool[Math.floor(Math.random() * pool.length)].id;
+};
+
+App.grantTower = function (tower, opts) {
+  if (!tower) {
+    return { dup: false, coins: 0, tower: null, shiny: false, becameShiny: false, passive: null, passiveChanged: false, passiveBlocked: false, isNew: false };
+  }
+  opts = opts || {};
+  const wantShiny = !!opts.shiny;
+  const newPassiveId = opts.passiveId && PASSIVE_BY_ID[opts.passiveId] ? opts.passiveId : null;
+  if (!Array.isArray(this.state.shiny)) this.state.shiny = [];
+  if (!this.state.passives || typeof this.state.passives !== 'object') this.state.passives = {};
+  if (!this.state.passiveLocks || typeof this.state.passiveLocks !== 'object') this.state.passiveLocks = {};
+  const wasOwned = this.state.owned.includes(tower.id);
+  const wasShiny = this.isShiny(tower.id);
+  const oldPassiveId = this.getTowerPassiveId(tower.id);
+  let becameShiny = false;
+  let passiveChanged = false;
+  let passiveBlocked = false;
+
+  if (!wasOwned) this.state.owned.push(tower.id);
+  if (wantShiny && !wasShiny) {
+    this.state.shiny.push(tower.id);
+    becameShiny = true;
+  }
+
+  if (newPassiveId) {
+    if (!oldPassiveId || !this.isPassiveLocked(tower.id)) {
+      if (oldPassiveId !== newPassiveId) {
+        this.state.passives[tower.id] = newPassiveId;
+        passiveChanged = true;
+      }
+    } else {
+      passiveBlocked = true;
+    }
+  }
+
+  const finalPassive = this.getTowerPassive(tower.id);
+
+  if (wasOwned && !becameShiny && !passiveChanged) {
     const coins = (RARITIES[tower.rarity] && RARITIES[tower.rarity].dupCoins) || 10;
     this.state.coins += coins;
     this.save();
-    return { dup: true, coins, tower };
+    return { dup: true, coins, tower, shiny: wasShiny, becameShiny: false, passive: finalPassive, passiveChanged: false, passiveBlocked, isNew: false };
   }
-  this.state.owned.push(tower.id);
+
   this.save();
-  return { dup: false, coins: 0, tower };
+  return {
+    dup: false,
+    coins: 0,
+    tower,
+    shiny: wasShiny || becameShiny,
+    becameShiny,
+    passive: finalPassive,
+    passiveChanged,
+    passiveBlocked,
+    isNew: !wasOwned
+  };
 };
 
 /* ---------------------- Reliquias (loja/inventario) -------------------- */
@@ -426,7 +664,11 @@ App.getRelicBonus = function (towerId) {
 /* --------------------- Estoque rotativo da loja ------------------------ */
 
 App.makeShopRelic = function () {
-  const def = RELIC_CATALOG[Math.floor(Math.random() * RELIC_CATALOG.length)];
+  let roll = Math.random() * 100;
+  const index = RELIC_STOCK_CHANCES.findIndex((chance) => (roll -= chance) < 0);
+  const rarity = RARITY_ORDER[index < 0 ? RARITY_ORDER.length - 1 : index];
+  const pool = RELIC_CATALOG.filter((relic) => relic.rarity === rarity);
+  const def = pool[Math.floor(Math.random() * pool.length)];
   return {
     id: this.state.nextRelicId++,
     defId: def.id,
@@ -509,51 +751,211 @@ App.getEvoInfo = function (id) {
 
 App.getTowerStats = function (def) {
   const level = this.getTowerLevel(def.id);
-  const lv = level - 1;
+  const progress = (level - 1) / (EVO_MAX_LEVEL - 1);
   const bonus = this.getRelicBonus(def.id);
   let baseDamage = 0;
-  if (def.damage > 0) {
-    const avg = RARITY_AVG_DAMAGE[def.rarity] || 1;
-    baseDamage = (RARITY_TARGET_DAMAGE[def.rarity] || 10) * (def.damage / avg);
+  if (def.workshop?.version === 2) {
+    const power = def.workshop.power;
+    baseDamage = def.damage * (power.min === power.max ? power.min : 1);
+  } else if (def.damage > 0 && def.rate > 0) {
+    const avg = RARITY_AVG_DPS[def.rarity];
+    const attackBias = Math.sqrt((def.damage * def.rate) / avg);
+    const areaBudget = def.mapDamage ? 0.34 : (def.splash || 0) * 0.0045;
+    const chainBudget = (def.chain || 0) * 0.055;
+    const controlBudget = (1 - (def.slow || 1)) * 0.36;
+    const burnBudget = ((def.burn || 0) + (def.poison || 0)) / (def.damage * def.rate) * 0.65;
+    const rangeBudget = Math.max(0, def.range - 120) * 0.002;
+    const utility = 1 + areaBudget + chainBudget + controlBudget + burnBudget + rangeBudget;
+    const damage = RARITY_DPS[def.rarity] * attackBias / (utility * def.rate);
+    baseDamage = Math.round(damage * 10) / 10;
   }
   const dmgMult = damageMultiplierForLevel(level);
-  const dmgBonus = Math.max(0.1, 1 + bonus.damage);
-  const rangeBonus = Math.max(0.1, 1 + bonus.range);
-  const rateBonus = Math.max(0.1, 1 + bonus.rate);
+  const dmgBonus = Math.max(0.55, Math.min(1.42, 1 + bonus.damage));
+  const shinyMult = this.isShiny(def.id) ? SHINY_DAMAGE_MULT : 1;
+  const rangeBonus = Math.max(0.55, Math.min(1.35, 1 + bonus.range));
+  const rateBonus = Math.max(0.55, Math.min(1.38, 1 + bonus.rate));
+  const passive = this.getTowerPassive(def.id);
+  const passiveDamage = 1 + ((passive && passive.mods.damage) || 0);
+  const passiveRate = 1 + ((passive && passive.mods.rate) || 0);
+  const passiveRange = 1 + ((passive && passive.mods.range) || 0);
   return {
     level,
-    baseDamage: Math.round(baseDamage * 10) / 10,
-    damage: Math.round(baseDamage * dmgMult * dmgBonus * 10) / 10,
-    range: Math.round(def.range * (1 + lv * 0.01) * rangeBonus),
-    rate: def.rate > 0 ? Math.round(def.rate * (1 + lv * 0.01) * rateBonus * 100) / 100 : 0
+    baseDamage,
+    shiny: shinyMult > 1,
+    passive,
+    damage: Math.round(baseDamage * dmgMult * dmgBonus * shinyMult * passiveDamage * 10) / 10,
+    range: Math.max(24, Math.round(def.range * (1 + progress * 0.18) * rangeBonus * passiveRange)),
+    rate: def.rate > 0 ? Math.max(0.05, Math.round(def.rate * (1 + progress * 0.22) * rateBonus * passiveRate * 100) / 100) : 0
   };
 };
 
-App.applyEvolution = function (damageByTower, evoMult) {
-  const result = { totalXp: 0, leveled: [] };
-  if (!damageByTower) return result;
-  const mult = evoMult || 1;
-  for (const id of Object.keys(damageByTower)) {
-    const base = damageByTower[id];
-    if (!(base > 0)) continue;
+// Aplica a recompensa de XP concedida ao final da partida. Cada torre usada
+// recebe o valor cheio (torres shiny recebem o dobro).
+App.applyMatchXp = function (ids, amount) {
+  const result = { totalXp: 0, leveled: [], perTower: {} };
+  const base = Math.max(0, Math.round(amount || 0));
+  if (!(base > 0)) return result;
+  const unique = Array.from(new Set((ids || []).filter((id) => TOWER_BY_ID[id])));
+  for (const id of unique) {
     const rarity = towerRarity(id);
-    const xp = base * XP_PER_DAMAGE * mult;
+    const shiny = this.isShiny(id);
+    const xp = Math.round(base * (shiny ? SHINY_XP_MULT : 1));
     if (xp <= 0) continue;
     const before = levelFromXp(this.getEvoXp(id), rarity);
     this.state.evolution[id] = this.getEvoXp(id) + xp;
     const after = levelFromXp(this.state.evolution[id], rarity);
     result.totalXp += xp;
+    result.perTower[id] = { xp, before, after, shiny };
     if (after > before) result.leveled.push({ id, from: before, to: after });
   }
   this.save();
   return result;
 };
 
+/* ---------------------------- Nível do jogador -------------------------- */
+
+const PLAYER_LEVEL_BASE_XP = 80;
+const PLAYER_LEVEL_STEP_XP = 45;
+const PLAYER_MAX_LEVEL = 100;
+const PLAYER_REWARD_STEP = 5;
+
+function playerXpBeforeLevel(level) {
+  const levels = level - 1;
+  return levels * (PLAYER_LEVEL_BASE_XP + (levels - 1) * PLAYER_LEVEL_STEP_XP / 2);
+}
+
+const PLAYER_MAX_XP = playerXpBeforeLevel(PLAYER_MAX_LEVEL);
+
+App.playerXpForLevel = function (level) {
+  return PLAYER_LEVEL_BASE_XP + (Math.max(1, level) - 1) * PLAYER_LEVEL_STEP_XP;
+};
+
+App.getPlayerLevelInfo = function (totalXp) {
+  const total = Math.min(PLAYER_MAX_XP, Math.max(0, Math.floor(totalXp)));
+  // O XP acumulado é a soma dos custos dos níveis anteriores.
+  const offset = PLAYER_LEVEL_BASE_XP - PLAYER_LEVEL_STEP_XP / 2;
+  const levels = Math.floor((Math.sqrt(offset ** 2 + 2 * PLAYER_LEVEL_STEP_XP * total) - offset) / PLAYER_LEVEL_STEP_XP);
+  const level = levels + 1;
+  return {
+    level,
+    xp: total - playerXpBeforeLevel(level),
+    next: this.playerXpForLevel(level),
+    maxed: level === PLAYER_MAX_LEVEL
+  };
+};
+
+App.getLevelReward = function (level) {
+  if (!Number.isSafeInteger(level) || level < PLAYER_REWARD_STEP || level > PLAYER_MAX_LEVEL || level % PLAYER_REWARD_STEP !== 0) return null;
+  const tier = level / PLAYER_REWARD_STEP;
+  return {
+    level,
+    crystals: Math.min(15, 3 + tier * 2),
+    gold: Math.min(500, 100 + level * 15),
+    gems: level % 10 === 0 ? 10 : 0
+  };
+};
+
+App.levelRewardText = function ({ crystals, gold, gems }) {
+  return crystals + ' cristais · ' + gold + ' de ouro' + (gems ? ' · ' + gems + ' gemas' : '');
+};
+
+App.renderPlayerXp = function (prefix, info) {
+  document.getElementById(prefix + 'Level').textContent = info.level.toLocaleString('pt-BR');
+  document.getElementById(prefix + 'XpText').textContent = info.maxed
+    ? 'Nível máximo'
+    : info.xp.toLocaleString('pt-BR') + ' / ' + info.next.toLocaleString('pt-BR') + ' XP';
+  const bar = document.getElementById(prefix + 'XpBar');
+  bar.max = info.next;
+  bar.value = info.maxed ? info.next : info.xp;
+  bar.setAttribute('aria-label', info.maxed ? 'Nível máximo alcançado' : 'Experiência até o próximo nível');
+};
+
+App.claimLevelReward = function (level) {
+  const reward = this.getLevelReward(level);
+  const info = this.getPlayerLevelInfo(this.state.playerXp);
+  if (!reward) return { error: 'Recompensa inválida.' };
+  if (level > info.level) return { error: 'Você ainda não chegou a este nível.' };
+  if (this.state.levelRewardsClaimed.includes(level)) return { error: 'Esta recompensa já foi resgatada.' };
+
+  const state = {
+    ...this.state,
+    gems: this.state.gems + reward.gems,
+    gold: this.state.gold + reward.gold,
+    crystals: this.state.crystals + reward.crystals,
+    levelRewardsClaimed: [...this.state.levelRewardsClaimed, level]
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar o resgate neste navegador.' };
+  this.state = state;
+  this.renderHome();
+  return { error: null, reward };
+};
+
+App.renderLevelRewards = function () {
+  const list = document.getElementById('levelRewardsList');
+  const msg = document.getElementById('levelRewardsMsg');
+  const info = this.getPlayerLevelInfo(this.state.playerXp);
+  this.renderPlayerXp('levelRewards', info);
+
+  const claimed = new Set(this.state.levelRewardsClaimed);
+  list.replaceChildren();
+  for (let level = PLAYER_REWARD_STEP; level <= PLAYER_MAX_LEVEL; level += PLAYER_REWARD_STEP) {
+    const reward = this.getLevelReward(level);
+    const isClaimed = claimed.has(level);
+    const available = !isClaimed && level <= info.level;
+    const row = document.createElement('div');
+    row.className = 'level-reward-row' + (available ? ' available' : '') + (isClaimed ? ' claimed' : '');
+    row.innerHTML =
+      '<div class="level-reward-info">' +
+        '<div class="level-reward-name">Nível ' + level + '</div>' +
+        '<div class="level-reward-desc">' + this.levelRewardText(reward) + '</div>' +
+      '</div>' +
+      (available
+        ? '<button type="button" class="btn btn-green level-reward-status" aria-label="Resgatar recompensa do nível ' + level + '">Resgatar</button>'
+        : '<span class="level-reward-status">' + (isClaimed ? 'Resgatado' : 'Bloqueado') + '</span>');
+    if (available) {
+      row.querySelector('button').addEventListener('click', () => {
+        const result = this.claimLevelReward(level);
+        msg.classList.toggle('bad', Boolean(result.error));
+        if (result.error) {
+          msg.textContent = result.error;
+          return;
+        }
+        this.renderLevelRewards();
+        const focusTarget = list.querySelector('button') || document.getElementById('btnLevelRewardsClose');
+        focusTarget.focus();
+        msg.textContent = 'Recompensa do nível ' + level + ' resgatada.';
+      });
+    }
+    list.appendChild(row);
+  }
+};
+
+App.openLevelRewards = function () {
+  const modal = document.getElementById('levelRewardsModal');
+  if (modal.open) return;
+  const msg = document.getElementById('levelRewardsMsg');
+  msg.textContent = '';
+  msg.classList.remove('bad');
+  document.getElementById('levelRewardsMax').textContent = PLAYER_MAX_LEVEL;
+  this.renderLevelRewards();
+  modal.showModal();
+  const list = document.getElementById('levelRewardsList');
+  const firstPending = list.querySelector('.level-reward-row:not(.claimed)') || list.lastElementChild;
+  list.scrollTop = firstPending.offsetTop;
+};
+
 /* ---------------------------- Navegação -------------------------------- */
 
-const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'shop', 'exchange', 'settings', 'results', 'game'];
+const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'crystals', 'shop', 'exchange', 'settings', 'versions', 'results', 'game'];
 
 App.showScreen = function (name) {
+  TowerDrag.cancel();
+  if (name !== 'crystals' && crystalState.spinTimer) {
+    clearTimeout(crystalState.spinTimer);
+    crystalState.spinTimer = 0;
+    crystalState.message = '';
+  }
+  if (name !== 'game') document.getElementById('screen-game').classList.remove('training-layout');
   for (const s of SCREENS) {
     document.getElementById('screen-' + s).classList.toggle('hidden', s !== name);
   }
@@ -586,6 +988,13 @@ App.showModes = function () {
   this.renderModes();
 };
 
+App.showCrystals = function () {
+  if (window.Game) window.Game.stop();
+  this.hideDifficulty();
+  this.showScreen('crystals');
+  this.renderCrystals();
+};
+
 App.showExchange = function () {
   if (window.Game) window.Game.stop();
   this.hideDifficulty();
@@ -601,6 +1010,9 @@ App.showSettings = function (fromPause = false) {
     input.value = GameAudio.getVolume(input.dataset.volume);
     input.closest('.volume-row').querySelector('output').textContent = `${input.value}%`;
   }
+  this.setDevCodeMsg('', '');
+  document.getElementById('devCodeInput').removeAttribute('aria-invalid');
+  this.updateDevAccessUI();
   document.getElementById('btnSettingsBack').focus();
 };
 
@@ -616,13 +1028,83 @@ App.closeSettings = function () {
   this.settingsFromPause = false;
 };
 
+App.showVersions = function () {
+  if (window.Game) window.Game.stop();
+  this.hideDifficulty();
+  this.showScreen('versions');
+  this.renderVersions();
+};
+
+App.renderVersions = function (versionId) {
+  const versions = (typeof GAME_VERSIONS !== 'undefined' && Array.isArray(GAME_VERSIONS)) ? GAME_VERSIONS : [];
+  const list = document.getElementById('versionsList');
+  const detail = document.getElementById('versionDetail');
+  const crystalsEl = document.getElementById('versionsCrystals');
+  if (crystalsEl) crystalsEl.textContent = this.state.crystals || 0;
+  if (!list || !detail) return;
+
+  if (!versions.length) {
+    list.innerHTML = '';
+    detail.innerHTML = '<div class="empty-note">Nenhuma versão registrada ainda.</div>';
+    return;
+  }
+
+  const selectedId = versionId || this.selectedVersionId || versions[0].id;
+  const current = versions.find((v) => v.id === selectedId) || versions[0];
+  this.selectedVersionId = current.id;
+
+  list.innerHTML = '';
+  for (const v of versions) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'version-item' + (v.id === current.id ? ' active' : '');
+    item.innerHTML =
+      '<span class="v-row"><b class="v-name">' + v.version + '</b>' +
+      (v.tag ? '<span class="v-tag">' + v.tag + '</span>' : '') + '</span>' +
+      '<span class="v-date">' + v.date + '</span>' +
+      '<span class="v-title">' + v.title + '</span>';
+    item.addEventListener('click', () => App.renderVersions(v.id));
+    list.appendChild(item);
+  }
+
+  const changes = (current.changes || []).map((c) =>
+    '<div class="version-change"><h4>' + c.title + '</h4><p>' + c.text + '</p></div>'
+  ).join('');
+  const notes = (current.notes || []).map((n) => '<li>' + n + '</li>').join('');
+
+  detail.innerHTML =
+    '<div class="version-head">' +
+      '<div><span class="version-kicker">Atualização</span>' +
+      '<h2>' + current.version + '</h2>' +
+      '<p class="version-title">' + current.title + '</p></div>' +
+      '<span class="version-date">' + current.date + '</span>' +
+    '</div>' +
+    '<p class="version-summary">' + current.summary + '</p>' +
+    '<div class="version-changes">' + changes + '</div>' +
+    (notes ? '<div class="version-notes"><h4>Observações</h4><ul>' + notes + '</ul></div>' : '');
+};
+
 App.renderHome = function () {
-  document.getElementById('homeGems').textContent = this.state.gems;
-  document.getElementById('homeCoins').textContent = this.state.coins;
-  const goldEl = document.getElementById('homeGold');
-  if (goldEl) goldEl.textContent = this.state.gold || 0;
-  document.getElementById('homeOwned').textContent = this.state.owned.length;
-  document.getElementById('homeDeck').textContent = this.state.deck.length + '/' + DECK_SIZE;
+  document.getElementById('homeGems').textContent = this.state.gems.toLocaleString('pt-BR');
+  document.getElementById('homeCoins').textContent = this.state.coins.toLocaleString('pt-BR');
+  document.getElementById('homeGold').textContent = this.state.gold.toLocaleString('pt-BR');
+
+  const playerInfo = this.getPlayerLevelInfo(this.state.playerXp);
+  this.renderPlayerXp('homePlayer', playerInfo);
+  const earned = Math.floor(playerInfo.level / PLAYER_REWARD_STEP);
+  const alreadyClaimed = this.state.levelRewardsClaimed.filter((level) => level <= playerInfo.level).length;
+  const pending = earned - alreadyClaimed;
+  const playerNextEl = document.getElementById('homePlayerNextReward');
+  const nextLevel = (earned + 1) * PLAYER_REWARD_STEP;
+  if (pending > 0) {
+    playerNextEl.textContent = pending === 1 ? '1 recompensa disponível' : pending.toLocaleString('pt-BR') + ' recompensas disponíveis';
+  } else {
+    playerNextEl.textContent = playerInfo.maxed ? 'Todas as recompensas resgatadas' : 'Próxima recompensa no nível ' + nextLevel;
+  }
+  const rewardBadgeEl = document.getElementById('levelRewardBadge');
+  rewardBadgeEl.textContent = pending.toLocaleString('pt-BR');
+  rewardBadgeEl.classList.toggle('hidden', pending === 0);
+  document.getElementById('btnLevelRewards').classList.toggle('has-reward', pending > 0);
 
   const statusEl = document.getElementById('homeDeckStatus');
   if (statusEl) {
@@ -642,7 +1124,9 @@ App.renderHome = function () {
         const rar = RARITIES[def.rarity] || { color: '#94a3b8' };
         slot.className = 'hdp-slot filled';
         slot.style.setProperty('--slot-col', rar.color);
-        slot.title = def.name + ' (Lv' + this.getTowerLevel(def.id) + ')';
+        const homePassive = this.getTowerPassive(def.id);
+        slot.title = def.name + ' (Lv' + this.getTowerLevel(def.id) + ')' +
+          (homePassive ? ' · ' + homePassive.name : '');
         const cv = document.createElement('canvas');
         cv.width = 32;
         cv.height = 32;
@@ -932,8 +1416,13 @@ App.completePhase = function (w, f, rank, diffId) {
   if (f < PHASES_PER_WORLD - 1) next = { w, f: f + 1 };
   else if (w < WORLDS.length - 1) next = { w: w + 1, f: 0 };
   if (next) this.state.progress.unlocked[next.w + '-' + next.f] = true;
+  const previousLevel = this.getPlayerLevelInfo(this.state.playerXp).level;
+  const remainingXp = Math.max(0, PLAYER_MAX_XP - this.state.playerXp);
+  const gain = Math.min(campaignPlayerXp(w, f, rank), remainingXp);
+  this.state.playerXp += gain;
+  const level = this.getPlayerLevelInfo(this.state.playerXp).level;
   this.save();
-  return { next, firstClear };
+  return { next, firstClear, playerProgress: { gain, level, leveled: level > previousLevel } };
 };
 
 /* ---------------------------- Extração -------------------------------- */
@@ -942,16 +1431,21 @@ App.getExtractionRewards = function (startHp, growthPct, diffId) {
   const diff = DIFFICULTIES_BY_ID[diffId] || DIFFICULTIES_BY_ID.normal;
   const hp = Math.max(1, Math.min(EXTRACTION_START_HP_MAX, Number(startHp) || 1));
   const growth = Math.max(0, Math.min(EXTRACTION_GROWTH_MAX, Number(growthPct) || 0)) / 100;
-  const finalHp = hp * (1 + growth * (EXTRACTION_WAVES - 1));
-  // Base alta por serem 50 ondas + escala forte com o desafio escolhido.
-  const gems = Math.round((EXTRACTION_WAVES * 8 + Math.sqrt(finalHp) * 60 + finalHp * 12) * diff.reward);
+  const challenge = hp * (1 + growth * (EXTRACTION_WAVES - 1));
+  const finalHp = extractionHpScale(EXTRACTION_WAVES) * challenge * diff.hp;
+  const gems = Math.round((165 + Math.sqrt(challenge) * 55 + Math.log2(challenge) * 32) * diff.reward);
   return {
     gems,
-    coins: Math.round(gems * 0.6),
-    gold: Math.round(gems * 0.35),
+    coins: Math.round(gems * 0.85),
+    gold: Math.round(gems * 1.2),
     finalHp
   };
 };
+
+function extractionHpScale(wave) {
+  const steps = wave - 1;
+  return 1.28 + steps * 0.168 + steps ** 2 * 0.011;
+}
 
 /* ---------------------------- Campanha --------------------------------- */
 
@@ -1019,7 +1513,7 @@ App.openDifficulty = function (w, f) {
     btn.style.setProperty('--dc', d.color);
     let extra;
     if (d.id === 'hardcore') {
-      extra = locked ? 'Vença no Extremo para liberar' : 'Sem recompensas - 3x evolucao por dano';
+      extra = locked ? 'Vença no Extremo para liberar' : '1,65× XP de cartas ao fim da partida';
     } else {
       const firstClears = this.state.progress.firstClears || {};
       const firstReward = !firstClears[w + '-' + f + '-' + d.id];
@@ -1051,6 +1545,7 @@ App.renderModes = function () {
   wrap.innerHTML = '';
   const campaignComplete = this.isCampaignComplete();
   for (const m of MODES) {
+    if (m.id === 'training' && !this.state.devUnlocked) continue;
     const locked = m.id === 'extraction' && !campaignComplete;
     const card = document.createElement('div');
     card.className = 'mode-card' + (locked ? ' locked' : '');
@@ -1082,7 +1577,7 @@ App.openRaidSelect = function () {
   for (const key of ['terra', 'universo']) {
     const rw = RAID_WORLDS[key];
     const dropTower = TOWER_BY_ID[rw.drop];
-    const chance = rw.dropChance >= 1 ? 'garantida' : '10%';
+    const chance = rw.dropChance >= 1 ? 'garantida' : formatChance(rw.dropChance * 100);
     const btn = document.createElement('button');
     btn.className = 'diff-btn';
     btn.style.setProperty('--dc', rw.color);
@@ -1169,19 +1664,11 @@ App.confirmExtraction = function () {
 
 App.startPhase = function (w, f, diffId) {
   if (!App.isUnlocked(w, f)) return;
-  const config = { mode: 'campaign', world: w, phase: f, difficulty: diffId || 'normal' };
-  if (this.state.deck.length < 1) {
-    this.pendingStart = config;
-    this.showScreen('deck');
-    this.renderDeck();
-    return;
-  }
-  this.pendingStart = null;
-  this.showScreen('game');
-  if (window.Game) window.Game.startMatch(config);
+  this.startConfiguredMatch({ mode: 'campaign', world: w, phase: f, difficulty: diffId || 'normal' });
 };
 
 App.startMode = function (modeId, extra) {
+  if (modeId === 'training' && !this.state.devUnlocked) return;
   if (modeId === 'extraction') {
     if (!this.isCampaignComplete()) return;
     if (!extra || extra.extractionStartHp == null) {
@@ -1189,8 +1676,11 @@ App.startMode = function (modeId, extra) {
       return;
     }
   }
-  const config = Object.assign({ mode: modeId, world: 0, phase: 0, difficulty: 'normal' }, extra || {});
-  if (this.state.deck.length < 1) {
+  this.startConfiguredMatch({ mode: modeId, world: 0, phase: 0, difficulty: 'normal', ...extra });
+};
+
+App.startConfiguredMatch = function (config) {
+  if (!this.canStartWithDeck(config)) {
     this.pendingStart = config;
     this.showScreen('deck');
     this.renderDeck();
@@ -1445,7 +1935,45 @@ App.setDevMsg = function (text, cls) {
   el.className = 'summon-msg' + (cls ? ' ' + cls : '');
 };
 
+App.setDevCodeMsg = function (text, cls) {
+  const el = document.getElementById('devCodeMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'dev-code-msg' + (cls ? ' ' + cls : '');
+};
+
+App.updateDevAccessUI = function () {
+  const unlocked = Boolean(this.state && this.state.devUnlocked);
+  const form = document.getElementById('devCodeForm');
+  const box = document.getElementById('devUnlockedBox');
+  if (form) form.classList.toggle('hidden', unlocked);
+  if (box) box.classList.toggle('hidden', !unlocked);
+};
+
+App.submitDevCode = function () {
+  const input = document.getElementById('devCodeInput');
+  const code = input.value.trim().toLowerCase();
+  if (code === 'dev') {
+    this.state.devUnlocked = true;
+    this.save();
+    input.value = '';
+    input.removeAttribute('aria-invalid');
+    this.updateDevAccessUI();
+    this.setDevCodeMsg('Código aceito.', 'good');
+    document.getElementById('btnOpenDevFromSettings').focus();
+    return;
+  }
+  this.setDevCodeMsg('Código inválido.', 'bad');
+  input.setAttribute('aria-invalid', 'true');
+  input.focus();
+  input.select();
+};
+
 App.openDevPanel = function () {
+  if (!this.state || !this.state.devUnlocked) {
+    this.setDevCodeMsg('Digite o código dev em Configurações para liberar o painel.', 'bad');
+    return;
+  }
   this.renderDevPanel();
   const m = document.getElementById('devModal');
   if (m) m.classList.remove('hidden');
@@ -1600,7 +2128,7 @@ App.closeRelicAssign = function () {
 
 App.showResults = function (data) {
   data = data || {};
-  const rewards = data.rewards || { gems: 0, coins: 0, gold: 0 };
+  const rewards = data.rewards || { gems: 0, coins: 0, gold: 0, crystals: 0 };
   const screen = document.getElementById('screen-results');
   if (screen) screen.style.setProperty('--res-accent', data.win ? '#7fe3b5' : '#ff8b8b');
 
@@ -1621,6 +2149,25 @@ App.showResults = function (data) {
   addPill('Gemas', rewards.gems);
   addPill('Moedas', rewards.coins);
   addPill('Ouro', rewards.gold);
+  if (rewards.crystals > 0) {
+    const p = document.createElement('span');
+    p.className = 'pill crystals';
+    p.innerHTML = 'Cristais <b>+' + rewards.crystals.toLocaleString('pt-BR') + '</b>';
+    rw.appendChild(p);
+  }
+  if (data.xp > 0) {
+    const p = document.createElement('span');
+    p.className = 'pill shiny-pill';
+    p.innerHTML = 'XP das cartas <b>+' + data.xp.toLocaleString('pt-BR') + '</b>';
+    rw.appendChild(p);
+  }
+  if (data.playerXp > 0) {
+    const p = document.createElement('span');
+    p.className = 'pill player-xp';
+    p.innerHTML = 'XP do jogador <b>+' + data.playerXp.toLocaleString('pt-BR') + '</b>' +
+      (data.playerLevelUp ? ' · Nível ' + data.playerLevel : '');
+    rw.appendChild(p);
+  }
 
   const dropEl = document.getElementById('resDrop');
   if (data.drop) {
@@ -1634,7 +2181,7 @@ App.showResults = function (data) {
   const bd = document.getElementById('resBreakdown');
   bd.innerHTML = '';
   if (!data.rows || !data.rows.length) {
-    bd.innerHTML = '<div class="empty-note">Nenhum dano registrado nesta partida.</div>';
+    bd.innerHTML = '<div class="empty-note">Nenhuma torre usada nesta partida.</div>';
   } else {
     const head = document.createElement('div');
     head.className = 'res-row head';
@@ -1642,10 +2189,12 @@ App.showResults = function (data) {
     bd.appendChild(head);
     for (const r of data.rows) {
       const row = document.createElement('div');
-      row.className = 'res-row';
+      row.className = 'res-row' + (r.shiny ? ' shiny' : '');
       row.innerHTML =
-        '<span class="res-name" style="color:' + r.color + '">' + r.name +
-          '<small>' + r.rarity + '</small></span>' +
+        '<span class="res-name" style="color:' + (r.shiny ? '#fde047' : r.color) + '">' +
+          (r.shiny ? '★ ' : '') + r.name +
+          (r.passive ? '<em class="res-passive" style="color:' + passiveColor(r.passive) + '"> · ' + r.passive.name + '</em>' : '') +
+          '<small>' + (r.shiny ? 'SHINY' : r.rarity) + '</small></span>' +
         '<span>' + r.damage.toLocaleString('pt-BR') + '</span>' +
         '<span>+' + r.xp.toLocaleString('pt-BR') + '</span>' +
         '<span>Lv' + r.level + (r.gained > 0 ? ' <em>+' + r.gained + '</em>' : '') + '</span>';
@@ -1669,6 +2218,8 @@ App.showResults = function (data) {
 /* ---------------------------- Deck ------------------------------------- */
 
 App.attackTypeLabel = function (tower) {
+  if (tower.workshop?.version === 2) return tower.workshop.behavior.tag;
+  if (tower.workshop) return ['Único', 'Feixe', 'Cone', 'Ricochete'][tower.workshop.pattern];
   if (tower.income) return 'Farm';
   if (tower.buff) return 'Buff';
   if (tower.slowAura) return 'Slow';
@@ -1684,24 +2235,38 @@ App.towerCardEl = function (tower, inDeck, onClick) {
   const stats = this.getTowerStats(tower);
   let statText;
   if (tower.income) {
-    statText = 'Gera <b>' + tower.income + '</b> ouro/onda';
+    const incomePassive = this.getTowerPassive(tower.id);
+    const incomeBoost = incomePassive
+      ? 1 + ((incomePassive.mods.damage || 0) + (incomePassive.mods.rate || 0) + (incomePassive.mods.range || 0)) * 0.6
+      : 1;
+    statText = 'Gera <b>' + (Math.round(tower.income * Math.max(0.2, incomeBoost) * 10) / 10) + '</b> ouro/onda';
   } else if (tower.buff) {
-    statText = 'Alc <b>' + tower.buff.radius + '</b> &middot; +' + Math.round(tower.buff.damage * 100) + '% dano';
+    const buffPassive = this.getTowerPassive(tower.id);
+    const buffDamage = tower.buff.damage * (buffPassive ? 1 + (buffPassive.mods.damage || 0) : 1);
+    statText = 'Alc <b>' + stats.range + '</b> &middot; +' + Math.round(buffDamage * 100) + '% dano';
   } else if (tower.slowAura) {
-    statText = 'Alc <b>' + tower.slowAura.range + '</b> &middot; lento';
+    statText = 'Alc <b>' + stats.range + '</b> &middot; lento';
   } else {
     statText = 'Dano <b>' + stats.damage + '</b> &middot; Alc <b>' + stats.range + '</b>';
   }
   const el = document.createElement('div');
-  el.className = 'tcard' + (inDeck ? ' in-deck' : '');
-  el.style.borderLeftColor = rar.color;
-  el.style.setProperty('--rar-glow', rar.glow || 'rgba(160,190,255,0.2)');
+  const shiny = this.isShiny(tower.id);
+  el.className = 'tcard' + (inDeck ? ' in-deck' : '') + (shiny ? ' shiny' : '');
+  el.dataset.dragTower = tower.id;
+  el.style.borderLeftColor = shiny ? '#fde047' : rar.color;
+  el.style.setProperty('--rar-glow', shiny ? 'rgba(253,224,71,0.55)' : (rar.glow || 'rgba(160,190,255,0.2)'));
+  const shinyTag = shiny ? '<span class="tc-shiny">★ SHINY</span>' : '';
+  const passive = this.getTowerPassive(tower.id);
+  const passiveTag = passive
+    ? '<span class="tc-passive" style="--pc:' + passiveColor(passive) + '">' + passive.name + '</span>'
+    : '';
   el.innerHTML =
     '<div class="tc-art"><canvas class="tc-canvas" width="160" height="78"></canvas></div>' +
     '<div class="tc-top">' +
-      '<span class="tc-name">' + tower.name + '</span>' +
-      '<span class="tc-rarity" style="color:' + rar.color + '">' + rar.name + '</span>' +
+      '<span class="tc-name">' + (shiny ? '★ ' : '') + tower.name + '</span>' +
+      '<span class="tc-rarity" style="color:' + (shiny ? '#fde047' : rar.color) + '">' + (shiny ? 'SHINY' : rar.name) + '</span>' +
     '</div>' +
+    (shinyTag || passiveTag ? '<div class="tc-tags">' + shinyTag + passiveTag + '</div>' : '') +
     '<div class="tc-stats"><span class="tc-type">' + this.attackTypeLabel(tower) + '</span> ' + statText + '</div>' +
     '<div class="tc-desc">' + (tower.desc || '') + '</div>' +
     '<div class="tc-cost">Custo ' + tower.cost + ' ouro</div>' +
@@ -1749,6 +2314,28 @@ App.toggleDeck = function (id) {
     if (this.state.deck.length >= DECK_SIZE) return;
     this.state.deck.push(id);
   }
+  this.updateDeck();
+};
+
+App.placeDeckTower = function (id, targetIndex) {
+  if (!this.state.owned.includes(id)) return;
+  const deck = this.state.deck;
+  const target = Math.min(targetIndex, deck.length);
+  const from = deck.indexOf(id);
+  if (from === target) return;
+
+  if (target < deck.length) {
+    if (from >= 0) deck[from] = deck[target];
+    deck[target] = id;
+  } else {
+    if (from >= 0) deck.splice(from, 1);
+    else if (deck.length >= DECK_SIZE) return;
+    deck.push(id);
+  }
+  this.updateDeck();
+};
+
+App.updateDeck = function () {
   this.save();
   this.renderDeck();
   this.renderHome();
@@ -1757,6 +2344,8 @@ App.toggleDeck = function (id) {
 App.renderDeck = function () {
   document.getElementById('deckGems').textContent = this.state.gems;
   document.getElementById('deckCoins').textContent = this.state.coins;
+  const deckCrystals = document.getElementById('deckCrystals');
+  if (deckCrystals) deckCrystals.textContent = this.state.crystals || 0;
   document.getElementById('deckCount').textContent = this.state.deck.length + '/' + DECK_SIZE;
   document.getElementById('collectionCount').textContent = this.state.owned.length;
 
@@ -1765,19 +2354,26 @@ App.renderDeck = function () {
   for (let i = 0; i < DECK_SIZE; i++) {
     const id = this.state.deck[i];
     const slot = document.createElement('div');
+    slot.dataset.deckSlot = i;
     if (id && TOWER_BY_ID[id]) {
       const tower = TOWER_BY_ID[id];
       const rar = RARITIES[tower.rarity];
       const evo = this.getEvoInfo(id);
-      slot.className = 'slot filled';
-      slot.style.borderLeftColor = rar.color;
+      const shiny = this.isShiny(id);
+      const passive = this.getTowerPassive(id);
+      slot.className = 'slot filled' + (shiny ? ' shiny' : '');
+      slot.dataset.dragTower = id;
+      slot.style.borderLeftColor = shiny ? '#fde047' : rar.color;
       slot.style.borderLeftWidth = '3px';
+      slot.title = tower.name + (passive ? ' · ' + passive.name : '');
       slot.innerHTML =
         '<canvas class="slot-art" width="38" height="38"></canvas>' +
         '<div>' +
-          '<div style="font-weight:700;font-size:12.5px">' + tower.name + '</div>' +
-          '<div style="font-size:10px;font-weight:700;color:' + rar.color + '">' + rar.name + '</div>' +
-          '<div style="font-size:10px;color:#93a4c4">Lv ' + evo.level + '</div>' +
+          '<div style="font-weight:700;font-size:12.5px">' + (shiny ? '★ ' : '') + tower.name + '</div>' +
+          '<div style="font-size:10px;font-weight:700;color:' + (shiny ? '#fde047' : rar.color) + '">' + (shiny ? 'SHINY' : rar.name) + '</div>' +
+          '<div style="font-size:10px;color:#93a4c4">Lv ' + evo.level +
+            (passive ? '<span style="color:' + passiveColor(passive) + '"> · ' + passive.name + '</span>' : '') +
+          '</div>' +
         '</div>';
       const scv = slot.querySelector('.slot-art');
       if (scv && window.TowerArt) TowerArt.drawMiniIcon(scv.getContext('2d'), tower, 38);
@@ -1795,9 +2391,11 @@ App.renderDeck = function () {
     .map((id) => TOWER_BY_ID[id])
     .filter(Boolean)
     .sort((a, b) => {
+      const sa = this.isShiny(a.id) ? 1 : 0;
+      const sb = this.isShiny(b.id) ? 1 : 0;
       const ra = RARITIES[a.rarity].order;
       const rb = RARITIES[b.rarity].order;
-      return ra - rb || a.name.localeCompare(b.name);
+      return sb - sa || ra - rb || a.name.localeCompare(b.name);
     });
 
   if (owned.length === 0) {
@@ -1812,7 +2410,11 @@ App.renderDeck = function () {
   }
 
   const playBtn = document.getElementById('btnDeckPlay');
-  if (this.state.deck.length < 1) {
+  if (this.pendingStart && !this.canStartWithDeck(this.pendingStart)) {
+    playBtn.disabled = true;
+    playBtn.textContent = this.pendingStart.mode === 'training' ? 'ESCOLHA AO MENOS 1 TORRE'
+      : 'EQUIPE UMA TORRE DE ATAQUE DE ATÉ ' + startingGoldFor(this.pendingStart) + ' OURO';
+  } else if (this.state.deck.length < 1) {
     playBtn.disabled = true;
     playBtn.textContent = 'ESCOLHA AO MENOS 1 TORRE';
   } else {
@@ -1831,10 +2433,7 @@ App.renderDeck = function () {
 App.deckPrimary = function () {
   if (this.state.deck.length < 1) return;
   if (this.pendingStart) {
-    const config = this.pendingStart;
-    this.pendingStart = null;
-    this.showScreen('game');
-    if (window.Game) window.Game.startMatch(config);
+    this.startConfiguredMatch(this.pendingStart);
   } else {
     this.showCampaign();
   }
@@ -1912,8 +2511,12 @@ function rollOne() {
   return { index, tower: TOWER_BY_ID[slots[index]] };
 }
 
-function grantTower(tower) {
-  return App.grantTower(tower);
+function grantTower(tower, opts) {
+  return App.grantTower(tower, opts);
+}
+
+function rollShiny() {
+  return Math.random() * 100 < SHINY_CHANCE_PERCENT;
 }
 
 function getWheelLayout() {
@@ -2078,8 +2681,8 @@ function flashRarity(rarity) {
   }
 }
 
-function formatChance(c) {
-  return c.toLocaleString('pt-BR', { maximumFractionDigits: 8 }) + '%';
+function formatChance(c, maximumFractionDigits = 8) {
+  return c.toLocaleString('pt-BR', { maximumFractionDigits }) + '%';
 }
 
 function setSummonMsg(text, cls) {
@@ -2104,6 +2707,10 @@ function updateSummonButtons() {
 function refreshSummonResources() {
   document.getElementById('summonGems').textContent = App.state.gems;
   document.getElementById('summonCoins').textContent = App.state.coins;
+  const crystalsEl = document.getElementById('summonCrystals');
+  if (crystalsEl) crystalsEl.textContent = App.state.crystals || 0;
+  const balanceEl = document.getElementById('crystalsBalance');
+  if (balanceEl) balanceEl.textContent = App.state.crystals || 0;
 }
 
 App.renderSummon = function () {
@@ -2123,7 +2730,7 @@ App.renderSummon = function () {
     row.className = 'feat';
     row.style.borderLeftColor = rar.color;
     row.innerHTML =
-      '<span class="fname">' + tower.name + '</span>' +
+      '<span class="fname">' + (this.isShiny(tower.id) ? '★ ' : '') + tower.name + '</span>' +
       '<span class="frar" style="color:' + rar.color + '">' + rar.name + '</span>';
     list.appendChild(row);
   }
@@ -2131,14 +2738,27 @@ App.renderSummon = function () {
   const rates = document.getElementById('ratesList');
   rates.innerHTML = '';
   const effective = this.getWheelChances();
+  const total = RARITY_ORDER.reduce((sum, id) => sum + effective[id], 0);
   for (const id of RARITY_ORDER) {
     const r = RARITIES[id];
     const li = document.createElement('li');
     li.innerHTML =
       '<span style="color:' + r.color + '">' + r.name + (r.order > visibleMax ? ' (oculta)' : '') + '</span>' +
-      '<span>' + formatChance(effective[id]) + '</span>';
+      '<span>' + formatChance(total > 0 ? 100 * (effective[id] / total) : (id === 'comum' ? 100 : 0)) + '</span>';
     rates.appendChild(li);
   }
+  const shinyLi = document.createElement('li');
+  shinyLi.className = 'shiny-rate';
+  shinyLi.innerHTML =
+    '<span style="color:#fde047">★ Shiny em qualquer invocação</span>' +
+    '<span style="color:#fde047">' + SHINY_CHANCE_PERCENT + '%</span>';
+  rates.appendChild(shinyLi);
+  const passiveLi = document.createElement('li');
+  passiveLi.className = 'passive-rate';
+  passiveLi.innerHTML =
+    '<span style="color:#67e8f9">◆ Passiva em qualquer invocação</span>' +
+    '<span style="color:#67e8f9">' + PASSIVE_CHANCE_PERCENT + '%</span>';
+  rates.appendChild(passiveLi);
 
   drawWheel(wheelState.rot);
   updateSummonButtons();
@@ -2178,11 +2798,17 @@ function spinToIndex(index, onDone) {
 function revealSingle(tower, grant) {
   const rar = RARITIES[tower.rarity];
   const resultEl = document.getElementById('wheelResult');
+  const shiny = grant.becameShiny || grant.shiny;
+  const passive = grant.passive;
   resultEl.innerHTML =
-    'Voce obteve <span style="color:' + rar.color + '">' + tower.name + '</span>' +
-    ' <small style="color:' + rar.color + '">(' + rar.name + ')</small>';
-  resultEl.style.textShadow = '0 0 18px ' + rar.glow;
-  if (grant.dup) setSummonMsg('Duplicada! +' + grant.coins + ' moedas.', 'good');
+    'Voce obteve <span style="color:' + rar.color + '">' + (shiny ? '★ ' : '') + tower.name + '</span>' +
+    ' <small style="color:' + rar.color + '">(' + rar.name + (shiny ? ' SHINY' : '') + ')</small>' +
+    (passive ? '<div class="wheel-passive" style="color:' + passiveColor(passive) + '">◆ ' + passive.name + ' · ' + passive.desc + '</div>' : '');
+  resultEl.style.textShadow = shiny ? '0 0 22px #fde047' : '0 0 18px ' + rar.glow;
+  if (grant.becameShiny) setSummonMsg('SHINY! Dano e XP em dobro.', 'good');
+  else if (grant.passiveChanged) setSummonMsg('Passiva: ' + passive.name + '!', 'good');
+  else if (grant.passiveBlocked) setSummonMsg('Passiva travada mantida: ' + passive.name + '.', 'good');
+  else if (grant.dup) setSummonMsg('Duplicada! +' + grant.coins + ' moedas.', 'good');
   else setSummonMsg('Nova torre adicionada a colecao!', 'good');
   App.renderHome();
   refreshSummonResources();
@@ -2190,6 +2816,7 @@ function revealSingle(tower, grant) {
 }
 
 const conquestState = { raf: 0, start: 0, item: null, mode: 'conquest', towerId: null, pickingSlot: null, slotStops: [] };
+const crystalState = { selectedId: null, spinTimer: 0, message: '', messageClass: '' };
 
 App.clearConquestSlotRafs = function () {
   while (conquestState.slotStops.length) {
@@ -2257,10 +2884,22 @@ App.renderConquestStats = function (tower) {
     s.innerHTML = lbl + ' <b>' + val + '</b>';
     statsEl.appendChild(s);
   };
-  if (tower.income) addStat('Renda', '+' + tower.income + '/onda');
-  else if (tower.buff) addStat('Buff', '+' + Math.round(tower.buff.damage * 100) + '% dano');
-  else if (tower.slowAura) addStat('Aura', 'Lentidão ' + Math.round((1 - tower.slowAura.factor) * 100) + '%');
-  else {
+  if (tower.income) {
+    const p = this.getTowerPassive(tower.id);
+    const boost = p
+      ? 1 + ((p.mods.damage || 0) + (p.mods.rate || 0) + (p.mods.range || 0)) * 0.6
+      : 1;
+    addStat('Renda', '+' + (Math.round(tower.income * Math.max(0.2, boost) * 10) / 10) + '/onda');
+  } else if (tower.buff) {
+    const p = this.getTowerPassive(tower.id);
+    const bd = tower.buff.damage * (p ? 1 + (p.mods.damage || 0) : 1);
+    const br = (tower.buff.rate || 0) * (p ? 1 + (p.mods.rate || 0) : 1);
+    addStat('Buff', '+' + Math.round(bd * 100) + '% dano · +' + Math.round(br * 100) + '% cad');
+  } else if (tower.slowAura) {
+    const p = this.getTowerPassive(tower.id);
+    const slowPower = p ? 1 + ((p.mods.damage || 0) + (p.mods.rate || 0)) * 0.25 : 1;
+    addStat('Aura', 'Lentidão ' + Math.round((1 - Math.max(0.08, 1 - (1 - tower.slowAura.factor) * slowPower)) * 100) + '%');
+  } else {
     const st = this.getTowerStats(tower);
     addStat('Dano', st.damage);
     addStat('Alcance', st.range);
@@ -2268,6 +2907,254 @@ App.renderConquestStats = function (tower) {
   }
   addStat('Nível', this.getTowerLevel(tower.id));
   addStat('Custo', tower.cost + ' ouro');
+  if (this.isShiny(tower.id)) {
+    const s = document.createElement('span');
+    s.className = 'pill shiny-pill';
+    s.innerHTML = '★ Shiny <b>dano e XP x2</b>';
+    statsEl.appendChild(s);
+  }
+};
+
+App.renderPassivePanel = function (tower) {
+  const box = document.getElementById('cqPassive');
+  if (!box) return;
+  if (!tower || !this.state.owned.includes(tower.id)) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+
+  const passive = this.getTowerPassive(tower.id);
+  const locked = this.isPassiveLocked(tower.id);
+  const color = passiveColor(passive);
+
+  let html = '<div class="cq-passive-head">Passiva da torre</div>';
+
+  if (passive) {
+    html +=
+      '<div class="cq-passive-card" style="--pc:' + color + '">' +
+        '<div class="cq-passive-top">' +
+          '<b style="color:' + color + '">◆ ' + passive.name + '</b>' +
+          '<span class="cq-lock' + (locked ? ' on' : '') + '">' + (locked ? 'Travada' : 'Livre') + '</span>' +
+        '</div>' +
+        '<div class="cq-passive-desc">' + passive.desc + '</div>' +
+      '</div>';
+  } else {
+    html += '<div class="cq-passive-empty">Sem passiva.</div>';
+  }
+
+  box.innerHTML = html;
+};
+
+App.togglePassiveLock = function (id) {
+  if (!this.getTowerPassive(id) || crystalState.spinTimer || document.getElementById('screen-crystals').classList.contains('hidden')) return;
+  const locked = !this.isPassiveLocked(id);
+  this.state.passiveLocks[id] = locked;
+  crystalState.message = locked
+    ? 'Passiva travada. Novas passivas não vão substituí-la.'
+    : 'Passiva destravada. Novas rolagens podem substituí-la.';
+  crystalState.messageClass = 'good';
+  this.save();
+  this.renderCrystals();
+};
+
+App.validatePassiveReroll = function (id) {
+  if (document.getElementById('screen-crystals').classList.contains('hidden')) {
+    return { error: 'Abra a aba Cristais para girar uma passiva.' };
+  }
+  if (!this.state.owned.includes(id)) return { error: 'Torre indisponível.' };
+  if (this.isPassiveLocked(id)) return { error: 'Destrave a passiva para poder roletar.' };
+  const cost = this.passiveRerollCost(id);
+  const have = this.state.crystals || 0;
+  if (have < cost) {
+    return { error: 'Cristais insuficientes: precisa de ' + cost + ' e você tem ' + have + '.' };
+  }
+  return { error: null, cost };
+};
+
+App.spendPassiveReroll = function (id) {
+  const check = this.validatePassiveReroll(id);
+  if (check.error) return check;
+  const cost = check.cost;
+  const pid = this.rollPassive(this.getTowerPassiveId(id));
+  const state = {
+    ...this.state,
+    crystals: this.state.crystals - cost,
+    passives: { ...this.state.passives, [id]: pid }
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar a nova passiva.' };
+  this.state = state;
+  return { error: null, cost, passiveId: pid, passive: PASSIVE_BY_ID[pid] };
+};
+
+App.renderCrystalRates = function (towerId) {
+  const list = document.getElementById('crystalPassiveRates');
+  const passiveId = this.getTowerPassiveId(towerId) || '';
+  if (list.dataset.passive === passiveId) return;
+
+  const opened = new Set(Array.from(list.querySelectorAll('details[open]'), (group) => group.dataset.rarity));
+  list.innerHTML = PASSIVE_RARITY_ORDER.map((rarity) => {
+    const chance = 100 * (PASSIVE_RARITY_WEIGHTS[rarity] || 0) / PASSIVE_TOTAL_WEIGHT;
+    const pool = passiveRollPool(rarity, passiveId);
+    const chances = PASSIVES.filter((passive) => passive.rarity === rarity).map((passive) => {
+      const individualChance = pool.includes(passive) ? chance / pool.length : 0;
+      const currentLabel = passive.id === passiveId ? ' <small>Atual</small>' : '';
+      return '<li><span>' + passive.name + currentLabel + '</span><b>' + formatChance(individualChance, 2) + '</b></li>';
+    }).join('');
+    return '<details class="crystal-rate-group" data-rarity="' + rarity + '"' +
+      ' style="--rarity-color:' + PASSIVE_RARITY_COLORS[rarity] + '"' + (opened.has(rarity) ? ' open' : '') + '>' +
+        '<summary><span>' + RARITIES[rarity].name + '</span><b>' + formatChance(chance) + '</b></summary>' +
+        '<ul>' + chances + '</ul>' +
+      '</details>';
+  }).join('');
+  list.dataset.passive = passiveId;
+};
+
+App.renderCrystals = function () {
+  const balanceEl = document.getElementById('crystalsBalance');
+  if (balanceEl) balanceEl.textContent = this.state.crystals || 0;
+  const listEl = document.getElementById('crystalTowerList');
+  const detailEl = document.getElementById('crystalDetail');
+  if (!listEl || !detailEl) return;
+
+  const owned = this.state.owned
+    .map((id) => TOWER_BY_ID[id])
+    .filter(Boolean)
+    .sort((a, b) => {
+      const ra = RARITIES[a.rarity]?.order || 0;
+      const rb = RARITIES[b.rarity]?.order || 0;
+      return rb - ra || a.name.localeCompare(b.name, 'pt-BR');
+    });
+
+  let selectedId = crystalState.selectedId;
+  if (!selectedId || !this.state.owned.includes(selectedId)) {
+    selectedId = owned.length ? owned[0].id : null;
+  }
+  crystalState.selectedId = selectedId;
+  this.renderCrystalRates(selectedId);
+  listEl.innerHTML = '';
+
+  if (!owned.length) {
+    listEl.innerHTML = '<div class="empty-note">Você ainda não possui torres.</div>';
+    detailEl.innerHTML = '<div class="empty-note">Invoque uma torre para começar a roletar passivas.</div>';
+    return;
+  }
+
+  for (const tower of owned) {
+    const passive = this.getTowerPassive(tower.id);
+    const cost = this.passiveRerollCost(tower.id);
+    const rar = RARITIES[tower.rarity];
+    const shiny = this.isShiny(tower.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'crystal-tower' + (tower.id === selectedId ? ' active' : '');
+    btn.style.setProperty('--ct-color', shiny ? '#fde047' : rar.color);
+    btn.innerHTML =
+      '<canvas width="42" height="42"></canvas>' +
+      '<span class="ct-main">' +
+        '<b>' + (shiny ? '★ ' : '') + tower.name + '</b>' +
+        '<small>' + rar.name + ' · ' + cost + ' ◆ por giro</small>' +
+        (passive
+          ? '<em style="color:' + passiveColor(passive) + '">◆ ' + passive.name + '</em>'
+          : '<em class="muted">Sem passiva</em>') +
+      '</span>' +
+      '<span class="ct-pick">' + (tower.id === selectedId ? 'Selecionada' : 'Escolher') + '</span>';
+    const cv = btn.querySelector('canvas');
+    if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), tower, 42);
+    btn.addEventListener('click', () => {
+      if (crystalState.spinTimer) return;
+      crystalState.selectedId = tower.id;
+      crystalState.message = '';
+      crystalState.messageClass = '';
+      this.renderCrystals();
+    });
+    listEl.appendChild(btn);
+  }
+
+  this.renderCrystalDetail(TOWER_BY_ID[selectedId]);
+};
+
+App.renderCrystalDetail = function (tower) {
+  const box = document.getElementById('crystalDetail');
+  if (!box) return;
+  if (!tower) {
+    box.innerHTML = '<div class="empty-note">Escolha uma torre para roletar a passiva.</div>';
+    return;
+  }
+  const passive = this.getTowerPassive(tower.id);
+  const locked = this.isPassiveLocked(tower.id);
+  const cost = this.passiveRerollCost(tower.id);
+  const crystals = this.state.crystals || 0;
+  const color = passiveColor(passive);
+  const rar = RARITIES[tower.rarity];
+  const shiny = this.isShiny(tower.id);
+  const spinning = Boolean(crystalState.spinTimer);
+  const canSpin = !spinning && !locked && crystals >= cost;
+  const msg = crystalState.message || '';
+  const msgCls = crystalState.messageClass || '';
+
+  box.innerHTML =
+    '<div class="crystal-detail-head">' +
+      '<canvas class="crystal-portrait" width="84" height="84"></canvas>' +
+      '<div>' +
+        '<div class="crystal-kicker">' + rar.name + ' · ' + this.attackTypeLabel(tower) + '</div>' +
+        '<h3 class="crystal-name">' + (shiny ? '★ ' : '') + tower.name + '</h3>' +
+        '<p class="crystal-sub">Lv ' + this.getTowerLevel(tower.id) + ' · ' + cost + ' ◆ por giro</p>' +
+      '</div>' +
+    '</div>' +
+    '<div class="crystal-wheel' + (spinning ? ' spinning' : '') + '" style="--pc:' + color + '">' +
+      '<div class="crystal-orb">◆</div>' +
+      (passive
+        ? '<div class="crystal-passive-name" style="color:' + color + '">' + passive.name + '</div>' +
+          '<div class="crystal-passive-desc">' + passive.desc + '</div>' +
+          '<div class="crystal-lock-tag' + (locked ? ' on' : '') + '">' + (locked ? 'Travada' : 'Livre') + '</div>'
+        : '<div class="crystal-passive-name muted">Sem passiva</div>' +
+          '<div class="crystal-passive-desc">Gire para tentar uma passiva permanente para esta torre.</div>') +
+    '</div>' +
+    '<div class="crystal-actions">' +
+      (passive ? '<button type="button" class="btn btn-ghost crystal-lock-btn"' + (spinning ? ' disabled' : '') + '>' + (locked ? 'Destravar' : 'Travar') + '</button>' : '') +
+      '<button type="button" class="btn btn-blue crystal-spin-btn"' + (canSpin ? '' : ' disabled') + '>' +
+        (spinning ? 'Girando...' : 'Girar passiva · ' + cost + ' ◆') +
+      '</button>' +
+    '</div>' +
+    '<p class="crystal-msg ' + msgCls + '">' + msg + '</p>' +
+    '<p class="crystal-note">Cristais: <b>' + crystals + '</b> · ' +
+      (locked ? 'A passiva está travada e não será substituída.' : 'A nova passiva substitui a atual.') +
+    '</p>';
+
+  const cv = box.querySelector('.crystal-portrait');
+  if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), tower, 84);
+  const lockBtn = box.querySelector('.crystal-lock-btn');
+  if (lockBtn) lockBtn.addEventListener('click', () => this.togglePassiveLock(tower.id));
+  const spinBtn = box.querySelector('.crystal-spin-btn');
+  if (spinBtn) spinBtn.addEventListener('click', () => this.spinCrystals(tower.id));
+};
+
+App.spinCrystals = function (id) {
+  if (crystalState.spinTimer) return;
+  const check = this.validatePassiveReroll(id);
+  if (check.error) {
+    crystalState.message = check.error;
+    crystalState.messageClass = 'bad';
+    this.renderCrystals();
+    return;
+  }
+  crystalState.message = 'Girando a passiva...';
+  crystalState.messageClass = '';
+  crystalState.spinTimer = setTimeout(() => {
+    crystalState.spinTimer = 0;
+    const result = this.spendPassiveReroll(id);
+    if (result.error) {
+      crystalState.message = result.error;
+      crystalState.messageClass = 'bad';
+    } else {
+      crystalState.message = 'Nova passiva: ' + result.passive.name + '! (-' + result.cost + ' ◆)';
+      crystalState.messageClass = 'good';
+    }
+    this.renderCrystals();
+  }, 700);
+  this.renderCrystals();
 };
 
 App.attachRelicCanvasPreview = function (el, canvas, relic, w, h) {
@@ -2463,23 +3350,31 @@ App.renderTowerPopupRelics = function (towerId) {
 App.showConquestItem = function (item, customBadge) {
   if (!item || !item.tower) return;
   const tower = item.tower;
+  const shiny = !!item.shiny || this.isShiny(tower.id);
   const rar = RARITIES[tower.rarity] || { color: '#9ca3af', glow: 'rgba(156,163,175,0.35)', name: 'Comum' };
+  const accent = shiny ? '#fde047' : rar.color;
+  const accentGlow = shiny ? 'rgba(253,224,71,0.55)' : rar.glow;
   const panel = document.querySelector('#conquestModal .conquest-panel');
   if (panel) {
-    panel.style.setProperty('--cq-color', rar.color);
-    panel.style.setProperty('--cq-glow', rar.glow);
+    panel.style.setProperty('--cq-color', accent);
+    panel.style.setProperty('--cq-glow', accentGlow);
+    panel.classList.toggle('shiny', shiny);
   }
   const badgeEl = document.getElementById('cqBadge');
   if (badgeEl) {
+    const passiveNow = this.getTowerPassive(tower.id);
     if (customBadge) badgeEl.textContent = customBadge;
     else if (item.isNew) badgeEl.textContent = 'NOVA TORRE CONQUISTADA!';
+    else if (shiny && !item.coins) badgeEl.textContent = '★ TORRE SHINY!';
+    else if (!item.coins && passiveNow) badgeEl.textContent = '◆ PASSIVA: ' + passiveNow.name;
     else badgeEl.textContent = 'DUPLICADA · +' + (item.coins || 0) + ' MOEDAS';
   }
-  document.getElementById('cqTitle').textContent = tower.name;
-  document.getElementById('cqSub').textContent = rar.name + ' · ' + this.attackTypeLabel(tower);
+  document.getElementById('cqTitle').textContent = (shiny ? '★ ' : '') + tower.name;
+  document.getElementById('cqSub').textContent = (shiny ? 'SHINY · ' : '') + rar.name + ' · ' + this.attackTypeLabel(tower);
   document.getElementById('cqDesc').textContent = tower.desc || '';
 
   this.renderConquestStats(tower);
+  this.renderPassivePanel(tower);
 
   conquestState.item = item;
   conquestState.start = performance.now();
@@ -2538,6 +3433,9 @@ App.openConquest = function (items, opts) {
   this.updateConquestDeckBtn(null);
 
   const sorted = items.slice().sort((a, b) => {
+    const sa = a.shiny ? 1 : 0;
+    const sb = b.shiny ? 1 : 0;
+    if (sb !== sa) return sb - sa;
     const ra = (RARITIES[a.tower.rarity] && RARITIES[a.tower.rarity].order) || 0;
     const rb = (RARITIES[b.tower.rarity] && RARITIES[b.tower.rarity].order) || 0;
     if (rb !== ra) return rb - ra;
@@ -2550,13 +3448,14 @@ App.openConquest = function (items, opts) {
     strip.classList.remove('hidden');
     sorted.forEach((it, idx) => {
       const rar = RARITIES[it.tower.rarity] || { color: '#9ca3af' };
+      const shiny = !!it.shiny;
       const chip = document.createElement('button');
-      chip.className = 'cq-chip' + (idx === 0 ? ' active' : '');
-      chip.style.setProperty('--cq-color', rar.color);
-      const sub = it.isNew ? 'NOVO!' : (it.count > 1 ? 'x' + it.count : '+' + (it.coins || 0) + 'm');
+      chip.className = 'cq-chip' + (idx === 0 ? ' active' : '') + (shiny ? ' shiny' : '');
+      chip.style.setProperty('--cq-color', shiny ? '#fde047' : rar.color);
+      const sub = shiny ? '★ SHINY' : it.isNew ? 'NOVO!' : (it.count > 1 ? 'x' + it.count : '+' + (it.coins || 0) + 'm');
       chip.innerHTML =
         '<canvas width="34" height="34"></canvas>' +
-        '<span class="cqc-name" style="color:' + rar.color + '">' + it.tower.name + '</span>' +
+        '<span class="cqc-name" style="color:' + (shiny ? '#fde047' : rar.color) + '">' + (shiny ? '★ ' : '') + it.tower.name + '</span>' +
         '<span class="cqc-sub">' + sub + '</span>';
       const cv = chip.querySelector('canvas');
       if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), it.tower, 34);
@@ -2589,7 +3488,9 @@ App.performSummon = function () {
   const { index, tower } = rollOne();
   this.state.gems -= SUMMON_COST;
   this.state.summons += 1;
-  const grant = grantTower(tower);
+  const shiny = rollShiny();
+  const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+  const grant = grantTower(tower, { shiny, passiveId });
   this.save();
 
   refreshSummonResources();
@@ -2597,9 +3498,16 @@ App.performSummon = function () {
   document.getElementById('wheelResult').textContent = '';
   spinToIndex(index, () => {
     revealSingle(tower, grant);
-    if (RARITIES[tower.rarity].order > RARITIES.mitico.order) flashRarity(tower.rarity);
+    if (grant.becameShiny) flashRarity(tower.rarity);
+    else if (RARITIES[tower.rarity].order > RARITIES.mitico.order) flashRarity(tower.rarity);
     setTimeout(() => {
-      App.openConquest([{ tower, isNew: !grant.dup, coins: grant.coins, count: 1 }]);
+      App.openConquest([{
+        tower,
+        isNew: grant.isNew,
+        shiny: grant.becameShiny || grant.shiny,
+        coins: grant.coins,
+        count: 1
+      }]);
     }, 280);
   });
 };
@@ -2619,11 +3527,18 @@ App.performMulti = function (n) {
 
   const results = [];
   let best = null;
+  let bestShiny = false;
   for (let i = 0; i < n; i++) {
     const { tower } = rollOne();
-    const grant = grantTower(tower);
+    const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+    const grant = grantTower(tower, { shiny: rollShiny(), passiveId });
     results.push({ tower, grant });
-    if (!best || RARITIES[tower.rarity].order > RARITIES[best.rarity].order) best = tower;
+    const rank = RARITIES[tower.rarity].order;
+    const bestRank = best ? RARITIES[best.rarity].order : -1;
+    if (!best || (grant.becameShiny && !bestShiny) || (grant.becameShiny === bestShiny && rank > bestRank)) {
+      best = tower;
+      bestShiny = grant.becameShiny || grant.shiny;
+    }
   }
   this.save();
   refreshSummonResources();
@@ -2641,26 +3556,30 @@ App.performMulti = function (n) {
   const agg = new Map();
   for (const r of results) {
     const k = r.tower.id;
-    if (!agg.has(k)) agg.set(k, { tower: r.tower, count: 0, coins: 0, isNew: false });
+    if (!agg.has(k)) agg.set(k, { tower: r.tower, count: 0, coins: 0, isNew: false, shiny: false, passive: null });
     const a = agg.get(k);
     a.count += 1;
-    if (!r.grant.dup) a.isNew = true;
+    if (r.grant.isNew) a.isNew = true;
+    if (r.grant.becameShiny || r.grant.shiny) a.shiny = true;
+    if (r.grant.passive) a.passive = r.grant.passive;
     if (r.grant.dup) a.coins += r.grant.coins;
   }
   for (const a of agg.values()) {
     const rar = RARITIES[a.tower.rarity];
     const row = document.createElement('div');
-    row.className = 'sr-row';
+    row.className = 'sr-row' + (a.shiny ? ' shiny' : '');
     const extra = (a.count > 1 ? 'x' + a.count + ' ' : '') + (a.coins ? '+' + a.coins + ' moedas' : '');
     row.innerHTML =
-      '<span style="color:' + rar.color + '">' + a.tower.name + '</span>' +
+      '<span style="color:' + rar.color + '">' + (a.shiny ? '★ ' : '') + a.tower.name +
+        (a.passive ? ' <em style="color:' + passiveColor(a.passive) + '">◆ ' + a.passive.name + '</em>' : '') +
+      '</span>' +
       '<span class="sr-extra">' + extra + '</span>';
     box.appendChild(row);
   }
 
   setSummonMsg(n + ' invocacoes concluidas!', 'good');
   App.renderHome();
-  if (best && RARITIES[best.rarity].order > RARITIES.mitico.order) flashRarity(best.rarity);
+  if (best) flashRarity(best.rarity);
   App.openConquest(Array.from(agg.values()));
 };
 
@@ -2689,6 +3608,30 @@ App.init = function () {
   this.load();
   this.ensureShop();
   this.renderHome();
+  this.updateDevAccessUI();
+
+  const deckScreen = document.getElementById('screen-deck');
+  const deckSlots = document.getElementById('deckSlots');
+  let highlightedSlot = null;
+  function highlightSlot(slot) {
+    if (highlightedSlot === slot) return;
+    highlightedSlot?.classList.remove('deck-drop-target');
+    highlightedSlot = slot;
+    highlightedSlot?.classList.add('deck-drop-target');
+  }
+  TowerDrag.bind(deckScreen, {
+    canDrag: () => !deckScreen.classList.contains('hidden'),
+    locate: (tower, hit) => {
+      const hover = hit?.closest('[data-deck-slot]');
+      const length = this.state.deck.length;
+      const openSpace = length < DECK_SIZE && hit?.closest('.deck-panel');
+      const index = hover ? Math.min(Number(hover.dataset.deckSlot), length) : openSpace ? length : null;
+      highlightSlot(index === null ? null : deckSlots.children[index]);
+      return index;
+    },
+    clear: () => highlightSlot(null),
+    drop: (tower, index) => this.placeDeckTower(tower.id, index)
+  });
 
   document.getElementById('btnPlay').addEventListener('click', () => App.showCampaign());
   document.getElementById('btnModes').addEventListener('click', () => App.showModes());
@@ -2701,6 +3644,20 @@ App.init = function () {
     App.showScreen('summon');
     App.renderSummon();
   });
+  const btnCrystals = document.getElementById('btnCrystals');
+  if (btnCrystals) btnCrystals.addEventListener('click', () => App.showCrystals());
+  const btnLevelRewards = document.getElementById('btnLevelRewards');
+  btnLevelRewards.addEventListener('click', () => App.openLevelRewards());
+  const levelRewardsModal = document.getElementById('levelRewardsModal');
+  document.getElementById('btnLevelRewardsClose').addEventListener('click', () => levelRewardsModal.close());
+  levelRewardsModal.addEventListener('close', () => btnLevelRewards.focus());
+  levelRewardsModal.addEventListener('click', (event) => {
+    if (event.target !== levelRewardsModal) return;
+    const bounds = levelRewardsModal.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      levelRewardsModal.close();
+    }
+  });
   const btnShop = document.getElementById('btnShop');
   if (btnShop) btnShop.addEventListener('click', () => {
     App.showScreen('shop');
@@ -2708,6 +3665,8 @@ App.init = function () {
   });
   const btnExchange = document.getElementById('btnExchange');
   if (btnExchange) btnExchange.addEventListener('click', () => App.showExchange());
+  const btnVersions = document.getElementById('btnVersions');
+  if (btnVersions) btnVersions.addEventListener('click', () => App.showVersions());
   document.getElementById('btnSettings').addEventListener('click', () => this.showSettings());
   document.getElementById('btnPauseSettings').addEventListener('click', () => this.showSettings(true));
   document.getElementById('btnSettingsBack').addEventListener('click', () => this.closeSettings());
@@ -2747,6 +3706,17 @@ App.init = function () {
   const btnExCoins = document.getElementById('btnExCoinsToGold');
   if (btnExCoins) btnExCoins.addEventListener('click', () => App.exchangeCoinsToGold());
 
+  const devCodeForm = document.getElementById('devCodeForm');
+  if (devCodeForm) devCodeForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    App.submitDevCode();
+  });
+  document.getElementById('devCodeInput').addEventListener('input', (event) => {
+    event.target.removeAttribute('aria-invalid');
+    App.setDevCodeMsg('', '');
+  });
+  const btnOpenDevFromSettings = document.getElementById('btnOpenDevFromSettings');
+  if (btnOpenDevFromSettings) btnOpenDevFromSettings.addEventListener('click', () => App.openDevPanel());
   const btnDev = document.getElementById('btnDev');
   if (btnDev) btnDev.addEventListener('click', () => App.openDevPanel());
   const btnDevSave = document.getElementById('btnDevSave');
