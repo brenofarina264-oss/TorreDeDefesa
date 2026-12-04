@@ -110,7 +110,7 @@ const TOWER_CATALOG = [
   { id: 'd05', name: 'Ômega',         rarity: 'divino',  cost: 1400, range: 220, damage: 600, rate: 0.8, projSpeed: 600, color: '#fca5a5', splash: 140, burn: 50, burnDur: 4.0, slow: 0.2, slowDur: 3.0, mapDamage: true, desc: 'A torre suprema: dano no mapa inteiro.' },
 
   // Exclusivas de Raid (nao aparecem na roleta)
-  { id: 'rei01', name: 'Rei Soberano',    rarity: 'rei',       cost: 900,  range: 180, damage: 120, rate: 1.1, projSpeed: 520, color: '#ffd166', splash: 60, burn: 15, burnDur: 2.5, desc: 'Torre exclusiva da Raid Terra. Poder de um rei.' },
+  { id: 'rei01', name: 'Rei Soberano',    rarity: 'rei',       cost: 1100, range: 180, damage: 120, rate: 1.1, projSpeed: 520, color: '#ffd166', splash: 60, burn: 15, burnDur: 2.5, desc: 'Torre exclusiva da Raid Terra. Poder de um rei.' },
   { id: 'cel01', name: 'Aurora Celestial',rarity: 'celestial', cost: 1500, range: 200, damage: 500, rate: 1.4, projSpeed: 700, color: '#c7d2fe', splash: 90, chain: 6, chainRange: 120, slow: 0.2, slowDur: 2.0, desc: 'Torre exclusiva do Universo: dano divino das estrelas.' }
 ];
 

@@ -2,11 +2,34 @@
 
 /* ---------------------------- Histórico de versões --------------------- */
 
+const REWARD_CODES = {
+  'update 0.1.3': { gems: 180, coins: 80, crystals: 8 },
+  ajustes: { coins: 70, gold: 350 },
+  feed: { coins: 50, food: { apple: 6, bread: 3 } }
+};
+
 const GAME_VERSIONS = [
+  {
+    id: 'beta-0-1-3',
+    version: 'Beta 0.1.3',
+    tag: 'ATUAL',
+    date: '04/12/2026',
+    title: 'Raids, alimentos e códigos de recompensa',
+    summary: 'A arena mostra o modo e seus saldos. As Raids ganharam chefes mais fortes, a Loja vende alimentos e as cartas evoluem até o nível 200.',
+    changes: [
+      { title: 'Raids de 10 ondas mais difíceis', text: 'Chefes mais resistentes e reforços mais frequentes. Terra tem 58.000 de vida no chefe final e rende 10 cristais. Universo tem 235.000 de vida no chefe final, um minichefe a mais e rende 24 cristais.' },
+      { title: 'Extração da Grécia', text: 'A vida inicial, o crescimento por onda e a dificuldade aumentam os cristais da vitória. Veja a quantidade na prévia ao configurar a partida.' },
+      { title: 'Alimentos para as torres', text: 'Os cinco alimentos anteriores têm estoque dobrado. O Bolo Supremo dá 12.000 XP e tem cinco unidades por reposição. Compre com moedas e alimente suas cartas em Meu Deck. A Loja repõe os alimentos a cada 10 minutos.' },
+      { title: 'Dano e evolução das cartas', text: 'As raridades avançadas ganharam um salto maior de poder. Rei Soberano e Aurora Celestial ganharam dano, e o Rei custa 1.100 de ouro na arena. O nível máximo das cartas subiu para 200. Estudiosa dá +50% de XP, e Prodígio dobra o XP de partidas e alimentos.' },
+      { title: 'Três passivas Anômalas', text: 'Singularidade multiplica o dano por 10. Pulso Estelar dá dano ×4 e cadência ×2,5. Horizonte Absoluto dá dano ×7 e alcance +85%. As três compartilham 0,1% de chance por giro elegível e limitam a torre a uma casa.' },
+      { title: 'Passivas de economia', text: 'Econômica reduz o custo em 40% e o dano em 30%. Frugal reduz o custo em 60% e o dano em 50%. O custo também é aplicado às fusões e à revenda.' },
+      { title: 'Gemas no Infinito e em contratos', text: 'O Infinito rende de 2 a 32 gemas por onda concluída. Os três contratos diários da tela inicial rendem até 300 gemas por objetivos de Campanha, Infinito e Raid.' }
+    ],
+    codes: Object.keys(REWARD_CODES)
+  },
   {
     id: 'beta-0-1-2',
     version: 'Beta 0.1.2',
-    tag: 'ATUAL',
     date: '04/12/2026',
     title: 'Chances das passivas e limites na arena',
     summary: 'Consulte as chances antes de girar em Cristais e combine cartas diferentes para defender a arena.',

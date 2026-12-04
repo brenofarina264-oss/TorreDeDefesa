@@ -4,16 +4,16 @@
 
 const PASSIVE_CHANCE_PERCENT = 10;
 
-const PASSIVE_RARITY_WEIGHTS = { comum: 58, raro: 28, epico: 11, lendario: 3 };
+const PASSIVE_RARITY_WEIGHTS = { comum: 580, raro: 280, epico: 110, lendario: 29, anomala: 1 };
 
-const PASSIVE_RARITY_ORDER = ['comum', 'raro', 'epico', 'lendario'];
-const PASSIVE_TOTAL_WEIGHT = PASSIVE_RARITY_ORDER.reduce((total, rarity) => total + (PASSIVE_RARITY_WEIGHTS[rarity] || 0), 0);
+const PASSIVE_RARITY_ORDER = Object.keys(PASSIVE_RARITY_WEIGHTS);
 
 const PASSIVE_RARITY_COLORS = {
   comum: '#9fb0cf',
   raro: '#4ade80',
   epico: '#a78bfa',
-  lendario: '#f472b6'
+  lendario: '#f472b6',
+  anomala: '#ffda84'
 };
 
 const PASSIVE_REROLL_COST = {
@@ -36,12 +36,15 @@ const PASSIVES = [
   { id: 'rage1', name: 'Rage 1', rarity: 'comum', mods: { damage: 0.08, rate: 0.08 }, desc: '+8% de dano e +8% de cadência.' },
   { id: 'alcance1', name: 'Alcance 1', rarity: 'comum', mods: { range: 0.15 }, desc: '+15% de alcance.' },
   { id: 'foco1', name: 'Foco 1', rarity: 'comum', mods: { damage: 0.06, range: 0.08 }, desc: '+6% de dano e +8% de alcance.' },
+  { id: 'economica', name: 'Econômica', rarity: 'comum', mods: { cost: -0.40, damage: -0.30 }, desc: 'Custo de colocação −40% e dano −30%.' },
 
   { id: 'forca2', name: 'Força 2', rarity: 'raro', mods: { damage: 0.40 }, desc: '+40% de dano.' },
   { id: 'rapidez2', name: 'Rapidez 2', rarity: 'raro', mods: { rate: 0.24 }, desc: '+24% de cadência.' },
   { id: 'rage2', name: 'Rage 2', rarity: 'raro', mods: { damage: 0.18, rate: 0.14 }, desc: '+18% de dano e +14% de cadência.' },
   { id: 'mira2', name: 'Mira 2', rarity: 'raro', mods: { damage: 0.10, range: 0.30 }, desc: '+10% de dano e +30% de alcance.' },
   { id: 'guardiao2', name: 'Guardião 2', rarity: 'raro', mods: { rate: 0.08, range: 0.20 }, desc: '+8% de cadência e +20% de alcance.' },
+  { id: 'frugal', name: 'Frugal', rarity: 'raro', mods: { cost: -0.60, damage: -0.50 }, desc: 'Custo de colocação −60% e dano −50%.' },
+  { id: 'estudiosa', name: 'Estudiosa', rarity: 'raro', mods: { xp: 0.50 }, desc: '+50% de XP de partidas e alimentos para esta carta.' },
 
   { id: 'forca3', name: 'Força 3', rarity: 'epico', mods: { damage: 0.65 }, desc: '+65% de dano.' },
   { id: 'rapidez3', name: 'Rapidez 3', rarity: 'epico', mods: { rate: 0.38 }, desc: '+38% de cadência.' },
@@ -49,13 +52,18 @@ const PASSIVES = [
   { id: 'mestre', name: 'Mestre das Bênçãos', rarity: 'epico', mods: { damage: 0.35, rate: 0.20, range: 0.12 }, desc: '+35% de dano, +20% de cadência e +12% de alcance.' },
   { id: 'berserker', name: 'Berserker', rarity: 'epico', mods: { damage: 0.80, range: -0.15 }, desc: '+80% de dano e -15% de alcance.' },
   { id: 'estrategista', name: 'Estrategista', rarity: 'epico', mods: { damage: -0.10, rate: 0.25, range: 0.35 }, desc: '+25% de cadência, +35% de alcance e -10% de dano.' },
+  { id: 'prodigio', name: 'Prodígio', rarity: 'epico', mods: { xp: 1 }, desc: 'XP de partidas e alimentos em dobro para esta carta.' },
 
   { id: 'anjo', name: 'Anjo', rarity: 'lendario', mods: { damage: 1.00, rate: 0.50, range: -0.10 }, desc: '+100% de dano, +50% de cadência e -10% de alcance.' },
   { id: 'tita', name: 'Titã', rarity: 'lendario', mods: { damage: 1.30, rate: -0.15, range: 0.10 }, desc: '+130% de dano, +10% de alcance e -15% de cadência.' },
   { id: 'atirador', name: 'Atirador', rarity: 'lendario', mods: { damage: 0.70, rate: -0.25, range: 0.55 }, desc: '+70% de dano, +55% de alcance e -25% de cadência.' },
   { id: 'fenix', name: 'Fênix', rarity: 'lendario', mods: { damage: 0.85, rate: 0.30 }, desc: '+85% de dano e +30% de cadência.' },
   { id: 'tempestade', name: 'Tempestade', rarity: 'lendario', mods: { damage: 0.45, rate: 0.45, range: 0.12 }, desc: '+45% de dano, +45% de cadência e +12% de alcance.' },
-  { id: 'colosso', name: 'Colosso', rarity: 'lendario', mods: { damage: 1.60, rate: -0.25, range: -0.08 }, desc: '+160% de dano, -8% de alcance e -25% de cadência.' }
+  { id: 'colosso', name: 'Colosso', rarity: 'lendario', mods: { damage: 1.60, rate: -0.25, range: -0.08 }, desc: '+160% de dano, -8% de alcance e -25% de cadência.' },
+
+  { id: 'singularidade', name: 'Singularidade', rarity: 'anomala', mods: { damage: 9 }, tileLimit: 1, desc: 'Dano ×10. Limite de 1 casa por arena.' },
+  { id: 'pulsoestelar', name: 'Pulso Estelar', rarity: 'anomala', mods: { damage: 3, rate: 1.5 }, tileLimit: 1, desc: 'Dano ×4 e cadência ×2,5. Limite de 1 casa por arena.' },
+  { id: 'horizonteabsoluto', name: 'Horizonte Absoluto', rarity: 'anomala', mods: { damage: 6, range: 0.85 }, tileLimit: 1, desc: 'Dano ×7 e alcance +85%. Limite de 1 casa por arena.' }
 ];
 
 const PASSIVE_BY_ID = {};
@@ -65,9 +73,16 @@ function passiveColor(passive) {
   return passive ? (PASSIVE_RARITY_COLORS[passive.rarity] || '#9fb0cf') : '#9fb0cf';
 }
 
-function passiveRollPool(rarity, excludeId) {
-  const group = PASSIVES.filter((passive) => passive.rarity === rarity);
-  const available = group.filter((passive) => passive.id !== excludeId);
-  if (available.length) return available;
-  return group.length ? group : PASSIVES;
+function passiveFitsTower(passive, tower) {
+  return !tower || tower.damage > 0 || !(passive.tileLimit || passive.mods.cost);
+}
+
+function passiveRollGroups(tower, excludeId) {
+  const groups = PASSIVE_RARITY_ORDER.map((rarity) => {
+    const catalog = PASSIVES.filter((passive) => passive.rarity === rarity);
+    const pool = catalog.filter((passive) => passive.id !== excludeId && passiveFitsTower(passive, tower));
+    return { rarity, catalog, pool, weight: pool.length ? PASSIVE_RARITY_WEIGHTS[rarity] : 0 };
+  });
+  const total = groups.reduce((sum, group) => sum + group.weight, 0);
+  return { groups, total };
 }

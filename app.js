@@ -6,10 +6,12 @@ const DECK_SIZE = 6;
 const WHEEL_REFRESH_MS = 10 * 60 * 1000;
 const PHASES_PER_WORLD = 6;
 const WAVES_PER_PHASE = 15;
+const RAID_WAVES = 10;
 const EXTRACTION_WAVES = 50;
 const EXTRACTION_START_HP_MAX = 8;
 const EXTRACTION_GROWTH_MAX = 20;
-const EVO_MAX_LEVEL = 100;
+const EVO_MAX_LEVEL = 200;
+const ORIGINAL_TOWER_CAP = 100;
 const BALANCE_VERSION = 2;
 
 const SHINY_CHANCE_PERCENT = 0.5;
@@ -17,9 +19,9 @@ const SHINY_DAMAGE_MULT = 2;
 const SHINY_XP_MULT = 2;
 
 const RARITY_DPS = {
-  comum: 25, raro: 41, epico: 66, lendario: 105,
-  mitico: 157, mestre: 226, lenda: 325, secreto: 455, divino: 640,
-  rei: 238, celestial: 690
+  comum: 25, raro: 46, epico: 84, lendario: 154,
+  mitico: 275, mestre: 485, lenda: 850, secreto: 1490, divino: 2550,
+  rei: 2050, celestial: 4750
 };
 
 const LEGACY_XP_START = {
@@ -64,15 +66,19 @@ const RARITY_AVG_DPS = (() => {
 const RAID_WORLDS = {
   terra: {
     id: 'terra', name: 'Terra', color: '#4ade80',
-    hpMult: 1, gems: 100, coins: 95, gold: 180, repeatReward: 0.27,
+    mobScale: 1.65, bossHp: 58000, bossArmor: 0.34, bossSpeed: 29, summonInterval: 2.65,
+    crystals: 10, startingGold: 650, waveGold: 28,
+    gems: 100, coins: 95, gold: 180, repeatReward: 0.27,
     drop: 'rei01', dropChance: 1,
-    desc: 'O Colosso invoca lacaios. Vencer garante Rei Soberano. A primeira vitória rende mais recursos.'
+    desc: 'O Colosso comanda a defesa da Terra e invoca lacaios na onda final.'
   },
   universo: {
     id: 'universo', name: 'Universo', color: '#a78bfa',
-    hpMult: 3.4, gems: 210, coins: 220, gold: 420, repeatReward: 0.42,
+    mobScale: 2.55, bossHp: 235000, bossArmor: 0.39, bossSpeed: 31, summonInterval: 1.95,
+    crystals: 24, startingGold: 1450, waveGold: 52,
+    gems: 210, coins: 220, gold: 420, repeatReward: 0.42,
     drop: 'cel01', dropChance: 0.14,
-    desc: 'O chefe invoca planetas e inimigos blindados. A vitória tem 14% de chance de conceder Aurora Celestial.'
+    desc: 'Enfrente planetas e inimigos blindados. O chefe invoca reforços durante a onda final.'
   }
 };
 
@@ -156,6 +162,21 @@ const RELIC_CATALOG = (() => {
 
 /* Loja rotativa: min 4, max 16, +4 a cada 10 minutos */
 const SHOP_REFRESH_MS = 10 * 60 * 1000;
+const FOODS = [
+  { id: 'apple', name: 'Maçã', icon: '🍎', xp: 150, price: 4, stock: 48, color: '#ffa4ab' },
+  { id: 'bread', name: 'Pão', icon: '🍞', xp: 400, price: 9, stock: 36, color: '#ffd49a' },
+  { id: 'soup', name: 'Sopa', icon: '🥣', xp: 950, price: 18, stock: 24, color: '#93e8c6' },
+  { id: 'roast', name: 'Assado', icon: '🍗', xp: 2100, price: 32, stock: 16, color: '#f1b095' },
+  { id: 'feast', name: 'Banquete', icon: '🍱', xp: 4200, price: 55, stock: 10, color: '#cbb3ff' },
+  { id: 'supreme', name: 'Bolo Supremo', icon: '🎂', xp: 12000, price: 145, stock: 5, color: '#ffda84' }
+];
+const FOOD_BY_ID = Object.fromEntries(FOODS.map((food) => [food.id, food]));
+const DAILY_CONTRACTS = [
+  { id: 'campaign', name: 'Vença 2 fases da campanha', goal: 2, gems: 60 },
+  { id: 'endless', name: 'Conclua 20 ondas no Infinito', goal: 20, gems: 90 },
+  { id: 'raid', name: 'Vença uma Raid', goal: 1, gems: 150 }
+];
+const DAILY_CONTRACT_BY_ID = Object.fromEntries(DAILY_CONTRACTS.map((contract) => [contract.id, contract]));
 const SHOP_MIN = 4;
 const SHOP_MAX = 16;
 const SHOP_BATCH = 4;
@@ -179,9 +200,9 @@ const DIFFICULTIES_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d])
 const DIFF_RANK = { normal: 1, dificil: 2, extremo: 3, hardcore: 4 };
 
 const MODES = [
-  { id: 'endless', name: 'Infinito', color: '#38bdf8', extra: 'Recompensas por ondas', desc: 'Sobreviva a ondas sem fim, com um chefe a cada 10 ondas. Quanto mais longe, maior a recompensa.' },
-  { id: 'raid', name: 'Raid', color: '#c026d3', extra: 'Terra x Universo', desc: 'Enfrente um chefe colossal que invoca lacaios. Escolha Terra (Rei Soberano garantido) ou Universo (14% de chance de Aurora Celestial).' },
-  { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · Gemas em massa', desc: 'Modo de alto risco e alta recompensa. Escolha a vida inicial dos inimigos e a escala de força por onda: quanto maior o desafio e a dificuldade, mais gemas, moedas e ouro você recebe ao concluir as 50 ondas.' },
+  { id: 'endless', name: 'Infinito', color: '#38bdf8', extra: 'Gemas por onda concluída', desc: 'Sobreviva a ondas sem fim, com um chefe a cada 10 ondas. A recompensa por onda aumenta conforme você avança.' },
+  { id: 'raid', name: 'Raid', color: '#c026d3', extra: '10 ondas · Terra ou Universo', desc: 'Defenda a arena por 10 ondas e derrote o chefe final para ganhar cristais e disputar torres exclusivas.' },
+  { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · Cristais e gemas', desc: 'Ajuste a vida inicial dos inimigos e o crescimento por onda. Quanto maior o desafio, mais recursos você recebe ao vencer as 50 ondas.' },
   { id: 'training', name: 'Treinamento', color: '#4ade80', extra: 'Ouro infinito · Sem XP de cartas', desc: 'Teste torres livremente nos alvos fixos ou em ondas infinitas. Não concede XP de cartas.' }
 ];
 const MODES_BY_ID = Object.fromEntries(MODES.map((m) => [m.id, m]));
@@ -208,6 +229,10 @@ const DEFAULT_SAVE = {
   relicSlots: {},
   nextRelicId: 1,
   shop: null,
+  foodInventory: {},
+  foodPurchases: null,
+  redeemedCodes: [],
+  dailyContracts: null,
   wheelChances: null,
   progress: { unlocked: { '0-0': true }, best: {}, firstClears: {} }
 };
@@ -242,16 +267,24 @@ function xpForLevel(rarity, level) {
   return Math.round(start * Math.pow(lv, 1.25));
 }
 
-function levelFromXp(xp, rarity) {
-  let lvl = 1;
-  let rem = Math.max(0, xp || 0);
-  while (lvl < EVO_MAX_LEVEL) {
-    const need = xpForLevel(rarity, lvl);
-    if (rem < need) break;
-    rem -= need;
-    lvl++;
+const TOWER_XP_THRESHOLDS = Object.fromEntries(Object.keys(RARITIES).map((rarity) => {
+  const thresholds = [0, 0];
+  for (let level = 1; level < EVO_MAX_LEVEL; level++) {
+    thresholds.push(thresholds[level] + xpForLevel(rarity, level));
   }
-  return lvl;
+  return [rarity, thresholds];
+}));
+
+function levelFromXp(xp, rarity) {
+  const thresholds = TOWER_XP_THRESHOLDS[rarity];
+  let low = 1;
+  let high = EVO_MAX_LEVEL;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (xp >= thresholds[middle]) low = middle;
+    else high = middle - 1;
+  }
+  return low;
 }
 
 function damageMultiplierForLevel(level) {
@@ -281,7 +314,7 @@ function migrateEvolution(evolution, fromVersion) {
     const rarity = towerRarity(id);
     let remaining = xp;
     let converted = 0;
-    for (let level = 1; level < EVO_MAX_LEVEL; level++) {
+    for (let level = 1; level < ORIGINAL_TOWER_CAP; level++) {
       const oldCost = legacyXpCost(fromVersion, rarity, level);
       const newCost = xpForLevel(rarity, level);
       if (remaining < oldCost) {
@@ -299,7 +332,7 @@ function migrateEvolution(evolution, fromVersion) {
 
 function startingGoldFor(config) {
   if (config.mode === 'training') return 999999;
-  if (config.mode === 'raid') return config.raidWorld === 'universo' ? 1100 : 550;
+  if (config.mode === 'raid') return (RAID_WORLDS[config.raidWorld] || RAID_WORLDS.terra).startingGold;
   if (config.mode === 'extraction') return 390;
   if (config.mode === 'endless') return 235;
   const world = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(Number(config.world) || 0)));
@@ -308,6 +341,28 @@ function startingGoldFor(config) {
 
 function diffName(id) {
   return (DIFFICULTIES_BY_ID[id] || DIFFICULTIES_BY_ID.normal).name;
+}
+
+function normalizeFoodCounts(raw) {
+  const counts = {};
+  for (const { id } of FOODS) {
+    const amount = raw?.[id];
+    if (Number.isSafeInteger(amount) && amount > 0) counts[id] = amount;
+  }
+  return counts;
+}
+
+function normalizeDailyContracts(raw) {
+  if (typeof raw?.day !== 'string') return null;
+  const counts = {};
+  for (const { id, goal } of DAILY_CONTRACTS) {
+    const count = raw.counts?.[id];
+    if (Number.isSafeInteger(count) && count > 0) counts[id] = Math.min(goal, count);
+  }
+  const claimed = Array.isArray(raw.claimed)
+    ? [...new Set(raw.claimed.filter((id) => Object.hasOwn(DAILY_CONTRACT_BY_ID, id) && counts[id] === DAILY_CONTRACT_BY_ID[id].goal))]
+    : [];
+  return { day: raw.day, counts, claimed };
 }
 
 function normalizeRelic(raw, legacy = false) {
@@ -448,7 +503,7 @@ App.load = function () {
     if (data.passives && typeof data.passives === 'object') {
       for (const id of Object.keys(data.passives)) {
         const pid = data.passives[id];
-        if (owned.includes(id) && PASSIVE_BY_ID[pid]) passives[id] = pid;
+        if (owned.includes(id) && PASSIVE_BY_ID[pid] && passiveFitsTower(PASSIVE_BY_ID[pid], TOWER_BY_ID[id])) passives[id] = pid;
       }
     }
     const passiveLocks = {};
@@ -486,13 +541,21 @@ App.load = function () {
       relicSlots: (data.relicSlots && typeof data.relicSlots === 'object') ? data.relicSlots : {},
       nextRelicId,
       shop,
+      foodInventory: normalizeFoodCounts(data.foodInventory),
+      foodPurchases: Number.isSafeInteger(data.foodPurchases?.period)
+        ? { period: data.foodPurchases.period, counts: normalizeFoodCounts(data.foodPurchases.counts) }
+        : null,
+      redeemedCodes: Array.isArray(data.redeemedCodes)
+        ? [...new Set(data.redeemedCodes.filter((code) => Object.hasOwn(REWARD_CODES, code)))]
+        : [],
+      dailyContracts: normalizeDailyContracts(data.dailyContracts),
       wheelChances,
       progress: { unlocked, best, firstClears }
     };
     this.state.deck = clampDeck(this.state.deck, this.state.owned);
     if (legacyBalance && !this.state.owned.some((id) => {
       const tower = TOWER_BY_ID[id];
-      return tower.damage > 0 && tower.cost <= startingGoldFor({ mode: 'campaign' });
+      return tower.damage > 0 && this.getTowerCost(tower) <= startingGoldFor({ mode: 'campaign' });
     })) {
       this.state.owned.push('c01');
       if (this.state.deck.length < DECK_SIZE) this.state.deck.unshift('c01');
@@ -518,7 +581,7 @@ App.canStartWithDeck = function (config) {
   const deck = this.getDeck();
   if (config.mode === 'training') return deck.length > 0;
   const gold = startingGoldFor(config);
-  return deck.some((tower) => tower.damage > 0 && tower.cost <= gold);
+  return deck.some((tower) => tower.damage > 0 && this.getTowerCost(tower) <= gold);
 };
 
 App.isShiny = function (id) {
@@ -536,6 +599,15 @@ App.getTowerPassive = function (id) {
   return pid ? PASSIVE_BY_ID[pid] : null;
 };
 
+App.getTowerCost = function (def) {
+  const discount = this.getTowerPassive(def.id)?.mods.cost || 0;
+  return Math.max(1, Math.round(def.cost * (1 + discount)));
+};
+
+App.getTowerXpMultiplier = function (id) {
+  return 1 + (this.getTowerPassive(id)?.mods.xp || 0);
+};
+
 App.isPassiveLocked = function (id) {
   return !!(this.state.passiveLocks && this.state.passiveLocks[id]);
 };
@@ -544,15 +616,14 @@ App.passiveRerollCost = function (id) {
   return PASSIVE_REROLL_COST[towerRarity(id)] || 1;
 };
 
-App.rollPassive = function (excludeId) {
-  let roll = Math.random() * PASSIVE_TOTAL_WEIGHT;
-  let rarity = PASSIVE_RARITY_ORDER[0];
-  for (const r of PASSIVE_RARITY_ORDER) {
-    roll -= PASSIVE_RARITY_WEIGHTS[r] || 0;
-    if (roll <= 0) { rarity = r; break; }
+App.rollPassive = function (tower, excludeId) {
+  const { groups, total } = passiveRollGroups(tower, excludeId);
+  let roll = Math.random() * total;
+  for (const { pool, weight } of groups) {
+    if (roll < weight) return pool[Math.floor(Math.random() * pool.length)].id;
+    roll -= weight;
   }
-  const pool = passiveRollPool(rarity, excludeId);
-  return pool[Math.floor(Math.random() * pool.length)].id;
+  return null;
 };
 
 App.grantTower = function (tower, opts) {
@@ -561,7 +632,8 @@ App.grantTower = function (tower, opts) {
   }
   opts = opts || {};
   const wantShiny = !!opts.shiny;
-  const newPassiveId = opts.passiveId && PASSIVE_BY_ID[opts.passiveId] ? opts.passiveId : null;
+  const newPassive = PASSIVE_BY_ID[opts.passiveId];
+  const newPassiveId = newPassive && passiveFitsTower(newPassive, tower) ? newPassive.id : null;
   if (!Array.isArray(this.state.shiny)) this.state.shiny = [];
   if (!this.state.passives || typeof this.state.passives !== 'object') this.state.passives = {};
   if (!this.state.passiveLocks || typeof this.state.passiveLocks !== 'object') this.state.passiveLocks = {};
@@ -723,7 +795,7 @@ App.tickShop = function () {
 /* ---------------------------- Evolução --------------------------------- */
 
 App.getEvoXp = function (id) {
-  return this.state.evolution[id] || 0;
+  return Math.max(0, Number(this.state.evolution[id]) || 0);
 };
 
 App.getTowerLevel = function (id) {
@@ -735,8 +807,7 @@ App.getEvoInfo = function (id) {
   const xp = this.getEvoXp(id);
   const level = levelFromXp(xp, rarity);
   const need = xpForLevel(rarity, level);
-  let rem = xp;
-  for (let l = 1; l < level; l++) rem -= xpForLevel(rarity, l);
+  const rem = xp - TOWER_XP_THRESHOLDS[rarity][level];
   const max = level >= EVO_MAX_LEVEL;
   return {
     xp,
@@ -751,12 +822,12 @@ App.getEvoInfo = function (id) {
 
 App.getTowerStats = function (def) {
   const level = this.getTowerLevel(def.id);
-  const progress = (level - 1) / (EVO_MAX_LEVEL - 1);
+  const progress = (level - 1) / (ORIGINAL_TOWER_CAP - 1);
   const bonus = this.getRelicBonus(def.id);
   let baseDamage = 0;
   if (def.workshop?.version === 2) {
     const power = def.workshop.power;
-    baseDamage = def.damage * (power.min === power.max ? power.min : 1);
+    baseDamage = def.damage * (power.min === power.max ? power.min : 1) * RARITY_DPS.raro / 41;
   } else if (def.damage > 0 && def.rate > 0) {
     const avg = RARITY_AVG_DPS[def.rarity];
     const attackBias = Math.sqrt((def.damage * def.rate) / avg);
@@ -789,8 +860,10 @@ App.getTowerStats = function (def) {
   };
 };
 
-// Aplica a recompensa de XP concedida ao final da partida. Cada torre usada
-// recebe o valor cheio (torres shiny recebem o dobro).
+function remainingTowerXp(id, currentXp) {
+  return Math.max(0, TOWER_XP_THRESHOLDS[towerRarity(id)][EVO_MAX_LEVEL] - currentXp);
+}
+
 App.applyMatchXp = function (ids, amount) {
   const result = { totalXp: 0, leveled: [], perTower: {} };
   const base = Math.max(0, Math.round(amount || 0));
@@ -799,11 +872,13 @@ App.applyMatchXp = function (ids, amount) {
   for (const id of unique) {
     const rarity = towerRarity(id);
     const shiny = this.isShiny(id);
-    const xp = Math.round(base * (shiny ? SHINY_XP_MULT : 1));
+    const currentXp = this.getEvoXp(id);
+    const attemptedXp = Math.round(base * (shiny ? SHINY_XP_MULT : 1) * this.getTowerXpMultiplier(id));
+    const xp = Math.min(attemptedXp, remainingTowerXp(id, currentXp));
     if (xp <= 0) continue;
-    const before = levelFromXp(this.getEvoXp(id), rarity);
-    this.state.evolution[id] = this.getEvoXp(id) + xp;
-    const after = levelFromXp(this.state.evolution[id], rarity);
+    const before = levelFromXp(currentXp, rarity);
+    this.state.evolution[id] = currentXp + xp;
+    const after = levelFromXp(currentXp + xp, rarity);
     result.totalXp += xp;
     result.perTower[id] = { xp, before, after, shiny };
     if (after > before) result.leveled.push({ id, from: before, to: after });
@@ -944,6 +1019,66 @@ App.openLevelRewards = function () {
   list.scrollTop = firstPending.offsetTop;
 };
 
+App.getDailyContracts = function (now = new Date()) {
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+  const saved = this.state.dailyContracts;
+  return saved?.day === day ? saved : { day, counts: {}, claimed: [] };
+};
+
+App.recordDailyContract = function (id) {
+  if (!Object.hasOwn(DAILY_CONTRACT_BY_ID, id)) return;
+  const task = DAILY_CONTRACT_BY_ID[id];
+  const today = this.getDailyContracts();
+  const count = today.counts[id] || 0;
+  if (count >= task.goal) return;
+  const state = { ...this.state, dailyContracts: { ...today, counts: { ...today.counts, [id]: count + 1 } } };
+  if (this.save(state)) this.state = state;
+};
+
+App.claimDailyContract = function (id) {
+  const task = Object.hasOwn(DAILY_CONTRACT_BY_ID, id) ? DAILY_CONTRACT_BY_ID[id] : null;
+  const today = this.getDailyContracts();
+  if (!task || (today.counts[id] || 0) < task.goal) return { error: 'Conclua o objetivo para resgatar as gemas.' };
+  if (today.claimed.includes(id)) return { error: 'Este contrato já foi resgatado hoje.' };
+  const state = {
+    ...this.state,
+    gems: this.state.gems + task.gems,
+    dailyContracts: { ...today, claimed: [...today.claimed, id] }
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar o resgate.' };
+  this.state = state;
+  this.renderHome();
+  return { gems: task.gems };
+};
+
+App.renderDailyBadge = function () {
+  const today = this.getDailyContracts();
+  const pending = DAILY_CONTRACTS.filter(({ id, goal }) => today.counts[id] === goal && !today.claimed.includes(id)).length;
+  const badge = document.getElementById('dailyContractBadge');
+  badge.dataset.day = today.day;
+  badge.textContent = pending ? pending + ' para resgatar' : today.claimed.length + '/' + DAILY_CONTRACTS.length + ' resgatados';
+  badge.classList.toggle('available', pending > 0);
+};
+
+App.renderDailyContracts = function () {
+  const today = this.getDailyContracts();
+  const list = document.getElementById('dailyContractList');
+  list.dataset.day = today.day;
+  list.innerHTML = DAILY_CONTRACTS.map(({ id, name, goal, gems }) => {
+    const count = today.counts[id] || 0;
+    const claimed = today.claimed.includes(id);
+    const available = !claimed && count >= goal;
+    const status = available
+      ? '<button type="button" class="btn btn-green level-reward-status" data-contract="' + id + '">Resgatar</button>'
+      : '<span class="level-reward-status">' + (claimed ? 'Resgatado' : count + ' / ' + goal) + '</span>';
+    return '<article class="level-reward-row contract-row' + (available ? ' available' : '') + (claimed ? ' claimed' : '') + '">' +
+      '<div class="level-reward-info"><div class="level-reward-name">' + name + '</div>' +
+        '<div class="level-reward-desc">' + gems + ' gemas</div>' +
+        '<progress class="hlc-bar" max="' + goal + '" value="' + count + '" aria-label="' + name + '"></progress></div>' +
+      status + '</article>';
+  }).join('');
+};
+
 /* ---------------------------- Navegação -------------------------------- */
 
 const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'crystals', 'shop', 'exchange', 'settings', 'versions', 'results', 'game'];
@@ -1071,6 +1206,9 @@ App.renderVersions = function (versionId) {
     '<div class="version-change"><h4>' + c.title + '</h4><p>' + c.text + '</p></div>'
   ).join('');
   const notes = (current.notes || []).map((n) => '<li>' + n + '</li>').join('');
+  const codes = (current.codes || []).map((code) =>
+    '<li><code>' + code + '</code><span>' + describeCodeReward(REWARD_CODES[code]) + '</span></li>'
+  ).join('');
 
   detail.innerHTML =
     '<div class="version-head">' +
@@ -1081,6 +1219,7 @@ App.renderVersions = function (versionId) {
     '</div>' +
     '<p class="version-summary">' + current.summary + '</p>' +
     '<div class="version-changes">' + changes + '</div>' +
+    (codes ? '<section class="version-codes"><h4>Códigos de recompensa</h4><p>Resgate em Configurações, no campo Código de acesso.</p><ul>' + codes + '</ul></section>' : '') +
     (notes ? '<div class="version-notes"><h4>Observações</h4><ul>' + notes + '</ul></div>' : '');
 };
 
@@ -1088,6 +1227,7 @@ App.renderHome = function () {
   document.getElementById('homeGems').textContent = this.state.gems.toLocaleString('pt-BR');
   document.getElementById('homeCoins').textContent = this.state.coins.toLocaleString('pt-BR');
   document.getElementById('homeGold').textContent = this.state.gold.toLocaleString('pt-BR');
+  this.renderDailyBadge();
 
   const playerInfo = this.getPlayerLevelInfo(this.state.playerXp);
   this.renderPlayerXp('homePlayer', playerInfo);
@@ -1438,6 +1578,7 @@ App.getExtractionRewards = function (startHp, growthPct, diffId) {
     gems,
     coins: Math.round(gems * 0.85),
     gold: Math.round(gems * 1.2),
+    crystals: Math.round(8 + (hp - 1) * 2 + growth * 80 + (DIFF_RANK[diff.id] - 1) * 4),
     finalHp
   };
 };
@@ -1584,7 +1725,9 @@ App.openRaidSelect = function () {
     btn.innerHTML =
       '<span class="dname">' + rw.name + '</span>' +
       '<span class="ddesc">' + rw.desc + '</span>' +
-      '<span class="ddesc">Drop: <b>' + (dropTower ? dropTower.name : '?') + '</b> (' + chance + ')</span>';
+      '<span class="ddesc">' + RAID_WAVES + ' ondas · Chefe com ' + rw.bossHp.toLocaleString('pt-BR') +
+        ' de vida e ' + Math.round(rw.bossArmor * 100) + '% de armadura</span>' +
+      '<span class="raid-prize"><b>' + rw.crystals + ' cristais por vitória</b> · ' + dropTower.name + ' (' + chance + ')</span>';
     btn.addEventListener('click', () => {
       App.hideRaidSelect();
       App.startMode('raid', { raidWorld: key });
@@ -1643,7 +1786,8 @@ App.renderExtractionSelect = function () {
       '<span class="ex-reward-item gems">Gemas <b>' + rw.gems + '</b></span>' +
       '<span class="ex-reward-item">Moedas <b>' + rw.coins + '</b></span>' +
       '<span class="ex-reward-item">Ouro <b>' + rw.gold + '</b></span>' +
-      '<span class="ex-reward-note">Multiplicador de vida na onda 50: ~' + rw.finalHp.toFixed(1) + 'x</span>';
+      '<span class="ex-reward-item crystals">Cristais <b>' + rw.crystals + '</b></span>' +
+      '<span class="ex-reward-note">Recompensas ao vencer 50 ondas · Vida final ~' + rw.finalHp.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '×</span>';
   }
 };
 
@@ -1692,6 +1836,157 @@ App.startConfiguredMatch = function (config) {
 };
 
 /* ---------------------------- Loja de reliquias ------------------------ */
+
+App.shopTab = 'relics';
+
+function foodShopWindow(purchases, now = Date.now()) {
+  const period = Math.floor(now / SHOP_REFRESH_MS);
+  return {
+    period,
+    counts: purchases?.period === period ? purchases.counts : {},
+    refreshAt: (period + 1) * SHOP_REFRESH_MS
+  };
+}
+
+function foodQuantityForm(food, maximum, action) {
+  const disabled = maximum === 0 ? ' disabled' : '';
+  return '<form class="food-quantity" data-food-id="' + food.id + '">' +
+    '<input name="amount" type="number" inputmode="numeric" min="1" max="' + Math.max(1, maximum) + '" value="1" required' +
+      ' aria-label="Quantidade de ' + food.name + '"' + disabled + '>' +
+    '<button type="submit" class="btn btn-green" aria-label="' + action + ' ' + food.name + '"' + disabled + '>' +
+      action + '</button></form>';
+}
+
+function foodStatus(id, message, success) {
+  const status = document.getElementById(id);
+  status.textContent = message;
+  status.className = 'summon-msg ' + (success ? 'good' : 'bad');
+}
+
+function focusFoodAction(listId, foodId, fallback) {
+  const form = document.getElementById(listId).querySelector('[data-food-id="' + foodId + '"]');
+  (form?.querySelector('button:enabled') || fallback).focus({ preventScroll: true });
+}
+
+App.selectShopTab = function (tab) {
+  this.shopTab = tab;
+  for (const button of document.querySelectorAll('[data-shop-tab]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.shopTab === tab));
+  }
+  document.getElementById('shopRelicsPanel').classList.toggle('hidden', tab !== 'relics');
+  document.getElementById('shopFoodPanel').classList.toggle('hidden', tab !== 'food');
+  this.renderShop();
+};
+
+App.renderFoodShop = function () {
+  const stock = foodShopWindow(this.state.foodPurchases);
+  const grid = document.getElementById('foodShop');
+  grid.dataset.period = stock.period;
+  grid.innerHTML = FOODS.map((food) => {
+    const remaining = Math.max(0, food.stock - (stock.counts[food.id] || 0));
+    const owned = this.state.foodInventory[food.id] || 0;
+    const maximum = Math.max(0, Math.min(remaining, Math.floor(this.state.coins / food.price)));
+    return '<article class="food-card" style="--food-color:' + food.color + '">' +
+      '<div class="food-art" aria-hidden="true">' + food.icon + '</div>' +
+      '<div class="food-heading"><h3>' + food.name + '</h3><b>+' + food.xp.toLocaleString('pt-BR') + ' XP</b></div>' +
+      '<p>' + food.price + ' moedas por unidade</p>' +
+      '<div class="food-stock"><span>Estoque <b>' + remaining + ' / ' + food.stock + '</b></span><span>Na bolsa <b>' + owned + '</b></span></div>' +
+      foodQuantityForm(food, maximum, remaining ? 'Comprar' : 'Esgotado') +
+    '</article>';
+  }).join('');
+  this.tickFoodShop();
+};
+
+App.tickFoodShop = function () {
+  if (this.shopTab !== 'food' || document.getElementById('screen-shop').classList.contains('hidden')) return;
+  const now = Date.now();
+  const { period, refreshAt } = foodShopWindow(this.state.foodPurchases, now);
+  if (document.getElementById('foodShop').dataset.period !== String(period)) {
+    this.renderFoodShop();
+    return;
+  }
+  const seconds = Math.ceil((refreshAt - now) / 1000);
+  document.getElementById('foodShopTimer').textContent =
+    String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+};
+
+App.buyFood = function (id, amount) {
+  if (!Object.hasOwn(FOOD_BY_ID, id) || !Number.isSafeInteger(amount) || amount < 1) return { error: 'Escolha uma quantidade válida.' };
+  const food = FOOD_BY_ID[id];
+  const { period, counts } = foodShopWindow(this.state.foodPurchases);
+  const purchased = counts[id] || 0;
+  if (amount + purchased > food.stock) return { error: 'O estoque disponível mudou. Confira a quantidade.' };
+  const cost = food.price * amount;
+  if (cost > this.state.coins) return { error: 'Moedas insuficientes para esta compra.' };
+  const state = {
+    ...this.state,
+    coins: this.state.coins - cost,
+    foodInventory: { ...this.state.foodInventory, [id]: (this.state.foodInventory[id] || 0) + amount },
+    foodPurchases: { period, counts: { ...counts, [id]: purchased + amount } }
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar a compra.' };
+  this.state = state;
+  return { food, amount, cost };
+};
+
+App.feedTower = function (towerId, foodId, amount) {
+  if (!this.state.owned.includes(towerId) || !Object.hasOwn(FOOD_BY_ID, foodId)) return { error: 'Torre ou alimento indisponível.' };
+  const stock = this.state.foodInventory[foodId] || 0;
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > stock) return { error: 'Quantidade indisponível na bolsa.' };
+  const food = FOOD_BY_ID[foodId];
+  const currentXp = this.getEvoXp(towerId);
+  const unitXp = Math.round(food.xp * this.getTowerXpMultiplier(towerId));
+  const remaining = remainingTowerXp(towerId, currentXp);
+  if (remaining === 0) return { error: 'Esta torre já chegou ao nível máximo.' };
+  if (amount > Math.ceil(remaining / unitXp)) return { error: 'Essa quantidade passa do necessário para o nível máximo.' };
+  const gained = Math.min(amount * unitXp, remaining);
+  const state = {
+    ...this.state,
+    foodInventory: { ...this.state.foodInventory, [foodId]: stock - amount },
+    evolution: { ...this.state.evolution, [towerId]: currentXp + gained }
+  };
+  const startLevel = this.getTowerLevel(towerId);
+  if (!this.save(state)) return { error: 'Não foi possível salvar o XP da torre.' };
+  this.state = state;
+  return { gained, startLevel, level: this.getTowerLevel(towerId) };
+};
+
+App.renderFeedTower = function (id) {
+  const tower = TOWER_BY_ID[id];
+  const info = this.getEvoInfo(id);
+  const remaining = remainingTowerXp(id, info.xp);
+  const multiplier = this.getTowerXpMultiplier(id);
+  document.getElementById('feedTowerName').textContent = tower.name + ' · Nível ' + info.level;
+  document.getElementById('feedTowerXp').textContent = info.max
+    ? 'Nível máximo'
+    : info.into.toLocaleString('pt-BR') + ' / ' + info.need.toLocaleString('pt-BR') + ' XP';
+  const progress = document.getElementById('feedTowerProgress');
+  progress.max = info.need;
+  progress.value = info.into;
+  const message = document.getElementById('feedTowerHint');
+  message.textContent = info.max ? '' : 'Escolha um alimento da bolsa para dar XP a esta carta.' +
+    (multiplier > 1 ? ' Bônus da passiva de +' + Math.round((multiplier - 1) * 100) + '% de XP.' : '');
+  const list = document.getElementById('feedFoodList');
+  const foodInBag = FOODS.filter(({ id }) => this.state.foodInventory[id] > 0);
+  list.innerHTML = foodInBag.length ? foodInBag.map((food) => {
+    const stock = this.state.foodInventory[food.id];
+    const unitXp = Math.round(food.xp * multiplier);
+    const maximum = Math.min(stock, Math.ceil(remaining / unitXp));
+    return '<div class="feed-food-row" style="--food-color:' + food.color + '">' +
+      '<span class="feed-food-icon" aria-hidden="true">' + food.icon + '</span>' +
+      '<div><strong>' + food.name + '</strong><small>+' + unitXp.toLocaleString('pt-BR') + ' XP · ' + stock + ' na bolsa</small></div>' +
+      foodQuantityForm(food, maximum, 'Dar') + '</div>';
+  }).join('') : '<p class="empty-note">Sua bolsa está vazia. Compre alimentos na Loja.</p>';
+};
+
+App.openFeedTower = function () {
+  const id = conquestState.towerId;
+  const dialog = document.getElementById('feedTowerDialog');
+  if (conquestState.mode !== 'deck' || !this.state.owned.includes(id) || dialog.open) return;
+  document.getElementById('feedMsg').textContent = '';
+  this.renderFeedTower(id);
+  dialog.showModal();
+};
 
 App.setShopMsg = function (text, cls) {
   const el = document.getElementById('shopMsg');
@@ -1774,13 +2069,17 @@ App.relicCardEl = function (relic, opts) {
 };
 
 App.renderShop = function () {
-  this.ensureShop();
   const gems = document.getElementById('shopGems');
   const coins = document.getElementById('shopCoins');
   const gold = document.getElementById('shopGold');
   if (gems) gems.textContent = this.state.gems;
   if (coins) coins.textContent = this.state.coins;
   if (gold) gold.textContent = this.state.gold || 0;
+  if (this.shopTab === 'food') {
+    this.renderFoodShop();
+    return;
+  }
+  this.ensureShop();
   const rc = document.getElementById('relicCount');
   if (rc) rc.textContent = this.state.relics.length;
   const stock = (this.state.shop && this.state.shop.stock) || [];
@@ -1944,26 +2243,67 @@ App.setDevCodeMsg = function (text, cls) {
 
 App.updateDevAccessUI = function () {
   const unlocked = Boolean(this.state && this.state.devUnlocked);
-  const form = document.getElementById('devCodeForm');
   const box = document.getElementById('devUnlockedBox');
-  if (form) form.classList.toggle('hidden', unlocked);
   if (box) box.classList.toggle('hidden', !unlocked);
+};
+
+function describeCodeReward(reward) {
+  const resources = [['gems', 'gemas'], ['coins', 'moedas'], ['gold', 'de ouro'], ['crystals', 'cristais']];
+  const parts = resources.filter(([id]) => reward[id]).map(([id, label]) => reward[id] + ' ' + label);
+  for (const [id, amount] of Object.entries(reward.food || {})) {
+    parts.push(amount + '× ' + FOOD_BY_ID[id].name);
+  }
+  return parts.join(' · ');
+}
+
+App.redeemCode = function (code) {
+  if (!Object.hasOwn(REWARD_CODES, code)) return { error: 'Código inválido.' };
+  if (this.state.redeemedCodes.includes(code)) return { error: 'Este código já foi resgatado.' };
+  const reward = REWARD_CODES[code];
+  const foodInventory = { ...this.state.foodInventory };
+  for (const [id, amount] of Object.entries(reward.food || {})) {
+    foodInventory[id] = (foodInventory[id] || 0) + amount;
+  }
+  const state = {
+    ...this.state,
+    gems: this.state.gems + (reward.gems || 0),
+    coins: this.state.coins + (reward.coins || 0),
+    gold: this.state.gold + (reward.gold || 0),
+    crystals: this.state.crystals + (reward.crystals || 0),
+    foodInventory,
+    redeemedCodes: [...this.state.redeemedCodes, code]
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar o resgate.' };
+  this.state = state;
+  this.renderHome();
+  return { reward };
 };
 
 App.submitDevCode = function () {
   const input = document.getElementById('devCodeInput');
-  const code = input.value.trim().toLowerCase();
+  const code = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (code === 'dev') {
-    this.state.devUnlocked = true;
-    this.save();
+    const state = { ...this.state, devUnlocked: true };
+    if (!this.save(state)) {
+      this.setDevCodeMsg('Não foi possível salvar o acesso Dev.', 'bad');
+      return;
+    }
+    this.state = state;
     input.value = '';
     input.removeAttribute('aria-invalid');
     this.updateDevAccessUI();
-    this.setDevCodeMsg('Código aceito.', 'good');
+    this.setDevCodeMsg('Modo Dev ativo.', 'good');
     document.getElementById('btnOpenDevFromSettings').focus();
     return;
   }
-  this.setDevCodeMsg('Código inválido.', 'bad');
+  const result = this.redeemCode(code);
+  if (result.reward) {
+    input.value = '';
+    input.removeAttribute('aria-invalid');
+    this.setDevCodeMsg('Recompensa resgatada · ' + describeCodeReward(result.reward), 'good');
+    return;
+  }
+  this.setDevCodeMsg(result.error, 'bad');
   input.setAttribute('aria-invalid', 'true');
   input.focus();
   input.select();
@@ -2269,7 +2609,7 @@ App.towerCardEl = function (tower, inDeck, onClick) {
     (shinyTag || passiveTag ? '<div class="tc-tags">' + shinyTag + passiveTag + '</div>' : '') +
     '<div class="tc-stats"><span class="tc-type">' + this.attackTypeLabel(tower) + '</span> ' + statText + '</div>' +
     '<div class="tc-desc">' + (tower.desc || '') + '</div>' +
-    '<div class="tc-cost">Custo ' + tower.cost + ' ouro</div>' +
+    '<div class="tc-cost">Custo ' + this.getTowerCost(tower) + ' ouro</div>' +
     '<div class="tc-level">Lv <b>' + evo.level + '</b>' +
       '<span class="evo-bar"><i style="width:' + evo.pct + '%"></i></span>' +
     '</div>' +
@@ -2826,6 +3166,8 @@ App.clearConquestSlotRafs = function () {
 };
 
 App.closeConquest = function () {
+  const feeding = document.getElementById('feedTowerDialog');
+  if (feeding.open) feeding.close();
   if (conquestState.raf) cancelAnimationFrame(conquestState.raf);
   conquestState.raf = 0;
   this.clearConquestSlotRafs();
@@ -2841,6 +3183,7 @@ App.updateConquestDeckBtn = function (towerId) {
   const closeBtn = document.getElementById('btnConquestClose');
   const badgeEl = document.getElementById('cqBadge');
   if (!deckBtn) return;
+  document.getElementById('btnFeedTower').classList.toggle('hidden', conquestState.mode !== 'deck' || !towerId);
   if (conquestState.mode !== 'deck' || !towerId) {
     deckBtn.classList.add('hidden');
     if (closeBtn) {
@@ -2906,7 +3249,7 @@ App.renderConquestStats = function (tower) {
     addStat('Cadência', st.rate + '/s');
   }
   addStat('Nível', this.getTowerLevel(tower.id));
-  addStat('Custo', tower.cost + ' ouro');
+  addStat('Custo', this.getTowerCost(tower) + ' ouro');
   if (this.isShiny(tower.id)) {
     const s = document.createElement('span');
     s.className = 'pill shiny-pill';
@@ -2977,7 +3320,7 @@ App.spendPassiveReroll = function (id) {
   const check = this.validatePassiveReroll(id);
   if (check.error) return check;
   const cost = check.cost;
-  const pid = this.rollPassive(this.getTowerPassiveId(id));
+  const pid = this.rollPassive(TOWER_BY_ID[id], this.getTowerPassiveId(id));
   const state = {
     ...this.state,
     crystals: this.state.crystals - cost,
@@ -2991,24 +3334,26 @@ App.spendPassiveReroll = function (id) {
 App.renderCrystalRates = function (towerId) {
   const list = document.getElementById('crystalPassiveRates');
   const passiveId = this.getTowerPassiveId(towerId) || '';
-  if (list.dataset.passive === passiveId) return;
+  const tower = TOWER_BY_ID[towerId];
+  const rateKey = (tower?.id || '') + ':' + passiveId;
+  if (list.dataset.rates === rateKey) return;
 
   const opened = new Set(Array.from(list.querySelectorAll('details[open]'), (group) => group.dataset.rarity));
-  list.innerHTML = PASSIVE_RARITY_ORDER.map((rarity) => {
-    const chance = 100 * (PASSIVE_RARITY_WEIGHTS[rarity] || 0) / PASSIVE_TOTAL_WEIGHT;
-    const pool = passiveRollPool(rarity, passiveId);
-    const chances = PASSIVES.filter((passive) => passive.rarity === rarity).map((passive) => {
+  const { groups, total } = passiveRollGroups(tower, passiveId);
+  list.innerHTML = groups.map(({ rarity, catalog, pool, weight }) => {
+    const chance = 100 * weight / total;
+    const chances = catalog.map((passive) => {
       const individualChance = pool.includes(passive) ? chance / pool.length : 0;
       const currentLabel = passive.id === passiveId ? ' <small>Atual</small>' : '';
       return '<li><span>' + passive.name + currentLabel + '</span><b>' + formatChance(individualChance, 2) + '</b></li>';
     }).join('');
     return '<details class="crystal-rate-group" data-rarity="' + rarity + '"' +
       ' style="--rarity-color:' + PASSIVE_RARITY_COLORS[rarity] + '"' + (opened.has(rarity) ? ' open' : '') + '>' +
-        '<summary><span>' + RARITIES[rarity].name + '</span><b>' + formatChance(chance) + '</b></summary>' +
+        '<summary><span>' + (RARITIES[rarity]?.name || 'Anômala') + '</span><b>' + formatChance(chance, 2) + '</b></summary>' +
         '<ul>' + chances + '</ul>' +
       '</details>';
   }).join('');
-  list.dataset.passive = passiveId;
+  list.dataset.rates = rateKey;
 };
 
 App.renderCrystals = function () {
@@ -3489,7 +3834,7 @@ App.performSummon = function () {
   this.state.gems -= SUMMON_COST;
   this.state.summons += 1;
   const shiny = rollShiny();
-  const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+  const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive(tower) : null;
   const grant = grantTower(tower, { shiny, passiveId });
   this.save();
 
@@ -3530,7 +3875,7 @@ App.performMulti = function (n) {
   let bestShiny = false;
   for (let i = 0; i < n; i++) {
     const { tower } = rollOne();
-    const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+    const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive(tower) : null;
     const grant = grantTower(tower, { shiny: rollShiny(), passiveId });
     results.push({ tower, grant });
     const rank = RARITIES[tower.rarity].order;
@@ -3658,10 +4003,71 @@ App.init = function () {
       levelRewardsModal.close();
     }
   });
+  const dailyDialog = document.getElementById('dailyContractsDialog');
+  const dailyButton = document.getElementById('btnDailyContracts');
+  const dailyList = document.getElementById('dailyContractList');
+  const dailyStatus = document.getElementById('dailyContractMsg');
+  const dailyClose = document.getElementById('btnDailyContractsClose');
+  dailyButton.addEventListener('click', () => {
+    dailyStatus.textContent = '';
+    App.renderDailyContracts();
+    dailyDialog.showModal();
+  });
+  dailyClose.addEventListener('click', () => dailyDialog.close());
+  dailyDialog.addEventListener('close', () => dailyButton.focus());
+  dailyList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-contract]');
+    if (!button) return;
+    const result = App.claimDailyContract(button.dataset.contract);
+    dailyStatus.classList.toggle('bad', Boolean(result.error));
+    dailyStatus.textContent = result.error || '+' + result.gems + ' gemas resgatadas.';
+    if (!result.error) {
+      App.renderDailyContracts();
+      (dailyList.querySelector('button') || dailyClose).focus();
+    }
+  });
   const btnShop = document.getElementById('btnShop');
   if (btnShop) btnShop.addEventListener('click', () => {
     App.showScreen('shop');
+    document.getElementById('foodShopMsg').textContent = '';
     App.renderShop();
+  });
+  for (const button of document.querySelectorAll('[data-shop-tab]')) {
+    button.addEventListener('click', () => App.selectShopTab(button.dataset.shopTab));
+  }
+  document.getElementById('foodShop').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const result = App.buyFood(form.dataset.foodId, form.elements.amount.valueAsNumber);
+    if (result.error) {
+      foodStatus('foodShopMsg', result.error, false);
+      return;
+    }
+    App.renderShop();
+    App.renderHome();
+    focusFoodAction('foodShop', result.food.id, document.querySelector('[data-shop-tab="food"]'));
+    foodStatus('foodShopMsg', result.amount + '× ' + result.food.name + ' comprado por ' + result.cost + ' moedas.', true);
+  });
+  document.getElementById('btnFeedTower').addEventListener('click', () => App.openFeedTower());
+  const feedDialog = document.getElementById('feedTowerDialog');
+  document.getElementById('btnFeedTowerClose').addEventListener('click', () => feedDialog.close());
+  document.getElementById('feedFoodList').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!feedDialog.open || conquestState.mode !== 'deck') return;
+    const form = event.target;
+    const id = conquestState.towerId;
+    const result = App.feedTower(id, form.dataset.foodId, form.elements.amount.valueAsNumber);
+    if (result.error) {
+      foodStatus('feedMsg', result.error, false);
+      return;
+    }
+    App.renderFeedTower(id);
+    App.renderConquestStats(TOWER_BY_ID[id]);
+    App.renderDeck();
+    App.renderHome();
+    focusFoodAction('feedFoodList', form.dataset.foodId, document.getElementById('btnFeedTowerClose'));
+    const levelUp = result.level > result.startLevel ? ' · Nível ' + result.level : '';
+    foodStatus('feedMsg', '+' + result.gained.toLocaleString('pt-BR') + ' XP' + levelUp, true);
   });
   const btnExchange = document.getElementById('btnExchange');
   if (btnExchange) btnExchange.addEventListener('click', () => App.showExchange());
@@ -3783,7 +4189,16 @@ App.init = function () {
   homeArena.start();
 
   setInterval(() => App.tickWheel(), 1000);
-  setInterval(() => App.tickShop(), 1000);
+  setInterval(() => {
+    App.tickShop();
+    App.tickFoodShop();
+    const today = App.getDailyContracts().day;
+    if (document.getElementById('dailyContractBadge').dataset.day !== today) App.renderDailyBadge();
+    if (dailyDialog.open && dailyList.dataset.day !== today) {
+      dailyStatus.textContent = '';
+      App.renderDailyContracts();
+    }
+  }, 1000);
 };
 
 App.init();

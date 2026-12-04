@@ -43,8 +43,9 @@ const TowerFusion = (() => {
   }
 
   function quote(material, completed) {
-    const fee = 30 + Math.round(material.cost * 0.18) + completed * 24 + completed * (completed - 1) * 5;
-    return { card: material.cost, fee, total: material.cost + fee };
+    const card = App.getTowerCost(material);
+    const fee = 30 + Math.round(card * 0.18) + completed * 24 + completed * (completed - 1) * 5;
+    return { card, fee, total: card + fee };
   }
 
   function upgraded(value, attribute) {

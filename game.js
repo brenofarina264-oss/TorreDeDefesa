@@ -56,7 +56,7 @@ const ENEMY_DEFS = {
   healer:   { hp: 82,   speed: 54, reward: 15,  radius: 12, color: '#22d3ee', lives: 1, heal: 7, healRange: 96, healCd: 2.3 },
   splitter: { hp: 123,  speed: 53, reward: 12,  radius: 14, color: '#f472b6', lives: 1, split: { type: 'grunt', count: 2 } },
   boss:     { hp: 940,  speed: 32, reward: 160, radius: 38, color: '#ef4444', lives: 9, boss: true, armor: 0.23 },
-  raidboss: { hp: 9200, speed: 29, reward: 0,   radius: 48, color: '#c026d3', lives: 50, boss: true, raid: true, armor: 0.28 },
+  raidboss: { reward: 0, radius: 48, color: '#c026d3', lives: 50, boss: true, raid: true },
   planet:   { hp: 330,  speed: 33, reward: 26,  radius: 22, color: '#8b5cf6', lives: 3, armor: 0.22 },
   dummy:    { hp: 999999, speed: 0, reward: 0,   radius: 16, color: '#7dd3fc', lives: 0, dummy: true }
 };
@@ -90,7 +90,6 @@ const game = {
   spawnInterval: 0.7,
   raidTimer: 0,
   raidWorld: 'terra',
-  raidHpMult: 1,
   damageByTower: {},
   cumDamage: {},
   levelStart: {},
@@ -174,17 +173,18 @@ class Enemy {
     this.type = type;
     this.boss = !!t.boss;
     this.raid = !!t.raid;
-    this.maxHp = Math.round(t.hp * hpScale);
+    const raidBoss = this.raid ? RAID_WORLDS[game.raidWorld] : null;
+    this.maxHp = raidBoss?.bossHp ?? Math.round(t.hp * hpScale);
     this.hp = this.maxHp;
     const worldPace = game.mode === 'campaign' ? 1 + game.world * 0.035 + game.phase * 0.007 : 1;
-    this.baseSpeed = t.speed * game.diffSpeedMult * worldPace;
+    this.baseSpeed = (raidBoss?.bossSpeed ?? t.speed) * game.diffSpeedMult * worldPace;
     this.reward = t.reward;
     this.radius = t.radius;
     const vis = (!t.boss && !t.dummy && window.WorldArt) ? WorldArt.getEnemyVisual(type, game) : null;
     this.color = type === 'boss' ? (WORLDS[game.world] ? WORLDS[game.world].bossColor : '#ef4444')
       : (type === 'raidboss' && game.raidWorld === 'universo' ? '#a78bfa' : (vis ? vis.color : t.color));
     this.lives = type === 'boss' && game.mode === 'campaign' && !game.continuing ? 12 : t.lives;
-    this.armor = t.armor || 0;
+    this.armor = raidBoss?.bossArmor ?? t.armor ?? 0;
     this.regenRate = t.regen || 0;
     this.healAmount = t.heal ? t.heal * hpScale : 0;
     this.healRange = t.healRange || 0;
@@ -304,6 +304,7 @@ class Tower {
   constructor(def, c, r, stats = App.getTowerStats(def)) {
     this.def = def;
     this.id = def.id;
+    this.purchaseCost = App.getTowerCost(def);
     this.level = stats.level;
     this.evolution = stats.evolution || 0;
     this.nextAttack = 0;
@@ -606,7 +607,7 @@ function updateParticles(dt) {
 
 function hpScaleFor(waveNum) {
   const steps = waveNum - 1;
-  if (game.mode === 'raid') return game.raidHpMult;
+  if (game.mode === 'raid') return RAID_WORLDS[game.raidWorld].mobScale * (1 + steps * 0.18 + steps ** 2 * 0.011);
   if (game.mode === 'extraction') {
     const ex = game.extraction;
     return extractionHpScale(waveNum) * ex.startHp * (1 + ex.growthPct * steps / 100) * game.diffHpMult;
@@ -621,6 +622,7 @@ function hpScaleFor(waveNum) {
 
 function payWaveIncome(wave) {
   game.gold += 20 + Math.min(140, wave * 4) + game.world * 6;
+  if (game.mode === 'raid') game.gold += RAID_WORLDS[game.raidWorld].waveGold;
   let farms = 0;
   for (const t of towers) {
     if (!t.income) continue;
@@ -636,6 +638,12 @@ function payWaveIncome(wave) {
   }
 }
 
+function endlessGemsForWave(wave) {
+  if (wave <= 0) return 0;
+  const tier = Math.floor((wave - 1) / 10);
+  return tier < 4 ? 2 ** (tier + 1) : Math.min(32, 16 + (tier - 3) * 4);
+}
+
 function resolveWaveEnemy(enemy) {
   const wave = enemy.spawnWave;
   const progress = game.waveProgress.get(wave);
@@ -648,18 +656,25 @@ function resolveWaveEnemy(enemy) {
   game.wavesCleared++;
   game.score += 50;
   payWaveIncome(wave);
-  if (!progress.clean) return;
-  let gems = 0;
-  if (game.mode === 'endless' && wave % 5 === 0) {
-    gems = 1 + Math.floor(wave / 20);
-  } else if (game.mode === 'campaign') {
-    const threat = PHASE_THREAT[game.phase] || 1;
-    if (game.continuing && wave % 10 === 0) gems = Math.round((8 + game.world * 2) * game.rewardMult * threat);
-    if (!game.continuing && wave % 3 === 0) gems = Math.round((1 + Math.floor(game.world / 2)) * game.rewardMult * threat);
+  if (game.mode === 'endless' || game.continuing) {
+    if (game.rewardMult === 0) return;
+    const journeyWave = game.continuing ? wave - WAVES_PER_PHASE : wave;
+    const gems = endlessGemsForWave(journeyWave);
+    if (gems) {
+      awardRewards(gems, 0, 0);
+      App.recordDailyContract('endless');
+      showToast('+' + gems + ' gemas · onda ' + wave + ' concluída');
+    }
+    return;
   }
-  if (gems) {
-    awardRewards(gems, 0, 0);
-    showToast('+' + gems + ' gemas · onda ' + wave + ' sem vazamentos');
+  if (!progress.clean) return;
+  if (game.mode === 'campaign' && wave % 3 === 0) {
+    const threat = PHASE_THREAT[game.phase] || 1;
+    const gems = Math.round((1 + Math.floor(game.world / 2)) * game.rewardMult * threat);
+    if (gems) {
+      awardRewards(gems, 0, 0);
+      showToast('+' + gems + ' gemas · onda ' + wave + ' sem vazamentos');
+    }
   }
 }
 
@@ -725,10 +740,22 @@ function makeEndlessWave(n) {
   return list;
 }
 
+function makeRaidWave(wave) {
+  const universe = game.raidWorld === 'universo';
+  const waveTypes = universe ? ['grunt', 'runner', 'armored', 'planet', 'healer'] : ['grunt', 'runner', 'tank', 'armored', 'regen'];
+  const types = Math.min(waveTypes.length, 2 + Math.floor(wave / 2));
+  const count = 7 + wave + (universe ? 5 : 0);
+  const enemies = Array.from({ length: count }, (_, i) => waveTypes[(i + wave - 1) % types]);
+  if (wave === 5 || (universe && wave === 8)) enemies.push('boss');
+  if (wave === RAID_WAVES) enemies.push('raidboss');
+  return enemies;
+}
+
 function beginWave() {
   game.wave++;
   let list;
-  if (game.mode === 'endless') list = makeEndlessWave(game.wave);
+  if (game.mode === 'raid') list = makeRaidWave(game.wave);
+  else if (game.mode === 'endless') list = makeEndlessWave(game.wave);
   else if (game.mode === 'campaign' && game.continuing) list = makeEndlessWave(game.wave);
   else if (game.mode === 'extraction') list = makeEndlessWave(game.wave);
   else list = makeCampaignWave(game.wave);
@@ -737,7 +764,7 @@ function beginWave() {
 
   let i = 0;
   for (const type of list) {
-    if (type === 'boss') {
+    if (type === 'boss' || type === 'raidboss') {
       game.spawnQueue.push({ type, wave: game.wave, boss: true, delay: 0.8 });
     } else {
       game.spawnQueue.push({ type, wave: game.wave, delay: i * 0.06 });
@@ -746,23 +773,11 @@ function beginWave() {
   }
   game.spawnInterval = Math.max(0.30, 0.77 - (game.wave - 1) * 0.019 - game.world * 0.025);
   game.spawnTimer = 0.2;
-}
-
-function startRaid() {
-  game.wave = 1;
-  enemies.push(new Enemy('raidboss', hpScaleFor(1)));
   game.raidTimer = 3.0;
-  game.state = 'wave';
-  updateHud();
 }
 
 function startWave() {
-  if (game.state !== 'idle') return;
-  if (game.mode === 'raid') {
-    startRaid();
-    return;
-  }
-  if (game.wave >= game.maxWave) return;
+  if (game.state !== 'idle' || game.wave >= game.maxWave) return;
   beginWave();
   game.state = 'wave';
   updateHud();
@@ -788,15 +803,16 @@ function update(dt) {
       game.spawnTimer = game.spawnInterval;
     }
 
-    if (game.mode === 'raid') {
+    if (game.mode === 'raid' && game.wave === RAID_WAVES) {
       game.raidTimer -= dt;
       const bossAlive = enemies.some((e) => e.type === 'raidboss' && !e.dead && !e.leaked);
       if (bossAlive && game.raidTimer <= 0) {
         const universe = game.raidWorld === 'universo';
-        game.raidTimer = universe ? 2.6 : 3.3;
+        game.raidTimer = RAID_WORLDS[game.raidWorld].summonInterval;
         const kinds = universe ? ['planet', 'planet', 'armored'] : ['grunt', 'runner', 'armored'];
         const t = kinds[Math.floor(Math.random() * kinds.length)];
-        enemies.push(new Enemy(t, 0.9 + game.raidHpMult * 0.42));
+        game.waveProgress.get(game.wave).remaining++;
+        enemies.push(new Enemy(t, hpScaleFor(game.wave), game.wave));
       }
     }
   }
@@ -848,18 +864,9 @@ function update(dt) {
     if (projectiles[i].dead) projectiles.splice(i, 1);
   }
 
-  if (game.mode === 'raid' && game.state === 'wave') {
-    const bossAlive = enemies.some((e) => e.type === 'raidboss' && !e.dead && !e.leaked);
-    if (!bossAlive) {
-      endGame(true);
-      return;
-    }
-  }
-
   const liveEnemies = enemies.filter((e) => !e.dummy);
-  if (game.mode !== 'raid' && game.state === 'wave' && game.spawnQueue.length === 0 && liveEnemies.length === 0) {
-    if ((game.mode === 'campaign' && !game.continuing && game.wave >= game.maxWave) ||
-        (game.mode === 'extraction' && game.wave >= game.maxWave)) {
+  if (game.state === 'wave' && game.spawnQueue.length === 0 && liveEnemies.length === 0) {
+    if (game.wave >= game.maxWave) {
       endGame(true);
       return;
     }
@@ -872,7 +879,7 @@ function update(dt) {
     callNextEarly();
   }
 
-  const noMoreWaves = (game.mode === 'campaign' || game.mode === 'extraction') && game.wave >= game.maxWave;
+  const noMoreWaves = game.wave >= game.maxWave;
   if (game.autoStart && game.state === 'idle' && !noMoreWaves) {
     game.autoStartTimer -= dt;
     if (game.autoStartTimer <= 0) startWave();
@@ -1002,7 +1009,6 @@ function rankOf(id) {
 }
 
 function crystalDropFor(win) {
-  if (game.mode === 'training') return 0;
   const rank = rankOf(game.difficulty);
   const diffBonus = rank >= 4 ? 2 : (rank >= 3 ? 1 : 0);
 
@@ -1018,19 +1024,6 @@ function crystalDropFor(win) {
     const chance = Math.min(0.82, 0.20 + game.world * 0.045 + game.phase * 0.03 + (boss ? 0.18 : 0) + diffBonus * 0.04);
     if (Math.random() >= chance) return 0;
     return 1 + (boss ? 1 : 0) + (game.world >= 2 ? 1 : 0) + (game.world >= 4 ? 1 : 0) + diffBonus;
-  }
-
-  if (game.mode === 'extraction') {
-    if (win) {
-      const ex = game.extraction || { startHp: 1, growthPct: 0 };
-      return Math.min(20, 5 + Math.round(ex.startHp * 0.8 + ex.growthPct * 0.1) + diffBonus);
-    }
-    return Math.random() < 0.35 ? 2 : 0;
-  }
-
-  if (game.mode === 'raid') {
-    if (win) return (game.raidWorld === 'universo' ? 6 : 4) + diffBonus;
-    return Math.random() < 0.20 ? 1 : 0;
   }
 
   return 0;
@@ -1056,6 +1049,7 @@ function endGame(win) {
       const firstBonus = clear.firstClear && game.rewardMult > 0;
       const reward = phaseRewards(clear.firstClear);
       awardRewards(reward.gems, reward.coins, reward.gold);
+      if (game.rewardMult > 0) App.recordDailyContract('campaign');
       game.phaseCleared = true;
       title = firstBonus ? 'Fase concluída · bônus de primeira vitória' : 'Fase concluída!';
       sub = 'Mundo ' + (game.world + 1) + ' · Fase ' + (game.phase + 1) + ' · ' +
@@ -1082,7 +1076,7 @@ function endGame(win) {
     }
   } else if (game.mode === 'endless') {
     const waves = game.wavesCleared;
-    awardRewards(Math.floor(waves / 3) * 3, waves * 2, waves * 4);
+    awardRewards(0, waves * 2, waves * 4);
     title = 'Fim da jornada';
     sub = 'Voce sobreviveu ' + waves + ' ondas. Pontos ' + game.score + '.';
     buttons.push({ label: 'Jogar de novo', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
@@ -1092,11 +1086,12 @@ function endGame(win) {
     if (win) {
       const rewardScale = App.state.raidCleared[rw.id] ? rw.repeatReward : 1;
       App.state.raidCleared[rw.id] = true;
-      awardRewards(rw.gems * rewardScale, rw.coins * rewardScale, rw.gold * rewardScale);
+      awardRewards(rw.gems * rewardScale, rw.coins * rewardScale, rw.gold * rewardScale, rw.crystals);
+      App.recordDailyContract('raid');
       const dropTower = TOWER_BY_ID[rw.drop];
       if (dropTower && Math.random() < rw.dropChance) {
         const shiny = Math.random() * 100 < SHINY_CHANCE_PERCENT;
-        const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive() : null;
+        const passiveId = Math.random() * 100 < PASSIVE_CHANCE_PERCENT ? App.rollPassive(dropTower) : null;
         const grant = App.grantTower(dropTower, { shiny, passiveId });
         if (grant.dup) {
           drop = 'Drop: ' + dropTower.name + ' (duplicada, +' + grant.coins + ' moedas)';
@@ -1119,10 +1114,10 @@ function endGame(win) {
         drop = 'Sem drop exclusivo desta vez.';
       }
       title = 'Raid vencida!';
-      sub = 'Voce derrotou o chefe da Raid ' + rw.name + '.';
+      sub = 'Você venceu as ' + RAID_WAVES + ' ondas da Raid ' + rw.name + '.';
     } else {
       title = 'Raid falhou';
-      sub = 'O chefe da Raid ' + rw.name + ' resistiu.';
+      sub = 'A Raid ' + rw.name + ' terminou na onda ' + game.wave + ' de ' + RAID_WAVES + '.';
     }
     buttons.push({ label: 'Repetir Raid', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
     buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
@@ -1132,10 +1127,9 @@ function endGame(win) {
       difficultyName(game.difficulty);
     if (win) {
       const rw = App.getExtractionRewards(ex.startHp, ex.growthPct, game.difficulty);
-      awardRewards(rw.gems, rw.coins, rw.gold);
+      awardRewards(rw.gems, rw.coins, rw.gold, rw.crystals);
       title = 'Extração concluída!';
       sub = '50 ondas sobrevividas · ' + exText + ' · Pontos ' + game.score + '.';
-      drop = 'Tesouro da Grécia: +' + rw.gems + ' gemas, +' + rw.coins + ' moedas e +' + rw.gold + ' ouro!';
     } else {
       title = 'Extração falhou';
       sub = 'Você caiu na onda ' + game.wave + ' de 50 · ' + exText + '.';
@@ -1183,6 +1177,8 @@ function endGame(win) {
 /* ------------------------------ Construção ----------------------------- */
 
 function towerTileLimit(def) {
+  const passiveLimit = App.getTowerPassive(def.id)?.tileLimit;
+  if (passiveLimit) return passiveLimit;
   const rarity = RARITIES[def.rarity].order;
   if (rarity <= RARITIES.raro.order) return 5;
   if (rarity <= RARITIES.mitico.order) return 4;
@@ -1226,6 +1222,7 @@ function startFusion(base, material) {
     if (!Game.active || towerAt.get(tile) !== base || game.gold < price.total || fusionIssue(base, material)) return false;
     if (result.def.parents) {
       const hybrid = new Tower(result.def, base.c, base.r, result);
+      hybrid.purchaseCost = base.purchaseCost;
       hybrid.cooldown = base.cooldown;
       hybrid.angle = base.angle;
       hybrid.target = base.target;
@@ -1264,8 +1261,9 @@ function tryBuild(c, r, towerId = game.selected) {
     showToast(issue);
     return;
   }
-  if (game.gold < def.cost) return;
-  if (game.mode !== 'training') game.gold -= def.cost;
+  const cost = App.getTowerCost(def);
+  if (game.gold < cost) return;
+  if (game.mode !== 'training') game.gold -= cost;
   const t = new Tower(def, c, r);
   towers.push(t);
   towerAt.set(tile, t);
@@ -1277,7 +1275,7 @@ function tryBuild(c, r, towerId = game.selected) {
 function sellTower(c, r) {
   const t = towerAt.get(key(c, r));
   if (!t) return false;
-  game.gold += Math.floor(t.def.cost * 0.6);
+  game.gold += Math.floor(t.purchaseCost * 0.6);
   towers.splice(towers.indexOf(t), 1);
   towerAt.delete(key(c, r));
   spawnParticles(t.x, t.y, '#fbbf24', 10, 120);
@@ -1309,6 +1307,7 @@ function updateHud() {
   if (game.mode !== 'training') updateBaseHealth();
   document.getElementById('lives').textContent = game.lives;
   document.getElementById('gold').textContent = game.gold;
+  document.getElementById('matchCoins').textContent = App.state.coins.toLocaleString('pt-BR');
   document.getElementById('matchGems').textContent = game.rewards.gems;
   document.getElementById('wave').textContent = game.wave;
   document.getElementById('maxWave').textContent = game.maxWave === Infinity ? '∞' : game.maxWave;
@@ -1317,9 +1316,8 @@ function updateHud() {
   const bossPhase = game.mode === 'campaign' && game.phase === PHASES_PER_WORLD - 1;
   let label;
   if (game.mode === 'campaign') {
-    label = 'Mundo ' + (game.world + 1) + ' - Fase ' + (game.phase + 1) +
-      (bossPhase ? ' (BOSS)' : '') + ' - ' + difficultyName(game.difficulty) +
-      (game.continuing ? ' · INFINITO' : '');
+    label = (game.continuing ? 'Infinito' : 'Campanha') + ' · Mundo ' + (game.world + 1) + ' · Fase ' + (game.phase + 1) +
+      (bossPhase ? ' (BOSS)' : '') + ' · ' + difficultyName(game.difficulty);
   } else if (game.mode === 'raid') {
     const rw = RAID_WORLDS[game.raidWorld] || RAID_WORLDS.terra;
     label = 'Raid ' + rw.name + ' - ' + difficultyName(game.difficulty);
@@ -1335,7 +1333,7 @@ function updateHud() {
   for (const btn of towerButtons) {
     const def = TOWER_BY_ID[btn.dataset.id];
     if (!def) continue;
-    btn.classList.toggle('unaffordable', game.gold < def.cost);
+    btn.classList.toggle('unaffordable', game.gold < App.getTowerCost(def));
     btn.classList.toggle('active', game.selected === def.id);
     const occupied = occupiedTowerTiles(def.id);
     const limit = towerTileLimit(def);
@@ -1347,7 +1345,7 @@ function updateHud() {
     }
   }
 
-  const noMore = (game.mode === 'campaign' || game.mode === 'extraction') && game.wave >= game.maxWave;
+  const noMore = game.wave >= game.maxWave;
   startBtn.disabled = game.state !== 'idle' || noMore;
   if (game.state === 'wave') startBtn.textContent = 'Onda em andamento';
   else if (game.mode === 'raid' && game.wave === 0) startBtn.textContent = 'Iniciar Raid';
@@ -1383,7 +1381,7 @@ function buildTowerButtons() {
         ' <small style="color:#fde047">Lv' + level + '</small>' +
         (passive ? ' <small class="tpassive" style="color:' + passiveColor(passive) + '">◆' + passive.name + '</small>' : '') +
       '</span>' +
-      '<span class="tcost">' + def.cost + ' ouro</span>' +
+      '<span class="tcost">' + App.getTowerCost(def) + ' ouro</span>' +
       '<span class="tlimit" title="Casas ocupadas"></span>';
     const cv = btn.querySelector('.swatch-cv');
     if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), def, 32);
@@ -1450,7 +1448,7 @@ function drawHover() {
     ctx.strokeRect(c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
     return;
   }
-  const valid = !BLOCKED.has(tile) && game.gold >= def.cost && !towerTileLimitIssue(def);
+  const valid = !BLOCKED.has(tile) && game.gold >= App.getTowerCost(def) && !towerTileLimitIssue(def);
   const stats = App.getTowerStats(def);
   const drawRange = stats.range;
 
@@ -1869,6 +1867,8 @@ Game.startMatch = function (config) {
   if (!App.canStartWithDeck(config)) return;
   TowerDrag.cancel();
   TowerFusion.close();
+  clearTimeout(showToast._t);
+  document.getElementById('gameToast').classList.add('hidden');
   deckDefs = App.getDeck();
 
   game.config = config;
@@ -1893,10 +1893,8 @@ Game.startMatch = function (config) {
   game.diffSpeedMult = ranked ? diff.speed : 1;
   game.rewardMult = ranked ? diff.reward : game.mode === 'training' ? 0 : 1;
   game.evoMult = ranked ? diff.evo : game.mode === 'training' ? 0.55 : game.mode === 'raid' ? 1.12 : 1;
-  game.raidHpMult = game.mode === 'raid' ? RAID_WORLDS[game.raidWorld].hpMult : 1;
-
   game.maxWave = game.mode === 'campaign' ? WAVES_PER_PHASE
-    : (game.mode === 'raid' ? 1 : (game.mode === 'extraction' ? EXTRACTION_WAVES : Infinity));
+    : (game.mode === 'raid' ? RAID_WAVES : (game.mode === 'extraction' ? EXTRACTION_WAVES : Infinity));
 
   game.maxLives = game.mode === 'training' ? 9999 : ranked ? diff.lives : 20;
   game.lives = game.maxLives;
