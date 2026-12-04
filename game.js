@@ -1199,6 +1199,9 @@ function towerTileLimitIssue(def) {
 }
 
 function fusionIssue(base, material) {
+  if (base.def === material && base.evolution >= TowerFusion.maxEvolution) {
+    return base.def.name + ' já alcançou o limite de ' + TowerFusion.maxEvolution + ' upgrades na partida.';
+  }
   return TowerFusion.issue(base.def, material) || (base.def === material ? '' : towerTileLimitIssue(material));
 }
 

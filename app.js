@@ -66,7 +66,7 @@ const RARITY_AVG_DPS = (() => {
 const RAID_WORLDS = {
   terra: {
     id: 'terra', name: 'Terra', color: '#4ade80',
-    mobScale: 1.65, bossHp: 58000, bossArmor: 0.34, bossSpeed: 29, summonInterval: 2.65,
+    mobScale: 1.65, bossHp: 116000, bossArmor: 0.34, bossSpeed: 29, summonInterval: 2.65,
     crystals: 10, startingGold: 650, waveGold: 28,
     gems: 100, coins: 95, gold: 180, repeatReward: 0.27,
     drop: 'rei01', dropChance: 1,
@@ -74,7 +74,7 @@ const RAID_WORLDS = {
   },
   universo: {
     id: 'universo', name: 'Universo', color: '#a78bfa',
-    mobScale: 2.55, bossHp: 235000, bossArmor: 0.39, bossSpeed: 31, summonInterval: 1.95,
+    mobScale: 2.55, bossHp: 940000, bossArmor: 0.39, bossSpeed: 31, summonInterval: 1.95,
     crystals: 24, startingGold: 1450, waveGold: 52,
     gems: 210, coins: 220, gold: 420, repeatReward: 0.42,
     drop: 'cel01', dropChance: 0.14,

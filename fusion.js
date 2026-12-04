@@ -30,6 +30,7 @@ const TowerFusion = (() => {
 
   const attributes = { damage: 'Dano', range: 'Alcance', rate: 'Cadência', income: 'Ouro por onda' };
   const upgradeFactors = { damage: 1.12, range: 1.08, rate: 1.09, income: 1.15 };
+  const maxEvolution = 20;
   const numbers = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
   const format = value => numbers.format(value);
 
@@ -218,5 +219,5 @@ const TowerFusion = (() => {
     close();
   });
 
-  return { recipes, issue, quote, upgraded, propose, open, close, isOpen: () => current !== null, format };
+  return { recipes, issue, quote, upgraded, propose, open, close, maxEvolution, isOpen: () => current !== null, format };
 })();

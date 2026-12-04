@@ -17,7 +17,8 @@ const GAME_VERSIONS = [
     title: 'Raids, alimentos e códigos de recompensa',
     summary: 'A arena mostra o modo e seus saldos. As Raids ganharam chefes mais fortes, a Loja vende alimentos e as cartas evoluem até o nível 200.',
     changes: [
-      { title: 'Raids de 10 ondas mais difíceis', text: 'Chefes mais resistentes e reforços mais frequentes. Terra tem 58.000 de vida no chefe final e rende 10 cristais. Universo tem 235.000 de vida no chefe final, um minichefe a mais e rende 24 cristais.' },
+      { title: 'Raids de 10 ondas mais difíceis', text: 'Chefes mais resistentes e reforços mais frequentes. Terra tem 116.000 de vida no chefe final (o dobro) e rende 10 cristais. Universo tem 940.000 de vida no chefe final (o quádruplo), um minichefe a mais e rende 24 cristais.' },
+      { title: 'Limite de upgrades na partida', text: 'Colocar a mesma torre sobre ela mesma evolui a torre, mas agora há um limite de 20 upgrades por torre durante a partida. Ao atingir o limite, a evolução fica bloqueada até o fim da partida.' },
       { title: 'Extração da Grécia', text: 'A vida inicial, o crescimento por onda e a dificuldade aumentam os cristais da vitória. Veja a quantidade na prévia ao configurar a partida.' },
       { title: 'Alimentos para as torres', text: 'Os cinco alimentos anteriores têm estoque dobrado. O Bolo Supremo dá 12.000 XP e tem cinco unidades por reposição. Compre com moedas e alimente suas cartas em Meu Deck. A Loja repõe os alimentos a cada 10 minutos.' },
       { title: 'Dano e evolução das cartas', text: 'As raridades avançadas ganharam um salto maior de poder. Rei Soberano e Aurora Celestial ganharam dano, e o Rei custa 1.100 de ouro na arena. O nível máximo das cartas subiu para 200. Estudiosa dá +50% de XP, e Prodígio dobra o XP de partidas e alimentos.' },
