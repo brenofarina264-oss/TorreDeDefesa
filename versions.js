@@ -10,9 +10,26 @@ const REWARD_CODES = {
 
 const GAME_VERSIONS = [
   {
+    id: 'beta-0-1-4',
+    version: 'Beta 0.1.4',
+    tag: 'ATUAL',
+    date: '04/12/2026',
+    title: 'Além do Cosmos',
+    summary: 'A campanha agora tem 8 mundos e 48 fases. Conquiste baús de mundo, evolua suas cartas e prepare seu deck para a nova Extração da Grécia.',
+    changes: [
+      { title: 'Abismo, Forja e Aurora', text: 'Dezoito fases inéditas com rotas, cenários e inimigos próprios. Enfrente o Leviatã do Abismo, o Titã da Forja e a Sentinela da Aurora.' },
+      { title: 'Dano e progressão das torres', text: 'Os Lendários receberam cerca de 70% a mais de dano. Os Míticos foram ajustados para a faixa de 600 a 1.000 de dano por segundo no nível 1. Lendas causam cerca do dobro do dano por segundo dos Mestres no mesmo nível, e Secretos e Divinos sobem mais um degrau cada. A progressão de XP depois do nível 100 ficou mais rápida.' },
+      { title: 'Índice de torres', text: 'Acesse o Índice na tela inicial para ver o visual, o dano por acerto e o dano por segundo de todas as torres, inclusive as exclusivas de Raid e as fusões em partida. Filtre por raridade e compare as cartas no nível 1.' },
+      { title: 'Campanha mais difícil do Deserto em diante', text: 'Do Mundo 4 ao 8, inimigos e chefes têm mais vida. O Deserto e o Cosmos ganharam tropas de elite e um chefe intermediário nas últimas fases. Para o Cosmos, leve uma torre Mítica ou o Rei Soberano da Raid Terra.' },
+      { title: 'Baús de conquista', text: 'Vença o chefe de cada mundo e abra um baú na Campanha para ganhar gemas, moedas e cristais. Cada mundo tem seu próprio prêmio.' },
+      { title: 'A reta final da campanha', text: 'Abismo e Forja ficaram mais difíceis e valem prêmios melhores. Aurora foi calibrada para decks com Secretos ou Divinos. Derrote a Sentinela para liberar o baú de 2.000 gemas, 850 moedas e 140 cristais. Cada vitória em Aurora também dá cristais garantidos.' },
+      { title: 'Extração da Grécia', text: 'As 50 ondas têm inimigos mais fortes e velozes. Seis ondas têm guardiões e a última traz dois. A vitória rende de 160 a 920 cristais, cerca de 20 vezes a recompensa anterior, além de mais gemas, moedas, ouro e XP.' },
+      { title: 'Relatório de dano por torre', text: 'Veja o dano total e o dano de cada torre construída. Cópias, torres vendidas e híbridas permanecem no relatório. O total também acompanha a continuação no Infinito.' }
+    ]
+  },
+  {
     id: 'beta-0-1-3',
     version: 'Beta 0.1.3',
-    tag: 'ATUAL',
     date: '04/12/2026',
     title: 'Raids, alimentos e códigos de recompensa',
     summary: 'A arena mostra o modo e seus saldos. As Raids ganharam chefes mais fortes, a Loja vende alimentos e as cartas evoluem até o nível 200.',

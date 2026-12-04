@@ -50,7 +50,7 @@
   }
 
   /* ========================================================================
-   *  30 Distinct Campaign Phase Paths (5 Worlds x 6 Phases) + Special Modes
+   *  48 campaign phase paths (8 worlds × 6 phases) + special modes
    *  Grid is 24 cols (0..23) x 15 rows (0..14). Orthogonal, non-overlapping.
    * ====================================================================== */
 
@@ -99,6 +99,30 @@
       [[-1, 2], [13, 2], [13, 6], [4, 6], [4, 12], [19, 12], [19, 4], [24, 4]],
       [[10, 15], [10, 9], [3, 9], [3, 2], [17, 2], [17, 12], [22, 12], [22, 5], [24, 5]],
       [[-1, 6], [3, 6], [3, 2], [9, 2], [9, 12], [14, 12], [14, 2], [20, 2], [20, 11], [24, 11]]
+    ],
+    [ // Abismo
+      [[-1, 4], [4, 4], [4, 11], [10, 11], [10, 3], [17, 3], [17, 10], [24, 10]],
+      [[5, -1], [5, 9], [11, 9], [11, 2], [18, 2], [18, 11], [22, 11], [22, 15]],
+      [[-1, 12], [7, 12], [7, 4], [3, 4], [3, 1], [14, 1], [14, 11], [21, 11], [21, 5], [24, 5]],
+      [[2, 15], [2, 7], [8, 7], [8, 2], [15, 2], [15, 12], [20, 12], [20, 7], [24, 7]],
+      [[-1, 8], [4, 8], [4, 13], [12, 13], [12, 6], [8, 6], [8, 2], [19, 2], [19, 9], [24, 9]],
+      [[-1, 3], [4, 3], [4, 12], [10, 12], [10, 2], [15, 2], [15, 12], [20, 12], [20, 3], [24, 3]]
+    ],
+    [ // Forja
+      [[-1, 6], [6, 6], [6, 12], [13, 12], [13, 4], [19, 4], [19, 10], [24, 10]],
+      [[-1, 2], [9, 2], [9, 8], [4, 8], [4, 13], [15, 13], [15, 6], [22, 6], [22, 1], [24, 1]],
+      [[3, -1], [3, 10], [9, 10], [9, 4], [15, 4], [15, 11], [22, 11], [22, -1]],
+      [[-1, 11], [5, 11], [5, 2], [12, 2], [12, 8], [18, 8], [18, 3], [22, 3], [22, 12], [24, 12]],
+      [[3, 15], [3, 4], [10, 4], [10, 13], [16, 13], [16, 3], [21, 3], [21, 9], [24, 9]],
+      [[-1, 5], [3, 5], [3, 12], [9, 12], [9, 3], [14, 3], [14, 12], [20, 12], [20, 3], [24, 3]]
+    ],
+    [ // Aurora
+      [[-1, 10], [5, 10], [5, 3], [12, 3], [12, 11], [18, 11], [18, 5], [24, 5]],
+      [[4, -1], [4, 11], [10, 11], [10, 6], [17, 6], [17, 2], [21, 2], [21, 12], [24, 12]],
+      [[-1, 2], [11, 2], [11, 6], [3, 6], [3, 12], [18, 12], [18, 3], [24, 3]],
+      [[5, 15], [5, 5], [12, 5], [12, 11], [18, 11], [18, 3], [22, 3], [22, 15]],
+      [[-1, 11], [4, 11], [4, 3], [10, 3], [10, 12], [16, 12], [16, 4], [21, 4], [21, 9], [24, 9]],
+      [[-1, 7], [4, 7], [4, 2], [10, 2], [10, 12], [15, 12], [15, 2], [20, 2], [20, 11], [24, 11]]
     ]
   ];
 
@@ -209,11 +233,16 @@
     if (mode === 'extraction') return 'extraction';
     if (mode === 'raid') return gameObj.raidWorld === 'universo' ? 'raid_universo' : 'raid_terra';
     if (mode === 'training') return 'world0';
-    return 'world' + Math.max(0, Math.min(4, (gameObj && gameObj.world) || 0));
+    return 'world' + Math.max(0, Math.min(CAMPAIGN_PATHS.length - 1, (gameObj && gameObj.world) || 0));
   }
 
   function getEnemyVisual(type, gameObj) {
     const k = getThemeKey(gameObj);
+    if (!WORLD_ENEMY_THEMES[k] && ENEMY_MODELS[k]) {
+      const i = ['grunt', 'runner', 'tank', 'armored', 'regen', 'healer', 'splitter'].indexOf(type);
+      const model = ENEMY_MODELS[k][i] || ENEMY_MODELS[k][0];
+      return { name: model[0], kind: model[1], color: model[2], accent: model[4] };
+    }
     const tbl = WORLD_ENEMY_THEMES[k] || WORLD_ENEMY_THEMES.world0;
     return tbl[type] || WORLD_ENEMY_THEMES.world0[type] || null;
   }
@@ -279,6 +308,33 @@
       ['Carapaça de asteroide', 'beetle', '#9289b4', '#514b79', '#bd99eb'],
       ['Sentinela astral', 'knight', '#b0a8d2', '#53527c', '#ffb2df'],
       ['Medusa de Andrômeda', 'hydra', '#a38dde', '#53487d', '#a1edea']
+    ],
+    world5: [
+      ['Lula-lanterna', 'jelly', '#6ae7d2', '#23596b', '#c4f6ff'],
+      ['Enguia de correnteza', 'serpent', '#67c2cb', '#174957', '#e5ffbf'],
+      ['Caranguejo de casco negro', 'scorpion', '#68a6b7', '#143e53', '#f7ad92'],
+      ['Guardião da Fossa', 'golem', '#5f9b9b', '#1a4549', '#77ffe0'],
+      ['Ninfa das águas', 'fairy', '#9cc8dc', '#342d57', '#a2ffe9'],
+      ['Pescador sem luz', 'mage', '#7b97b0', '#204951', '#f7ebae'],
+      ['Polvo de coral', 'jelly', '#75d6c7', '#285560', '#ffa47f']
+    ],
+    world6: [
+      ['Operário de latão', 'robot', '#deab71', '#57403e', '#ffe8a8'],
+      ['Drone de faísca', 'probe', '#ccb776', '#68594b', '#fb923c'],
+      ['Prensa ambulante', 'golem', '#ad8469', '#4f3d3c', '#f6b96a'],
+      ['Cavaleiro rebitado', 'knight', '#c7aa8a', '#55464a', '#ffc276'],
+      ['Soldador de cobre', 'mage', '#bc8968', '#553f40', '#78e9df'],
+      ['Aranha de pistão', 'scorpion', '#e5b889', '#624b3d', '#ff8f79'],
+      ['Vigia da caldeira', 'robot', '#c59763', '#694b3b', '#fde68a']
+    ],
+    world7: [
+      ['Arauto do amanhecer', 'fairy', '#ead8f7', '#706492', '#fff1bd'],
+      ['Coruja prismática', 'owl', '#c9ddf6', '#5d6f9c', '#ffefb0'],
+      ['Guardião de nuvem', 'golem', '#ccd4ef', '#637393', '#f9d9ef'],
+      ['Sentinela de alabastro', 'knight', '#eee6e2', '#817099', '#ffe3a7'],
+      ['Tecelão da aurora', 'mage', '#d8c4ec', '#665580', '#ffd99c'],
+      ['Mensageiro solar', 'fairy', '#ffddc4', '#9b6d92', '#f8f4fb'],
+      ['Estrela peregrina', 'probe', '#e5ddff', '#695e98', '#fde68a']
     ],
     endless: [
       ['Espectro do abismo', 'djinn', '#a493dc', '#4e467d', '#d3c3ff'],
@@ -469,6 +525,8 @@
         }
         c.stroke();
       }
+    } else if (mode === 'campaign' && world >= 5 && CampaignScenery.paintGround(c, world, phase, W, H)) {
+      // The frontier maps share their palette with the menu preview.
     } else if (themeKey === 'world4' || themeKey === 'raid_universo') { // Cosmos / Raid Universo
       const g = c.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, W * 0.65);
       g.addColorStop(0, '#1d123d'); g.addColorStop(0.6, '#0f0924'); g.addColorStop(1, '#060412');
@@ -615,6 +673,9 @@
       world2: { outer: '#14331d', inner: '#3f2e21', rim: '#4ade80', dash: 'rgba(134,239,172,0.32)' },
       world3: { outer: '#45310f', inner: '#785a28', rim: '#facc15', dash: 'rgba(254,240,138,0.32)' },
       world4: { outer: '#2e1065', inner: '#1e1b4b', rim: '#c084fc', dash: 'rgba(240,171,252,0.42)' },
+      world5: { outer: '#163d47', inner: '#33616e', rim: '#71dace', dash: 'rgba(178,250,229,0.45)' },
+      world6: { outer: '#483728', inner: '#77614e', rim: '#dca26a', dash: 'rgba(255,214,164,0.46)' },
+      world7: { outer: '#424b70', inner: '#67789c', rim: '#efdaa3', dash: 'rgba(255,249,225,0.55)' },
       endless:{ outer: '#1e293b', inner: '#0f172a', rim: '#38bdf8', dash: 'rgba(125,211,252,0.38)' },
       extraction: { outer: '#475569', inner: '#cbd5e1', rim: '#fbbf24', dash: 'rgba(29,78,216,0.55)' },
       raid_terra: { outer: '#1a2e1a', inner: '#2f3e2f', rim: '#4ade80', dash: 'rgba(255,209,102,0.4)' },
@@ -1476,7 +1537,7 @@
       return;
     }
 
-    // 5 Campaign World Bosses — Tower-Level Multi-Layered Dread Designs
+    // Campaign world bosses.
     switch (world) {
       case 0: { // Mundo 1: Pé Grande (Terrifying Abominable Frost Yeti)
         const arm = Math.sin(time * 5) * 6;
@@ -1594,7 +1655,53 @@
         drawBossEyes(ctx, 0, -r * 0.18, r, '#4ade80', '#09040a');
         break;
       }
-      default: { // Mundo 5: Devorador de Mundos (Cosmic Eldritch Singularity Maw)
+      case 5: { // Leviatã do Abismo
+        for (let i = 5; i >= 0; i--) {
+          const x = Math.sin(i * 0.85 + time * 3.6) * r * i * 0.17;
+          const y = r * (0.26 + i * 0.22);
+          circle(ctx, x, y, r * (0.45 - i * 0.047), '#1b5666', '#58c7b8', 1.6);
+        }
+        for (const side of [-1, 1]) {
+          poly(ctx, [[side * r * .42, -r * .21], [side * r * 1.44, -r * .54], [side * r * 1.13, r * .54], [side * r * .3, r * .28]], '#24627b', '#74d4cc', 2);
+        }
+        poly(ctx, [[0, -r], [r * .64, -r * .39], [r * .42, r * .45], [0, r * .66], [-r * .42, r * .45], [-r * .64, -r * .39]], flash ? '#fff' : '#3d91a4', '#b4f6e1', 2);
+        drawBossEyes(ctx, 0, -r * .29, r, '#abffdb', '#123c58');
+        for (const side of [-1, 1]) poly(ctx, [[side * r * .24, r * .22], [side * r * .36, r * .75], [side * r * .08, r * .48]], '#d6f8ed');
+        break;
+      }
+      case 6: { // Titã da Forja
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(side * r * .93, r * .22);
+          starPath(ctx, 0, 0, 10, r * .49, r * .38, side * time * 1.5);
+          ctx.fillStyle = '#a67852'; ctx.fill();
+          ctx.strokeStyle = '#f5bd82'; ctx.lineWidth = 2; ctx.stroke();
+          circle(ctx, 0, 0, r * .16, '#322923', '#e9a261', 1.5);
+          ctx.restore();
+        }
+        poly(ctx, [[-r * .74, -r * .72], [r * .74, -r * .72], [r * .93, r * .37], [r * .45, r], [-r * .45, r], [-r * .93, r * .37]], flash ? '#fff' : '#967256', '#ffca8b', 2.4);
+        ctx.fillStyle = '#332b31';
+        ctx.fillRect(-r * .5, -r * .45, r, r * .28);
+        drawBossEyes(ctx, 0, -r * .30, r, '#ffd081', '#411b20');
+        circle(ctx, 0, r * .36, r * .3, '#673922', '#e6aa69', 2);
+        circle(ctx, 0, r * .36, r * (.12 + pulse * .06), '#ffcd74');
+        break;
+      }
+      case 7: { // Sentinela da Aurora
+        circle(ctx, 0, -r * .15, r * 1.12, null, '#ffe1a0', 2);
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 3; i++) {
+            poly(ctx, [[0, r * .2], [side * r * (1.66 - i * .18), r * (-.67 + i * .43)], [side * r * (.99 - i * .09), r * (.3 + i * .19)]], i === 0 ? '#f0dfea' : '#b9c6e8', '#e6d3a4', 1.4);
+          }
+        }
+        starPath(ctx, 0, 0, 8, r * .92, r * .66, time * .3);
+        ctx.fillStyle = flash ? '#fff' : '#9e9ec8'; ctx.fill();
+        ctx.strokeStyle = '#fff0bb'; ctx.lineWidth = 2.4; ctx.stroke();
+        poly(ctx, [[0, -r * .83], [r * .54, -r * .17], [0, r * .69], [-r * .54, -r * .17]], '#68729a', '#fff5d3', 1.8);
+        drawBossEyes(ctx, 0, -r * .21, r, '#fff1ba', '#7964a4');
+        break;
+      }
+      default: { // Devorador de Mundos
         // Writhing cosmic tentacles with glowing void tips
         for (let i = 0; i < 8; i++) {
           const a = time * 1.6 + (i * Math.PI) / 4;

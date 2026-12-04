@@ -56,6 +56,8 @@ const ENEMY_DEFS = {
   healer:   { hp: 82,   speed: 54, reward: 15,  radius: 12, color: '#22d3ee', lives: 1, heal: 7, healRange: 96, healCd: 2.3 },
   splitter: { hp: 123,  speed: 53, reward: 12,  radius: 14, color: '#f472b6', lives: 1, split: { type: 'grunt', count: 2 } },
   boss:     { hp: 940,  speed: 32, reward: 160, radius: 38, color: '#ef4444', lives: 9, boss: true, armor: 0.23 },
+  guardian: { hp: 1450, speed: 33, reward: 210, radius: 38, color: '#ffcb76', lives: 9, boss: true, armor: 0.25 },
+  olympian: { hp: 2650, speed: 30, reward: 360, radius: 47, color: '#ffe79b', lives: 24, boss: true, armor: 0.31 },
   raidboss: { reward: 0, radius: 48, color: '#c026d3', lives: 50, boss: true, raid: true },
   planet:   { hp: 330,  speed: 33, reward: 26,  radius: 22, color: '#8b5cf6', lives: 3, armor: 0.22 },
   dummy:    { hp: 999999, speed: 0, reward: 0,   radius: 16, color: '#7dd3fc', lives: 0, dummy: true }
@@ -90,8 +92,8 @@ const game = {
   spawnInterval: 0.7,
   raidTimer: 0,
   raidWorld: 'terra',
-  damageByTower: {},
-  cumDamage: {},
+  damageByCard: {},
+  damageReports: [],
   levelStart: {},
   builtTowers: new Set(),
   matchXp: 0,
@@ -174,7 +176,10 @@ class Enemy {
     this.boss = !!t.boss;
     this.raid = !!t.raid;
     const raidBoss = this.raid ? RAID_WORLDS[game.raidWorld] : null;
-    this.maxHp = raidBoss?.bossHp ?? Math.round(t.hp * hpScale);
+    const campaignBoss = type === 'boss' && game.mode === 'campaign' && !game.continuing;
+    const finalBoss = campaignBoss && game.phase === PHASES_PER_WORLD - 1 && spawnWave === WAVES_PER_PHASE;
+    const scale = finalBoss ? WORLDS[game.world].bossScale || 1 : 1;
+    this.maxHp = raidBoss?.bossHp ?? Math.round(t.hp * hpScale * scale);
     this.hp = this.maxHp;
     const worldPace = game.mode === 'campaign' ? 1 + game.world * 0.035 + game.phase * 0.007 : 1;
     this.baseSpeed = (raidBoss?.bossSpeed ?? t.speed) * game.diffSpeedMult * worldPace;
@@ -183,7 +188,9 @@ class Enemy {
     const vis = (!t.boss && !t.dummy && window.WorldArt) ? WorldArt.getEnemyVisual(type, game) : null;
     this.color = type === 'boss' ? (WORLDS[game.world] ? WORLDS[game.world].bossColor : '#ef4444')
       : (type === 'raidboss' && game.raidWorld === 'universo' ? '#a78bfa' : (vis ? vis.color : t.color));
-    this.lives = type === 'boss' && game.mode === 'campaign' && !game.continuing ? 12 : t.lives;
+    const midBossLives = campaignBoss && !finalBoss ? WORLDS[game.world].midBossLives : undefined;
+    this.mustDefeat = finalBoss && Boolean(WORLDS[game.world].mustDefeatBoss);
+    this.lives = this.mustDefeat ? game.maxLives : (midBossLives ?? (campaignBoss ? 12 : t.lives));
     this.armor = raidBoss?.bossArmor ?? t.armor ?? 0;
     this.regenRate = t.regen || 0;
     this.healAmount = t.heal ? t.heal * hpScale : 0;
@@ -233,7 +240,8 @@ class Enemy {
     this[timer] -= activeTime;
     this.hp -= damage;
     this.dead = this.hp <= 0;
-    recordDamage(this[kind + 'Source'], damage);
+    const source = this[kind + 'Source'];
+    if (source) recordDamage(source.card, source.tower, damage);
   }
 
   damage(amount, armorPierce = 0) {
@@ -311,6 +319,8 @@ class Tower {
     this.attackStyle = 0;
     this.c = c;
     this.r = r;
+    this.damageReport = { def, c, r, number: game.damageReports.length + 1, damage: 0 };
+    game.damageReports.push(this.damageReport);
     this.x = c * TILE + TILE / 2;
     this.y = r * TILE + TILE / 2;
     this.range = stats.range;
@@ -419,32 +429,35 @@ class Tower {
   }
 }
 
-function recordDamage(id, damage) {
-  if (id && damage > 0) game.damageByTower[id] = (game.damageByTower[id] || 0) + damage;
+function recordDamage(id, tower, damage) {
+  if (!(damage > 0)) return;
+  if (id) game.damageByCard[id] = (game.damageByCard[id] || 0) + damage;
+  if (tower) tower.damageReport.damage += damage;
 }
 
-function applyHit(e, def, damage) {
+function applyHit(e, def, damage, tower) {
   if (!e || e.dead || e.leaked) return;
   const modern = def.workshop?.version === 2;
   const baseDamage = damage ?? def.damage;
   const dmg = modern ? WorkshopCombat.conditionalDamage(def, e, baseDamage) : baseDamage;
   if (e.dummy) {
     e.hitFlash = 0.08;
+    recordDamage(def.id, tower, dmg);
     return;
   }
   const before = e.hp;
   e.damage(dmg, modern ? def.workshop.material.armorPierce : 0);
-  recordDamage(def.id, before - Math.max(0, e.hp));
+  recordDamage(def.id, tower, before - Math.max(0, e.hp));
   if (e.dead) return;
   if (def.slow) e.applySlow(def.slow, def.slowDur || 1);
   const statusScale = modern ? 1 : dmg / (def.damage * Math.max(1, def.rate));
-  if (def.burn) e.applyDamageOverTime('burn', def.burn * statusScale, def.burnDur || 2, def.id);
-  if (def.poison) e.applyDamageOverTime('poison', def.poison * statusScale, def.poisonDur || 2, def.id);
+  if (def.burn) e.applyDamageOverTime('burn', def.burn * statusScale, def.burnDur || 2, { card: def.id, tower });
+  if (def.poison) e.applyDamageOverTime('poison', def.poison * statusScale, def.poisonDur || 2, { card: def.id, tower });
 }
 
 function fireWorkshop(def, source, target, damage, projectile = false) {
   const hits = ForgedTowers.hits(def, source, target, enemies);
-  for (const hit of hits) applyHit(hit.target, def, damage * hit.multiplier);
+  for (const hit of hits) applyHit(hit.target, def, damage * hit.multiplier, source);
   effects.push(ForgedTowers.burst(def, source, target, hits, projectile));
 }
 
@@ -506,7 +519,7 @@ class Projectile {
         if (e.dead || e.leaked) continue;
         const nearby = Math.hypot(e.x - this.x, e.y - this.y) <= this.splash;
         const factor = e === this.target ? 1 : nearby ? 0.60 : 0.20;
-        applyHit(e, def, this.damage * factor);
+        applyHit(e, def, this.damage * factor, this.tower);
       }
       if (window.TowerArt) TowerArt.spawnImpactFX(def, this.x, this.y, enemies, effects, chainLinks);
       spawnParticles(this.x, this.y, def.color, 24, 220);
@@ -519,7 +532,7 @@ class Projectile {
         const distance = Math.max(0, Math.hypot(e.x - this.x, e.y - this.y) - e.radius);
         if (distance <= this.splash) {
           const factor = e === this.target ? 1 : 0.72 - 0.37 * distance / this.splash;
-          applyHit(e, def, this.damage * factor);
+          applyHit(e, def, this.damage * factor, this.tower);
           hitSet.add(e);
         }
       }
@@ -527,7 +540,7 @@ class Projectile {
     } else {
       const e = this.target;
       if (e && !e.dead && !e.leaked) {
-        applyHit(e, def, this.damage);
+        applyHit(e, def, this.damage, this.tower);
         hitSet.add(e);
       }
       spawnParticles(this.x, this.y, def.color, 5, 90);
@@ -550,7 +563,7 @@ class Projectile {
         }
         if (!best) break;
         chainLinks.push({ x1: from.x, y1: from.y, x2: best.x, y2: best.y });
-        applyHit(best, def, this.damage * Math.max(0.24, 0.78 ** (count + 1)));
+        applyHit(best, def, this.damage * Math.max(0.24, 0.78 ** (count + 1)), this.tower);
         hitSet.add(best);
         spawnParticles(best.x, best.y, def.color, 4, 80);
         from = best;
@@ -623,6 +636,7 @@ function hpScaleFor(waveNum) {
 function payWaveIncome(wave) {
   game.gold += 20 + Math.min(140, wave * 4) + game.world * 6;
   if (game.mode === 'raid') game.gold += RAID_WORLDS[game.raidWorld].waveGold;
+  if (game.mode === 'campaign' && !game.continuing) game.gold += WORLDS[game.world].waveGold ?? 0;
   let farms = 0;
   for (const t of towers) {
     if (!t.income) continue;
@@ -730,6 +744,11 @@ function buildMobWave(n) {
 function makeCampaignWave(n) {
   const bossPhase = game.phase === PHASES_PER_WORLD - 1;
   const mobs = buildMobWave(n);
+  const vanguard = WORLDS[game.world].vanguard;
+  if (vanguard) {
+    for (let i = 3; i < mobs.length; i += 5) mobs[i] = vanguard[(i + n + game.phase) % vanguard.length];
+    if (game.phase >= 3 && n === 10) mobs.push('boss');
+  }
   if (bossPhase && n === WAVES_PER_PHASE) return [...mobs.slice(0, 10 + game.world * 3), 'boss'];
   return mobs;
 }
@@ -738,6 +757,17 @@ function makeEndlessWave(n) {
   const list = buildMobWave(n);
   if (n % 10 === 0) list.push('boss');
   return list;
+}
+
+function makeExtractionWave(wave) {
+  const mobs = buildMobWave(wave);
+  if (wave >= 5) {
+    const elite = ['armored', 'healer', 'tank', 'splitter'];
+    for (let i = 0; i < mobs.length; i += 4) mobs[i] = elite[(wave + Math.floor(i / 4)) % elite.length];
+  }
+  if (EXTRACTION_GUARDIAN_WAVES.includes(wave)) mobs.push('guardian');
+  if (wave === EXTRACTION_WAVES) mobs.push('olympian');
+  return mobs;
 }
 
 function makeRaidWave(wave) {
@@ -757,14 +787,14 @@ function beginWave() {
   if (game.mode === 'raid') list = makeRaidWave(game.wave);
   else if (game.mode === 'endless') list = makeEndlessWave(game.wave);
   else if (game.mode === 'campaign' && game.continuing) list = makeEndlessWave(game.wave);
-  else if (game.mode === 'extraction') list = makeEndlessWave(game.wave);
+  else if (game.mode === 'extraction') list = makeExtractionWave(game.wave);
   else list = makeCampaignWave(game.wave);
   if (game.mode === 'training' && game.wave % 15 === 0) list.push('boss');
   game.waveProgress.set(game.wave, { remaining: list.length, clean: true });
 
   let i = 0;
   for (const type of list) {
-    if (type === 'boss' || type === 'raidboss') {
+    if (ENEMY_DEFS[type].boss) {
       game.spawnQueue.push({ type, wave: game.wave, boss: true, delay: 0.8 });
     } else {
       game.spawnQueue.push({ type, wave: game.wave, delay: i * 0.06 });
@@ -853,7 +883,7 @@ function update(dt) {
       enemies.splice(i, 1);
       if (game.lives <= 0) {
         game.lives = 0;
-        endGame(false);
+        endGame(false, e.mustDefeat ? WORLDS[game.world].boss + ' chegou ao fim da rota.' : '');
         return;
       }
       resolveWaveEnemy(e);
@@ -902,11 +932,9 @@ function matchXpAmount(win) {
   } else if (game.mode === 'endless') {
     base = 250 + (game.wavesCleared || 0) * 115;
   } else if (game.mode === 'extraction') {
-    base = win ? 9000 : 4200;
+    base = win ? 20000 + 450 * game.wavesCleared : 1000 + 160 * game.wavesCleared;
   } else if (game.mode === 'raid') {
     base = win ? 3500 : 1400;
-  } else {
-    base = 600;
   }
   return Math.round(base * evo);
 }
@@ -916,11 +944,8 @@ function finalizeEvolution(win) {
     return game.evoResult || { totalXp: 0, leveled: [], perTower: {} };
   }
   game.evoApplied = true;
-  for (const id of Object.keys(game.damageByTower)) {
-    game.cumDamage[id] = (game.cumDamage[id] || 0) + game.damageByTower[id];
-  }
   let ids = Array.from(game.builtTowers);
-  if (!ids.length) ids = Object.keys(game.damageByTower);
+  if (!ids.length) ids = Object.keys(game.damageByCard);
   game.matchXp = matchXpAmount(win);
   game.evoResult = App.applyMatchXp(ids, game.matchXp);
   return game.evoResult;
@@ -928,7 +953,8 @@ function finalizeEvolution(win) {
 
 function phaseRewards(firstClear) {
   const threat = PHASE_THREAT[game.phase] || 1;
-  const multiplier = game.rewardMult * (firstClear ? 1.6 : 0.72) * threat;
+  const world = WORLDS[game.world];
+  const multiplier = game.rewardMult * (firstClear ? 1.6 : 0.72) * threat * (world.phaseRewardMult ?? 1);
   return {
     gems: Math.round((30 + game.world * 14 + game.phase * 4) * multiplier),
     coins: Math.round((24 + game.world * 8 + game.phase * 3) * multiplier),
@@ -957,7 +983,7 @@ function towerRows() {
   const rows = [];
   const perTower = (game.evoResult && game.evoResult.perTower) || {};
   for (const def of deckDefs) {
-    const dmg = game.cumDamage[def.id] || 0;
+    const dmg = game.damageByCard[def.id] || 0;
     const info = perTower[def.id];
     if (dmg <= 0 && !info) continue;
     const end = App.getTowerLevel(def.id);
@@ -976,6 +1002,21 @@ function towerRows() {
   }
   rows.sort((a, b) => (b.shiny - a.shiny) || (b.damage - a.damage));
   return rows;
+}
+
+function showMatchReport({ win, title, sub, drop, buttons, playerProgress }) {
+  App.renderHome();
+  Game.active = false;
+  App.showResults({
+    win, title, sub, drop, buttons,
+    rewards: game.rewards,
+    xp: game.evoResult?.totalXp || 0,
+    playerXp: playerProgress?.gain,
+    playerLevel: playerProgress?.level,
+    playerLevelUp: playerProgress?.leveled,
+    rows: towerRows(),
+    damageReports: game.damageReports
+  });
 }
 
 function showToast(text) {
@@ -1021,6 +1062,9 @@ function crystalDropFor(win) {
   if (game.mode === 'campaign') {
     const boss = game.phase === PHASES_PER_WORLD - 1;
     if (!win) return Math.random() < 0.10 ? 1 : 0;
+    const world = WORLDS[game.world];
+    const guaranteed = boss ? world.bossCrystals : world.phaseCrystals;
+    if (guaranteed) return guaranteed + (rank - 1) * 2;
     const chance = Math.min(0.82, 0.20 + game.world * 0.045 + game.phase * 0.03 + (boss ? 0.18 : 0) + diffBonus * 0.04);
     if (Math.random() >= chance) return 0;
     return 1 + (boss ? 1 : 0) + (game.world >= 2 ? 1 : 0) + (game.world >= 4 ? 1 : 0) + diffBonus;
@@ -1029,7 +1073,7 @@ function crystalDropFor(win) {
   return 0;
 }
 
-function endGame(win) {
+function endGame(win, defeatReason = '') {
   if (game.state === 'over') return;
   game.state = 'over';
 
@@ -1039,6 +1083,7 @@ function endGame(win) {
   let sub = '';
   let drop = '';
   const buttons = [];
+  const replay = () => App.startConfiguredMatch(game.config);
 
   let playerProgress = null;
   let raidConquest = null;
@@ -1057,21 +1102,26 @@ function endGame(win) {
       if (firstBonus) {
         drop = 'Bônus da primeira vitória em ' + difficultyName(game.difficulty) + ' incluído nas recompensas.';
       }
+      if (game.phase === PHASES_PER_WORLD - 1 && !App.state.progress.worldChests.includes(game.world)) {
+        const chest = 'Baú de ' + WORLDS[game.world].short + ' disponível na Campanha.';
+        drop = drop ? drop + ' ' + chest : chest;
+        buttons.push({ label: 'Ver baú na Campanha', cls: 'btn-gold', onClick: () => App.showCampaign() });
+      }
       buttons.push({ label: 'Continuar Infinito', cls: 'btn-gold', onClick: () => Game.continueEndless() });
       if (clear.next) {
         buttons.push({ label: 'Proxima Fase', cls: 'btn-green', onClick: () => App.startPhase(clear.next.w, clear.next.f, 'normal') });
       }
-      buttons.push({ label: 'Repetir', cls: 'btn-blue', onClick: () => Game.startMatch(game.config) });
+      buttons.push({ label: 'Repetir', cls: 'btn-blue', onClick: replay });
       buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
     } else if (game.phaseCleared) {
       title = 'Fim da jornada infinita';
       sub = 'Voce chegou a onda ' + game.wave + ' apos concluir a fase. Pontos ' + game.score + '.';
-      buttons.push({ label: 'Repetir', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
+      buttons.push({ label: 'Repetir', cls: 'btn-green', onClick: replay });
       buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
     } else {
-      title = 'Voce perdeu';
-      sub = 'Suas vidas acabaram na onda ' + game.wave + '. Pontos ' + game.score + '.';
-      buttons.push({ label: 'Repetir', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
+      title = 'Você perdeu';
+      sub = (defeatReason || 'Suas vidas acabaram na onda ' + game.wave + '.') + ' Pontos ' + game.score + '.';
+      buttons.push({ label: 'Repetir', cls: 'btn-green', onClick: replay });
       buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
     }
   } else if (game.mode === 'endless') {
@@ -1079,7 +1129,7 @@ function endGame(win) {
     awardRewards(0, waves * 2, waves * 4);
     title = 'Fim da jornada';
     sub = 'Voce sobreviveu ' + waves + ' ondas. Pontos ' + game.score + '.';
-    buttons.push({ label: 'Jogar de novo', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
+    buttons.push({ label: 'Jogar de novo', cls: 'btn-green', onClick: replay });
     buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
   } else if (game.mode === 'raid') {
     const rw = RAID_WORLDS[game.raidWorld] || RAID_WORLDS.terra;
@@ -1119,7 +1169,7 @@ function endGame(win) {
       title = 'Raid falhou';
       sub = 'A Raid ' + rw.name + ' terminou na onda ' + game.wave + ' de ' + RAID_WAVES + '.';
     }
-    buttons.push({ label: 'Repetir Raid', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
+    buttons.push({ label: 'Repetir Raid', cls: 'btn-green', onClick: replay });
     buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
   } else if (game.mode === 'extraction') {
     const ex = game.extraction || { startHp: 1, growthPct: 0 };
@@ -1135,7 +1185,7 @@ function endGame(win) {
       sub = 'Você caiu na onda ' + game.wave + ' de 50 · ' + exText + '.';
       drop = 'As recompensas da extração só são entregues ao concluir todas as 50 ondas.';
     }
-    buttons.push({ label: 'Repetir Extração', cls: 'btn-green', onClick: () => Game.startMatch(game.config) });
+    buttons.push({ label: 'Repetir Extração', cls: 'btn-green', onClick: replay });
     buttons.push({ label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() });
   } else {
     title = 'Treinamento encerrado';
@@ -1149,21 +1199,7 @@ function endGame(win) {
     const crystalMsg = 'Cristais de passiva: +' + crystals + '.';
     drop = drop ? drop + ' ' + crystalMsg : crystalMsg;
   }
-  App.renderHome();
-  Game.active = false;
-  App.showResults({
-    win,
-    title,
-    sub,
-    rewards: game.rewards,
-    drop,
-    xp: game.evoResult ? game.evoResult.totalXp : 0,
-    playerXp: playerProgress?.gain,
-    playerLevel: playerProgress?.level,
-    playerLevelUp: playerProgress?.leveled,
-    rows: towerRows(),
-    buttons
-  });
+  showMatchReport({ win, title, sub, drop, buttons, playerProgress });
   if (raidConquest && App.openConquest) {
     App.openConquest([raidConquest], {
       badge: raidConquest.isNew
@@ -1232,6 +1268,7 @@ function startFusion(base, material) {
       hybrid.attackAnim = base.attackAnim;
       towers[towers.indexOf(base)] = hybrid;
       towerAt.set(tile, hybrid);
+      game.builtTowers.add(material.id);
     } else {
       base.level = result.level;
       base.evolution = result.evolution;
@@ -1618,7 +1655,12 @@ function drawEnemy(e) {
     ctx.font = 'bold 11px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(e.type === 'raidboss' ? 'RAID BOSS' : 'BOSS', e.x, labelY - 2);
+    const title = e.type === 'raidboss' ? 'RAID BOSS'
+      : e.type === 'olympian' ? 'ZEUS'
+      : e.type === 'guardian' ? 'GUARDIÃO'
+      : game.mode === 'campaign' && !game.continuing && game.phase === PHASES_PER_WORLD - 1 && e.spawnWave === WAVES_PER_PHASE
+        ? WORLDS[game.world].boss : 'BOSS';
+    ctx.fillText(title, Math.max(76, Math.min(W - 76, e.x)), labelY - 2);
   }
 
   if (e.dummy) {
@@ -1893,7 +1935,7 @@ Game.startMatch = function (config) {
   const diff = DIFFICULTIES_BY_ID[game.difficulty] || DIFFICULTIES_BY_ID.normal;
   const ranked = game.mode === 'campaign' || game.mode === 'extraction';
   game.diffHpMult = ranked ? diff.hp : 1;
-  game.diffSpeedMult = ranked ? diff.speed : 1;
+  game.diffSpeedMult = (ranked ? diff.speed : 1) * (game.mode === 'extraction' ? 1.10 : 1);
   game.rewardMult = ranked ? diff.reward : game.mode === 'training' ? 0 : 1;
   game.evoMult = ranked ? diff.evo : game.mode === 'training' ? 0.55 : game.mode === 'raid' ? 1.12 : 1;
   game.maxWave = game.mode === 'campaign' ? WAVES_PER_PHASE
@@ -1916,8 +1958,8 @@ Game.startMatch = function (config) {
   game.raidTimer = 0;
   setGameSpeed(1);
   game.autoStartTimer = 1.2;
-  game.damageByTower = {};
-  game.cumDamage = {};
+  game.damageByCard = {};
+  game.damageReports = [];
   game.builtTowers.clear();
   game.matchXp = 0;
   game.evoResult = null;
@@ -1964,7 +2006,6 @@ Game.continueEndless = function () {
   if (!game.phaseCleared) return;
   game.continuing = true;
   game.maxWave = Infinity;
-  game.damageByTower = {};
   game.evoApplied = false;
   game.matchXp = 0;
   game.evoResult = null;
@@ -2039,8 +2080,18 @@ document.getElementById('btnPauseQuit').addEventListener('click', () => {
   game.paused = false;
   const mode = game.mode;
   Game.stop();
-  if (mode === 'campaign') App.showCampaign();
-  else App.showModes();
+  game.evoResult = null;
+  showMatchReport({
+    win: false,
+    title: mode === 'training' ? 'Treinamento encerrado' : 'Partida encerrada',
+    sub: 'Ondas concluídas: ' + game.wavesCleared + ' · Pontos ' + game.score,
+    buttons: [
+      mode === 'campaign'
+        ? { label: 'Voltar à Campanha', cls: 'btn-green', onClick: () => App.showCampaign() }
+        : { label: 'Voltar aos Modos', cls: 'btn-green', onClick: () => App.showModes() },
+      { label: 'Tela inicial', cls: 'btn-ghost', onClick: () => App.goHome() }
+    ]
+  });
 });
 
 requestAnimationFrame(animate);

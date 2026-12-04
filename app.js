@@ -5,11 +5,13 @@ const SUMMON_COST = 100;
 const DECK_SIZE = 6;
 const WHEEL_REFRESH_MS = 10 * 60 * 1000;
 const PHASES_PER_WORLD = 6;
+const ORIGINAL_WORLD_COUNT = 5;
 const WAVES_PER_PHASE = 15;
 const RAID_WAVES = 10;
 const EXTRACTION_WAVES = 50;
 const EXTRACTION_START_HP_MAX = 8;
 const EXTRACTION_GROWTH_MAX = 20;
+const EXTRACTION_GUARDIAN_WAVES = [10, 20, 30, 40, 45, 50];
 const EVO_MAX_LEVEL = 200;
 const ORIGINAL_TOWER_CAP = 100;
 const BALANCE_VERSION = 2;
@@ -19,9 +21,9 @@ const SHINY_DAMAGE_MULT = 2;
 const SHINY_XP_MULT = 2;
 
 const RARITY_DPS = {
-  comum: 25, raro: 46, epico: 84, lendario: 154,
-  mitico: 275, mestre: 485, lenda: 850, secreto: 1490, divino: 2550,
-  rei: 2050, celestial: 4750
+  comum: 25, raro: 46, epico: 84, lendario: 275,
+  mitico: 1120, mestre: 2460, lenda: 5400, secreto: 10400, divino: 18200,
+  rei: 2250, celestial: 22000
 };
 
 const LEGACY_XP_START = {
@@ -183,11 +185,23 @@ const SHOP_BATCH = 4;
 const COINS_PER_GOLD = 10;
 
 const WORLDS = [
-  { name: 'Mundo 1 - Gelo', short: 'Gelo', accent: '#7dd3fc', bg: '#081426', road1: '#243c52', road2: '#33566f', boss: 'Pe Grande', bossColor: '#bae6fd', hpMult: 1 },
-  { name: 'Mundo 2 - Vulcao', short: 'Vulcao', accent: '#fb923c', bg: '#1a0d0a', road1: '#4a241a', road2: '#6b3424', boss: 'Dragao do Vulcao', bossColor: '#ef4444', hpMult: 1.58 },
-  { name: 'Mundo 3 - Floresta', short: 'Floresta', accent: '#4ade80', bg: '#07140c', road1: '#1f3f26', road2: '#2f5a33', boss: 'Ent Anciao', bossColor: '#22c55e', hpMult: 2.45 },
-  { name: 'Mundo 4 - Deserto', short: 'Deserto', accent: '#facc15', bg: '#161207', road1: '#4a3d1a', road2: '#6b5924', boss: 'Escorpiao Rei', bossColor: '#f59e0b', hpMult: 3.75 },
-  { name: 'Mundo 5 - Cosmos', short: 'Cosmos', accent: '#a78bfa', bg: '#0d0a1a', road1: '#2f2450', road2: '#3f3270', boss: 'Devorador de Mundos', bossColor: '#c026d3', hpMult: 5.70 }
+  { name: 'Mundo 1 - Gelo', short: 'Gelo', accent: '#7dd3fc', bg: '#081426', road1: '#243c52', road2: '#33566f', boss: 'Pé Grande', bossColor: '#bae6fd', hpMult: 1, startGold: 205 },
+  { name: 'Mundo 2 - Vulcão', short: 'Vulcão', accent: '#fb923c', bg: '#1a0d0a', road1: '#4a241a', road2: '#6b3424', boss: 'Dragão do Vulcão', bossColor: '#ef4444', hpMult: 1.58, startGold: 300 },
+  { name: 'Mundo 3 - Floresta', short: 'Floresta', accent: '#4ade80', bg: '#07140c', road1: '#1f3f26', road2: '#2f5a33', boss: 'Ent Ancião', bossColor: '#22c55e', hpMult: 2.45, startGold: 425 },
+  { name: 'Mundo 4 - Deserto', short: 'Deserto', accent: '#facc15', bg: '#161207', road1: '#4a3d1a', road2: '#6b5924', boss: 'Escorpião Rei', bossColor: '#f59e0b', hpMult: 5.2, startGold: 640, bossScale: 1.18,
+    vanguard: ['runner', 'armored', 'tank'], midBossLives: 6 },
+  { name: 'Mundo 5 - Cosmos', short: 'Cosmos', accent: '#a78bfa', bg: '#0d0a1a', road1: '#2f2450', road2: '#3f3270', boss: 'Devorador de Mundos', bossColor: '#c026d3', hpMult: 16.5, startGold: 1160, bossScale: 1.15,
+    vanguard: ['armored', 'regen', 'splitter'], midBossLives: 8, recommendedDeck: 'Leve uma torre Mítica ou o Rei Soberano da Raid Terra.' },
+  { name: 'Mundo 6 - Abismo', short: 'Abismo', accent: '#63e4df', bg: '#08272e', road1: '#235b60', road2: '#3b777a', boss: 'Leviatã do Abismo', bossColor: '#43e6c4', hpMult: 29, startGold: 1500, bossScale: 2,
+    phaseRewardMult: 1.35, chest: { gems: 520, coins: 230, crystals: 36 },
+    vanguard: ['runner', 'regen', 'splitter'], phases: ['Recife das Lanternas', 'Fenda das Correntes', 'Conchas da Fossa', 'Portões Afogados', 'Jardim de Coral', 'Trono do Leviatã'] },
+  { name: 'Mundo 7 - Forja', short: 'Forja', accent: '#ffc782', bg: '#241e1a', road1: '#6b5340', road2: '#846d53', boss: 'Titã da Forja', bossColor: '#fb9b54', hpMult: 58, startGold: 1750, bossScale: 2.45,
+    phaseRewardMult: 1.8, chest: { gems: 900, coins: 430, crystals: 65 },
+    vanguard: ['armored', 'tank', 'healer'], phases: ['Caldeiras de Latão', 'Passagem das Engrenagens', 'Prensas de Ferro', 'Galeria das Fornalhas', 'Pátio dos Martelos', 'Coração da Forja'] },
+  { name: 'Mundo 8 - Aurora', short: 'Aurora', accent: '#fde1ad', bg: '#223046', road1: '#4a5f7c', road2: '#6b78a0', boss: 'Sentinela da Aurora', bossColor: '#ffe1a0', hpMult: 140, startGold: 2550, bossScale: 3.14,
+    mustDefeatBoss: true, recommendedDeck: 'Leve uma torre Secreta ou Divina', waveGold: 80,
+    phaseRewardMult: 3, phaseCrystals: 12, bossCrystals: 32, chest: { gems: 2000, coins: 850, crystals: 140 },
+    vanguard: ['runner', 'healer', 'armored'], phases: ['Relógio do Amanhecer', 'Torres suspensas', 'Ponte Celeste', 'Obeliscos de Mármore', 'Jardins do Sol', 'Cidadela da Aurora'] }
 ];
 
 const DIFFICULTIES = [
@@ -202,7 +216,7 @@ const DIFF_RANK = { normal: 1, dificil: 2, extremo: 3, hardcore: 4 };
 const MODES = [
   { id: 'endless', name: 'Infinito', color: '#38bdf8', extra: 'Gemas por onda concluída', desc: 'Sobreviva a ondas sem fim, com um chefe a cada 10 ondas. A recompensa por onda aumenta conforme você avança.' },
   { id: 'raid', name: 'Raid', color: '#c026d3', extra: '10 ondas · Terra ou Universo', desc: 'Defenda a arena por 10 ondas e derrote o chefe final para ganhar cristais e disputar torres exclusivas.' },
-  { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · Cristais e gemas', desc: 'Ajuste a vida inicial dos inimigos e o crescimento por onda. Quanto maior o desafio, mais recursos você recebe ao vencer as 50 ondas.' },
+  { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · 160 a 920 cristais', desc: 'Enfrente seis ondas de guardiões, incluindo a dupla da onda final. Ajuste o desafio para aumentar o prêmio da vitória.' },
   { id: 'training', name: 'Treinamento', color: '#4ade80', extra: 'Ouro infinito · Sem XP de cartas', desc: 'Teste torres livremente nos alvos fixos ou em ondas infinitas. Não concede XP de cartas.' }
 ];
 const MODES_BY_ID = Object.fromEntries(MODES.map((m) => [m.id, m]));
@@ -234,7 +248,7 @@ const DEFAULT_SAVE = {
   redeemedCodes: [],
   dailyContracts: null,
   wheelChances: null,
-  progress: { unlocked: { '0-0': true }, best: {}, firstClears: {} }
+  progress: { unlocked: { '0-0': true }, best: {}, firstClears: {}, worldChests: [], extractionUnlocked: false }
 };
 
 /* ---------------------------- Auxiliares ------------------------------- */
@@ -264,7 +278,8 @@ function hexToRgba(hex, alpha) {
 function xpForLevel(rarity, level) {
   const start = RARITY_XP_START[rarity] || 150;
   const lv = Math.max(1, level);
-  return Math.round(start * Math.pow(lv, 1.25));
+  const steps = lv <= ORIGINAL_TOWER_CAP ? lv : ORIGINAL_TOWER_CAP + (lv - ORIGINAL_TOWER_CAP) * 0.58;
+  return Math.round(start * steps ** 1.25);
 }
 
 const TOWER_XP_THRESHOLDS = Object.fromEntries(Object.keys(RARITIES).map((rarity) => {
@@ -333,10 +348,10 @@ function migrateEvolution(evolution, fromVersion) {
 function startingGoldFor(config) {
   if (config.mode === 'training') return 999999;
   if (config.mode === 'raid') return (RAID_WORLDS[config.raidWorld] || RAID_WORLDS.terra).startingGold;
-  if (config.mode === 'extraction') return 390;
+  if (config.mode === 'extraction') return 1150;
   if (config.mode === 'endless') return 235;
   const world = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(Number(config.world) || 0)));
-  return [205, 300, 425, 550, 720][world] + (config.phase || 0) * (8 + world * 3);
+  return WORLDS[world].startGold + (config.phase || 0) * (8 + world * 3);
 }
 
 function diffName(id) {
@@ -440,6 +455,20 @@ function legacyCampaignXp(best) {
   return xp;
 }
 
+function nextCampaignPhase(world, phase) {
+  if (phase + 1 < PHASES_PER_WORLD) return { w: world, f: phase + 1 };
+  return world + 1 < WORLDS.length ? { w: world + 1, f: 0 } : null;
+}
+
+function campaignCleared(best, worldCount = WORLDS.length) {
+  for (let w = 0; w < worldCount; w++) {
+    for (let f = 0; f < PHASES_PER_WORLD; f++) {
+      if (!(best[w + '-' + f] >= 1)) return false;
+    }
+  }
+  return true;
+}
+
 App.load = function () {
   let data = null;
   try {
@@ -462,6 +491,14 @@ App.load = function () {
       }
     }
     if (!unlocked['0-0']) unlocked['0-0'] = true;
+    for (let w = 0; w < WORLDS.length; w++) {
+      for (let f = 0; f < PHASES_PER_WORLD; f++) {
+        if (!(best[w + '-' + f] >= 1)) continue;
+        unlocked[w + '-' + f] = true;
+        const next = nextCampaignPhase(w, f);
+        if (next) unlocked[next.w + '-' + next.f] = true;
+      }
+    }
     const firstClears = (p.firstClears && typeof p.firstClears === 'object') ? Object.assign({}, p.firstClears) : {};
     // Saves antigos nao tinham o controle por dificuldade: considera premiado
     // tudo que ja estiver coberto pelo melhor rank da fase.
@@ -550,7 +587,13 @@ App.load = function () {
         : [],
       dailyContracts: normalizeDailyContracts(data.dailyContracts),
       wheelChances,
-      progress: { unlocked, best, firstClears }
+      progress: {
+        unlocked, best, firstClears,
+        worldChests: Array.isArray(p.worldChests)
+          ? [...new Set(p.worldChests.filter((w) => Number.isInteger(w) && w >= 0 && w < WORLDS.length))]
+          : [],
+        extractionUnlocked: Boolean(p.extractionUnlocked ?? campaignCleared(best, ORIGINAL_WORLD_COUNT))
+      }
     };
     this.state.deck = clampDeck(this.state.deck, this.state.owned);
     if (legacyBalance && !this.state.owned.some((id) => {
@@ -820,32 +863,35 @@ App.getEvoInfo = function (id) {
   };
 };
 
-App.getTowerStats = function (def) {
-  const level = this.getTowerLevel(def.id);
+App.getTowerStats = function (def, { baseOnly = false } = {}) {
+  const level = baseOnly ? 1 : this.getTowerLevel(def.id);
   const progress = (level - 1) / (ORIGINAL_TOWER_CAP - 1);
-  const bonus = this.getRelicBonus(def.id);
+  const bonus = baseOnly ? { damage: 0, range: 0, rate: 0 } : this.getRelicBonus(def.id);
   let baseDamage = 0;
   if (def.workshop?.version === 2) {
     const power = def.workshop.power;
     baseDamage = def.damage * (power.min === power.max ? power.min : 1) * RARITY_DPS.raro / 41;
   } else if (def.damage > 0 && def.rate > 0) {
     const avg = RARITY_AVG_DPS[def.rarity];
-    const attackBias = Math.sqrt((def.damage * def.rate) / avg);
-    const areaBudget = def.mapDamage ? 0.34 : (def.splash || 0) * 0.0045;
-    const chainBudget = (def.chain || 0) * 0.055;
-    const controlBudget = (1 - (def.slow || 1)) * 0.36;
+    const advanced = RARITIES[def.rarity].order >= RARITIES.lendario.order;
+    const powerRatio = (def.damage * def.rate) / avg;
+    const attackBias = advanced ? Math.max(0.82, Math.min(1.18, powerRatio ** 0.28)) : Math.sqrt(powerRatio);
+    const areaBudget = def.mapDamage ? (advanced ? 0.62 : 0.34) : (def.splash || 0) * 0.0045;
+    const chainBudget = (def.chain || 0) * (advanced ? 0.07 : 0.055);
+    const controlBudget = (1 - (def.slow || 1)) * (advanced ? 0.49 : 0.36);
     const burnBudget = ((def.burn || 0) + (def.poison || 0)) / (def.damage * def.rate) * 0.65;
-    const rangeBudget = Math.max(0, def.range - 120) * 0.002;
-    const utility = 1 + areaBudget + chainBudget + controlBudget + burnBudget + rangeBudget;
+    const rangeBudget = Math.max(0, def.range - 120) * (advanced ? 0.0023 : 0.002);
+    const multiTargetBonus = advanced ? areaBudget * chainBudget * 0.35 : 0;
+    const utility = 1 + areaBudget + chainBudget + controlBudget + burnBudget + rangeBudget + multiTargetBonus;
     const damage = RARITY_DPS[def.rarity] * attackBias / (utility * def.rate);
     baseDamage = Math.round(damage * 10) / 10;
   }
   const dmgMult = damageMultiplierForLevel(level);
   const dmgBonus = Math.max(0.55, Math.min(1.42, 1 + bonus.damage));
-  const shinyMult = this.isShiny(def.id) ? SHINY_DAMAGE_MULT : 1;
+  const shinyMult = !baseOnly && this.isShiny(def.id) ? SHINY_DAMAGE_MULT : 1;
   const rangeBonus = Math.max(0.55, Math.min(1.35, 1 + bonus.range));
   const rateBonus = Math.max(0.55, Math.min(1.38, 1 + bonus.rate));
-  const passive = this.getTowerPassive(def.id);
+  const passive = baseOnly ? null : this.getTowerPassive(def.id);
   const passiveDamage = 1 + ((passive && passive.mods.damage) || 0);
   const passiveRate = 1 + ((passive && passive.mods.rate) || 0);
   const passiveRange = 1 + ((passive && passive.mods.range) || 0);
@@ -1081,7 +1127,7 @@ App.renderDailyContracts = function () {
 
 /* ---------------------------- Navegação -------------------------------- */
 
-const SCREENS = ['home', 'campaign', 'modes', 'deck', 'summon', 'crystals', 'shop', 'exchange', 'settings', 'versions', 'results', 'game'];
+const SCREENS = ['home', 'campaign', 'modes', 'deck', 'tower-index', 'summon', 'crystals', 'shop', 'exchange', 'settings', 'versions', 'results', 'game'];
 
 App.showScreen = function (name) {
   TowerDrag.cancel();
@@ -1112,6 +1158,7 @@ App.goHome = function () {
 App.showCampaign = function () {
   if (window.Game) window.Game.stop();
   this.hideDifficulty();
+  document.getElementById('campaignChestMsg').textContent = '';
   this.showScreen('campaign');
   this.renderCampaign();
 };
@@ -1336,7 +1383,9 @@ const homeArena = {
     const lbl = document.getElementById('homeStageWorldLabel');
     if (lbl) lbl.textContent = w.name + ' · Chefe: ' + w.boss;
     document.querySelectorAll('#homeWorldTabs .hw-tab').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.world) === this.world);
+      const selected = Number(btn.dataset.world) === this.world;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
     });
   },
 
@@ -1534,12 +1583,11 @@ App.isHardcoreUnlocked = function (w, f) {
 };
 
 App.isCampaignComplete = function () {
-  for (let w = 0; w < WORLDS.length; w++) {
-    for (let f = 0; f < PHASES_PER_WORLD; f++) {
-      if (this.bestRank(w, f) < 1) return false;
-    }
-  }
-  return true;
+  return campaignCleared(this.state.progress.best);
+};
+
+App.canEnterExtraction = function () {
+  return this.state.progress.extractionUnlocked || this.isCampaignComplete();
 };
 
 App.completePhase = function (w, f, rank, diffId) {
@@ -1552,10 +1600,9 @@ App.completePhase = function (w, f, rank, diffId) {
   const clearKey = k + '-' + diff;
   const firstClear = !this.state.progress.firstClears[clearKey];
   this.state.progress.firstClears[clearKey] = true;
-  let next = null;
-  if (f < PHASES_PER_WORLD - 1) next = { w, f: f + 1 };
-  else if (w < WORLDS.length - 1) next = { w: w + 1, f: 0 };
+  const next = nextCampaignPhase(w, f);
   if (next) this.state.progress.unlocked[next.w + '-' + next.f] = true;
+  else if (this.isCampaignComplete()) this.state.progress.extractionUnlocked = true;
   const previousLevel = this.getPlayerLevelInfo(this.state.playerXp).level;
   const remainingXp = Math.max(0, PLAYER_MAX_XP - this.state.playerXp);
   const gain = Math.min(campaignPlayerXp(w, f, rank), remainingXp);
@@ -1573,29 +1620,51 @@ App.getExtractionRewards = function (startHp, growthPct, diffId) {
   const growth = Math.max(0, Math.min(EXTRACTION_GROWTH_MAX, Number(growthPct) || 0)) / 100;
   const challenge = hp * (1 + growth * (EXTRACTION_WAVES - 1));
   const finalHp = extractionHpScale(EXTRACTION_WAVES) * challenge * diff.hp;
-  const gems = Math.round((165 + Math.sqrt(challenge) * 55 + Math.log2(challenge) * 32) * diff.reward);
+  const gems = Math.round((425 + Math.sqrt(challenge) * 116 + Math.log2(challenge) * 70) * diff.reward);
   return {
     gems,
     coins: Math.round(gems * 0.85),
     gold: Math.round(gems * 1.2),
-    crystals: Math.round(8 + (hp - 1) * 2 + growth * 80 + (DIFF_RANK[diff.id] - 1) * 4),
+    crystals: Math.round((8 + (hp - 1) * 2 + growth * 80 + (DIFF_RANK[diff.id] - 1) * 4) * 20),
     finalHp
   };
 };
 
 function extractionHpScale(wave) {
   const steps = wave - 1;
-  return 1.28 + steps * 0.168 + steps ** 2 * 0.011;
+  return 2.6 + steps * 0.34 + steps ** 2 * 0.022;
 }
 
 /* ---------------------------- Campanha --------------------------------- */
 
+function worldChestRewards(world) {
+  return WORLDS[world].chest ?? { gems: 100 + world * 55, coins: 45 + world * 25, crystals: 5 + world * 4 };
+}
+
+App.claimWorldChest = function (world) {
+  if (!Number.isInteger(world) || !WORLDS[world] || !this.isCleared(world, PHASES_PER_WORLD - 1)) {
+    return { error: 'Vença o chefe do mundo para abrir o baú.' };
+  }
+  if (this.state.progress.worldChests.includes(world)) return { error: 'Este baú já foi aberto.' };
+  const reward = worldChestRewards(world);
+  const next = {
+    ...this.state,
+    gems: this.state.gems + reward.gems, coins: this.state.coins + reward.coins, crystals: this.state.crystals + reward.crystals,
+    progress: { ...this.state.progress, worldChests: [...this.state.progress.worldChests, world] }
+  };
+  if (!this.save(next)) return { error: 'Não foi possível salvar o resgate.' };
+  this.state = next;
+  this.renderHome();
+  return { reward };
+};
+
 App.renderCampaign = function () {
-  document.getElementById('campaignGems').textContent = this.state.gems;
-  document.getElementById('campaignCoins').textContent = this.state.coins;
+  document.getElementById('campaignGems').textContent = this.state.gems.toLocaleString('pt-BR');
+  document.getElementById('campaignCoins').textContent = this.state.coins.toLocaleString('pt-BR');
 
   const wrap = document.getElementById('worldsList');
   wrap.innerHTML = '';
+  let cleared = 0;
 
   for (let w = 0; w < WORLDS.length; w++) {
     const world = WORLDS[w];
@@ -1619,6 +1688,7 @@ App.renderCampaign = function () {
     for (let f = 0; f < PHASES_PER_WORLD; f++) {
       const unlocked = App.isUnlocked(w, f);
       const rank = App.bestRank(w, f);
+      if (rank >= 1) cleared++;
       const boss = f === PHASES_PER_WORLD - 1;
       const btn = document.createElement('button');
       btn.className = 'phase-btn' +
@@ -1629,14 +1699,37 @@ App.renderCampaign = function () {
       const sub = rank >= 1 ? diffName(DIFFICULTIES[rank - 1].id) : (WAVES_PER_PHASE + ' ondas');
       btn.innerHTML =
         '<span class="ph-name">Fase ' + (f + 1) + (boss ? ' BOSS' : '') + '</span>' +
-        '<span class="ph-sub">' + sub + '</span>' +
-        (rank >= 1 ? '<span class="ph-check">OK</span>' : '');
+        (world.phases ? '<span class="ph-area">' + world.phases[f] + '</span>' : '') +
+        '<span class="ph-sub">' + (rank >= 1 ? '<span class="ph-check" aria-label="Concluída">✓</span> ' : '') + sub + '</span>';
+      btn.disabled = !unlocked;
       if (unlocked) btn.addEventListener('click', () => App.openDifficulty(w, f));
       phases.appendChild(btn);
     }
     card.appendChild(phases);
+    const reward = worldChestRewards(w);
+    const claimed = this.state.progress.worldChests.includes(w);
+    const chest = document.createElement('div');
+    chest.className = 'world-chest';
+    const available = !claimed && this.isCleared(w, PHASES_PER_WORLD - 1);
+    chest.innerHTML = '<div><strong>Baú do mundo</strong><span>' + reward.gems.toLocaleString('pt-BR') + ' gemas · ' + reward.coins.toLocaleString('pt-BR') + ' moedas · ' + reward.crystals.toLocaleString('pt-BR') + ' cristais</span></div>' +
+      (available ? '<button class="btn btn-gold" type="button">Abrir baú</button>' : '<small>' + (claimed ? 'Resgatado' : 'Vença o chefe') + '</small>');
+    chest.querySelector('button')?.addEventListener('click', () => {
+      const result = this.claimWorldChest(w);
+      if (!result.error) {
+        this.renderCampaign();
+        wrap.children[w].querySelector('.world-chest').focus({ preventScroll: true });
+      }
+      document.getElementById('campaignChestMsg').textContent = result.error ||
+        'Baú de ' + world.short + ' aberto. +' + reward.gems.toLocaleString('pt-BR') + ' gemas, +' +
+        reward.coins.toLocaleString('pt-BR') + ' moedas e +' + reward.crystals.toLocaleString('pt-BR') + ' cristais.';
+    });
+    chest.tabIndex = -1;
+    card.appendChild(chest);
     wrap.appendChild(card);
   }
+  document.getElementById('campaignClears').textContent = cleared + ' / ' + (WORLDS.length * PHASES_PER_WORLD);
+  document.getElementById('campaignProgress').max = WORLDS.length * PHASES_PER_WORLD;
+  document.getElementById('campaignProgress').value = cleared;
 };
 
 App.openDifficulty = function (w, f) {
@@ -1644,7 +1737,10 @@ App.openDifficulty = function (w, f) {
   const sub = document.getElementById('diffSub');
   const box = document.getElementById('diffOptions');
   title.textContent = 'Mundo ' + (w + 1) + ' - Fase ' + (f + 1);
-  if (sub) sub.textContent = 'Escolha a dificuldade';
+  const world = WORLDS[w];
+  const hints = [world.phases?.[f], world.recommendedDeck];
+  if (world.mustDefeatBoss && f === PHASES_PER_WORLD - 1) hints.push('Derrote a ' + world.boss + ' para concluir o mundo.');
+  if (sub) sub.textContent = hints.filter(Boolean).join(' · ') || 'Escolha a dificuldade';
   box.innerHTML = '';
 
   for (const d of DIFFICULTIES) {
@@ -1659,7 +1755,7 @@ App.openDifficulty = function (w, f) {
       const firstClears = this.state.progress.firstClears || {};
       const firstReward = !firstClears[w + '-' + f + '-' + d.id];
       extra = d.desc + (d.hp > 1 ? ' - inimigos +' + Math.round((d.hp - 1) * 100) + '%' : '') +
-        (firstReward ? ' - 1ª vitoria x3' : '');
+        (firstReward ? ' · bônus de primeira vitória' : '');
     }
     btn.innerHTML =
       '<span class="dname">' + d.name + '</span>' +
@@ -1684,10 +1780,10 @@ App.renderModes = function () {
   if (g) g.textContent = this.state.gems;
   if (c) c.textContent = this.state.coins;
   wrap.innerHTML = '';
-  const campaignComplete = this.isCampaignComplete();
+  const extractionUnlocked = this.canEnterExtraction();
   for (const m of MODES) {
     if (m.id === 'training' && !this.state.devUnlocked) continue;
-    const locked = m.id === 'extraction' && !campaignComplete;
+    const locked = m.id === 'extraction' && !extractionUnlocked;
     const card = document.createElement('div');
     card.className = 'mode-card' + (locked ? ' locked' : '');
     card.style.setProperty('--accent', m.color);
@@ -1745,7 +1841,7 @@ App.hideRaidSelect = function () {
 App.extractionUI = { difficulty: 'normal', startHp: 1, growth: 0 };
 
 App.openExtractionSelect = function () {
-  if (!this.isCampaignComplete()) return;
+  if (!this.canEnterExtraction()) return;
   this.extractionUI = { difficulty: 'normal', startHp: 1, growth: 0 };
   const hp = document.getElementById('exHpRange');
   const gr = document.getElementById('exGrowthRange');
@@ -1777,16 +1873,16 @@ App.renderExtractionSelect = function () {
   }
   const hpVal = document.getElementById('exHpValue');
   const grVal = document.getElementById('exGrowthValue');
-  if (hpVal) hpVal.textContent = ui.startHp + 'x';
+  if (hpVal) hpVal.textContent = ui.startHp + '×';
   if (grVal) grVal.textContent = ui.growth + '%/onda';
   const rw = this.getExtractionRewards(ui.startHp, ui.growth, ui.difficulty);
   const preview = document.getElementById('exRewardPreview');
   if (preview) {
     preview.innerHTML =
-      '<span class="ex-reward-item gems">Gemas <b>' + rw.gems + '</b></span>' +
-      '<span class="ex-reward-item">Moedas <b>' + rw.coins + '</b></span>' +
-      '<span class="ex-reward-item">Ouro <b>' + rw.gold + '</b></span>' +
-      '<span class="ex-reward-item crystals">Cristais <b>' + rw.crystals + '</b></span>' +
+      '<span class="ex-reward-item gems">Gemas <b>' + rw.gems.toLocaleString('pt-BR') + '</b></span>' +
+      '<span class="ex-reward-item">Moedas <b>' + rw.coins.toLocaleString('pt-BR') + '</b></span>' +
+      '<span class="ex-reward-item">Ouro <b>' + rw.gold.toLocaleString('pt-BR') + '</b></span>' +
+      '<span class="ex-reward-item crystals">Cristais <b>' + rw.crystals.toLocaleString('pt-BR') + '</b></span>' +
       '<span class="ex-reward-note">Recompensas ao vencer 50 ondas · Vida final ~' + rw.finalHp.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '×</span>';
   }
 };
@@ -1814,7 +1910,7 @@ App.startPhase = function (w, f, diffId) {
 App.startMode = function (modeId, extra) {
   if (modeId === 'training' && !this.state.devUnlocked) return;
   if (modeId === 'extraction') {
-    if (!this.isCampaignComplete()) return;
+    if (!this.canEnterExtraction()) return;
     if (!extra || extra.extractionStartHp == null) {
       this.openExtractionSelect();
       return;
@@ -2472,7 +2568,7 @@ App.showResults = function (data) {
   const screen = document.getElementById('screen-results');
   if (screen) screen.style.setProperty('--res-accent', data.win ? '#7fe3b5' : '#ff8b8b');
 
-  document.getElementById('resKicker').textContent = data.win ? 'VITORIA' : 'FIM DE JOGO';
+  document.getElementById('resKicker').textContent = data.win ? 'VITÓRIA' : 'FIM DE JOGO';
   const title = document.getElementById('resTitle');
   title.textContent = data.title || '';
   title.style.color = data.win ? '#a6f3cf' : '#ffb3b3';
@@ -2518,6 +2614,19 @@ App.showResults = function (data) {
     dropEl.textContent = '';
   }
 
+  const towerDamage = (data.damageReports || []).slice().sort((a, b) => b.damage - a.damage || a.number - b.number);
+  const totalDamage = towerDamage.reduce((total, tower) => total + tower.damage, 0);
+  document.getElementById('resDamageTotal').textContent = Math.round(totalDamage).toLocaleString('pt-BR');
+  const damageList = document.getElementById('resTowerDamage');
+  const highestDamage = towerDamage[0]?.damage || 1;
+  damageList.innerHTML = towerDamage.length ? towerDamage.map(({ def, c, r, number, damage }) => {
+    const color = RARITIES[def.rarity].color;
+    return '<div class="damage-row" style="--damage-color:' + color + ';--damage-share:' + (100 * damage / highestDamage) + '%">' +
+      '<div><strong style="color:' + color + '">' + def.name + '</strong><small>Torre ' + number + ' · Coluna ' + (c + 1) + ' · Linha ' + (r + 1) + '</small></div>' +
+      '<b class="damage-value">' + Math.round(damage).toLocaleString('pt-BR') + '</b>' +
+      '<span class="damage-share" aria-hidden="true"><span></span></span></div>';
+  }).join('') : '<div class="empty-note">Nenhuma torre construída nesta partida.</div>';
+
   const bd = document.getElementById('resBreakdown');
   bd.innerHTML = '';
   if (!data.rows || !data.rows.length) {
@@ -2525,7 +2634,7 @@ App.showResults = function (data) {
   } else {
     const head = document.createElement('div');
     head.className = 'res-row head';
-    head.innerHTML = '<span>Torre</span><span>Dano</span><span>XP</span><span>Nivel</span>';
+    head.innerHTML = '<span>Carta</span><span>Dano</span><span>XP</span><span>Nível</span>';
     bd.appendChild(head);
     for (const r of data.rows) {
       const row = document.createElement('div');
@@ -2567,6 +2676,61 @@ App.attackTypeLabel = function (tower) {
   if (tower.splash > 0) return 'Área';
   if (tower.damage > 0) return 'Único';
   return 'Suporte';
+};
+
+App.renderTowerIndex = function () {
+  const source = document.getElementById('towerIndexSource');
+  const rarity = document.getElementById('towerIndexRarity');
+  const grid = document.getElementById('towerIndexGrid');
+  const template = document.getElementById('towerIndexCard');
+  const fusions = source.value === 'fusions';
+  const catalog = fusions ? Array.from(TowerFusion.recipes.values()) : Object.values(TOWER_BY_ID);
+  catalog.sort((a, b) => RARITIES[a.rarity].order - RARITIES[b.rarity].order);
+
+  const available = new Set(catalog.map(tower => tower.rarity));
+  for (const option of rarity.options) option.disabled = !!option.value && !available.has(option.value);
+  if (rarity.selectedOptions[0].disabled) rarity.value = '';
+
+  const shown = catalog.filter(tower => !rarity.value || tower.rarity === rarity.value);
+  const numbers = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const cards = document.createDocumentFragment();
+  for (const tower of shown) {
+    const tier = RARITIES[tower.rarity];
+    const card = template.content.firstElementChild.cloneNode(true);
+    card.dataset.towerId = tower.id;
+    card.style.setProperty('--index-rarity', tier.color);
+    const canvas = card.querySelector('canvas');
+    TowerArt.drawMiniIcon(canvas.getContext('2d'), tower, canvas.width);
+
+    let stats;
+    let detail;
+    if (tower.parents) {
+      const [base, material] = tower.parents;
+      const baseStats = this.getTowerStats(base, { baseOnly: true });
+      const materialStats = this.getTowerStats(material, { baseOnly: true });
+      stats = TowerFusion.propose({ def: base, ...baseStats }, material, materialStats).result;
+      detail = base.name + ' + ' + material.name;
+    } else {
+      stats = this.getTowerStats(tower, { baseOnly: true });
+      if (tower.income) detail = '+' + numbers.format(tower.income) + ' ouro por onda';
+      else if (tower.buff) detail = 'Fortalece torres próximas';
+      else if (tower.slowAura) detail = 'Retarda inimigos próximos';
+      else if (tower.workshop) detail = 'Oficina';
+      else if (tier.chance === 0) detail = 'Exclusiva de Raid';
+      else if (tower.chain && !tower.splash) detail = 'Ataque em cadeia';
+      else detail = this.attackTypeLabel(tower);
+    }
+
+    card.querySelector('.index-card-rarity').textContent = tier.name;
+    card.querySelector('h3').textContent = tower.name;
+    card.querySelector('.index-card-role').textContent = detail;
+    card.querySelector('.index-hit').textContent = numbers.format(stats.damage);
+    card.querySelector('.index-dps').textContent = numbers.format(stats.damage * stats.rate);
+    cards.appendChild(card);
+  }
+  grid.replaceChildren(cards);
+  document.getElementById('towerIndexCount').textContent = shown.length +
+    (fusions ? (shown.length === 1 ? ' fusão' : ' fusões') : (shown.length === 1 ? ' torre' : ' torres'));
 };
 
 App.towerCardEl = function (tower, inDeck, onClick) {
@@ -3952,6 +4116,17 @@ App.tickWheel = function () {
 App.init = function () {
   this.load();
   this.ensureShop();
+  const worldTabs = document.getElementById('homeWorldTabs');
+  for (const [index, world] of WORLDS.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hw-tab';
+    button.dataset.world = index;
+    button.style.setProperty('--hw-col', world.accent);
+    button.textContent = world.short;
+    button.addEventListener('click', () => homeArena.setWorld(index, true));
+    worldTabs.appendChild(button);
+  }
   this.renderHome();
   this.updateDevAccessUI();
 
@@ -3985,6 +4160,21 @@ App.init = function () {
     App.showScreen('deck');
     App.renderDeck();
   });
+  const indexButton = document.getElementById('btnTowerIndex');
+  const indexRarity = document.getElementById('towerIndexRarity');
+  for (const tier of Object.values(RARITIES)) indexRarity.add(new Option(tier.name, tier.id));
+  indexButton.addEventListener('click', () => {
+    this.showScreen('tower-index');
+    this.renderTowerIndex();
+    document.getElementById('towerIndexTitle').focus();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('btnTowerIndexBack').addEventListener('click', () => {
+    this.goHome();
+    indexButton.focus();
+  });
+  indexRarity.addEventListener('change', () => this.renderTowerIndex());
+  document.getElementById('towerIndexSource').addEventListener('change', () => this.renderTowerIndex());
   document.getElementById('btnOpenSummon').addEventListener('click', () => {
     App.showScreen('summon');
     App.renderSummon();
@@ -4183,9 +4373,6 @@ App.init = function () {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDeck(); }
     });
   }
-  document.querySelectorAll('#homeWorldTabs .hw-tab').forEach((btn) => {
-    btn.addEventListener('click', () => homeArena.setWorld(Number(btn.dataset.world), true));
-  });
   homeArena.start();
 
   setInterval(() => App.tickWheel(), 1000);

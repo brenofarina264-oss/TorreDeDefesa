@@ -125,6 +125,12 @@ window.GameMusic = (() => {
     ] }
   ];
 
+  const frontier = [
+    { style: 'cosmos', phases: campaign[4].phases.map(track => ({ ...track, tonic: track.tonic - 5, bpm: track.bpm - 4 })) },
+    { style: 'raidTerra', phases: campaign[1].phases.map(track => ({ ...track, tonic: track.tonic - 2, bpm: track.bpm + 6 })) },
+    { style: 'forest', phases: campaign[0].phases.map(track => ({ ...track, tonic: track.tonic + 5, bpm: track.bpm + 3 })) }
+  ];
+
   const modes = {
     endless: score('A Última Vigília', 48, 88, 'i v bVI bVII i bIII iv V',
       '0:12:3 4:19:3 8:15:3 12:19:4 | 0:14:3 4:22:3 8:19:3 12:22:4 | 0:15:4 6:20:4 12:24:4 | 0:17:3 4:21:3 8:22:6',
@@ -169,9 +175,9 @@ window.GameMusic = (() => {
   function matchTheme({ mode, world, phase, raidWorld, difficulty, continuing }) {
     const level = difficultyNames[difficulty] ?? 0;
     if (mode === 'campaign' && !continuing) {
-      const region = campaign[world] ?? campaign[0];
+      const region = campaign[world] ?? frontier[world - campaign.length] ?? campaign[0];
       const track = region.phases[phase] ?? region.phases[0];
-      return { key: `campaign:${region.style}:${region.phases.indexOf(track)}:${level}`, score: track, style: styles[region.style], difficulty: level };
+      return { key: `campaign:${world}:${region.phases.indexOf(track)}:${level}`, score: track, style: styles[region.style], difficulty: level };
     }
 
     let name = mode;

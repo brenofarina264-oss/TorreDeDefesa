@@ -70,7 +70,7 @@ const WorkshopCombat = (() => {
 
     strike(enemy, amount) {
       if (!isLive(enemy)) return;
-      this.hit(enemy, this.def, amount);
+      this.hit(enemy, this.def, amount, this.source);
       this.flash('impact', { at: position(enemy) });
     }
 

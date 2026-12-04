@@ -324,7 +324,7 @@
       background: #081426;
     }
     .home-world-tabs {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px;
     }
     .hw-tab {
       padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line);
@@ -341,7 +341,7 @@
     }
 
     .home-nav {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px;
     }
     .nav-tile {
       display: flex; align-items: center; gap: 9px;
@@ -363,6 +363,23 @@
 
     /* ---------- Campanha ---------- */
     .worlds-list { display: flex; flex-direction: column; gap: 15px; }
+    .campaign-progress {
+      display: grid; gap: 8px; margin-bottom: 14px; padding: 13px 16px;
+      border: 1px solid var(--line-strong); border-radius: 14px; background: #162137;
+    }
+    .campaign-progress-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 13px; }
+    #campaignClears { color: #e2d2ff; font-variant-numeric: tabular-nums; }
+    #campaignChestMsg:empty { display: none; }
+    #campaignChestMsg { margin: 0 0 14px; text-align: center; color: var(--mint); font-size: 13px; }
+    .world-chest {
+      display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 9px;
+      margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(255,207,122,0.24);
+      border-radius: 11px; background: rgba(255,207,122,0.06);
+    }
+    .world-chest strong, .world-chest span { display: block; }
+    .world-chest strong { font-size: 12px; color: var(--amber); }
+    .world-chest span, .world-chest small { font-size: 11px; color: var(--muted); }
+    .world-chest .btn { padding: 7px 14px; font-size: 12px; }
     .world-card {
       position: relative; overflow: hidden;
       border-radius: 22px; border: 1px solid var(--line); padding: 18px 20px 17px;
@@ -400,6 +417,7 @@
     }
     .phase-btn:hover:not(.locked) { transform: translateY(-2px); background: rgba(255,255,255,0.09); border-color: var(--accent, var(--line-strong)); }
     .phase-btn .ph-name { font-size: 12.5px; font-weight: 800; }
+    .phase-btn .ph-area { font-size: 11px; color: var(--text); }
     .phase-btn .ph-sub { font-size: 10px; color: var(--muted); }
     .phase-btn.locked { opacity: 0.4; cursor: not-allowed; }
     .phase-btn.cleared { border-color: var(--accent, var(--mint)); box-shadow: inset 0 0 0 1px var(--accent, var(--mint)); }
@@ -408,7 +426,7 @@
       border-color: rgba(255,207,122,0.4);
     }
     .phase-btn.boss .ph-name { color: var(--amber); }
-    .ph-check { position: absolute; top: 6px; right: 8px; font-size: 9px; font-weight: 900; color: var(--accent, var(--mint)); }
+    .ph-check { font-weight: 900; color: var(--accent, var(--mint)); }
 
     /* ---------- Modos ---------- */
     .modes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
@@ -536,6 +554,58 @@
       display: none; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.45);
     }
     .tcard.in-deck .tc-check { display: flex; }
+
+    /* ---------- Índice de torres ---------- */
+    #app:has(#screen-tower-index:not(.hidden)) { margin-block: 0; }
+    .tower-index { width: min(1070px, 100%); margin: auto; }
+    .index-header {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+      padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: 20px;
+      background: radial-gradient(ellipse at top, #264656, transparent 72%), #111b2d;
+      text-align: center;
+    }
+    .index-header .btn { justify-self: start; padding: 8px 14px; }
+    .index-header h2 { margin: 0; font-size: clamp(24px, 4vw, 35px); line-height: 1.1; letter-spacing: -0.03em; }
+    .index-header p { margin: 8px 0 0; color: #b9cce1; font-size: 13px; }
+    .index-filters {
+      display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px;
+      margin: 15px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+      background: #111c2d;
+    }
+    .index-filters label { display: grid; gap: 5px; min-width: 130px; font-size: 12px; font-weight: 750; color: #c2d1e4; }
+    .index-filters select {
+      width: 100%; min-height: 36px; padding: 5px 28px 5px 10px; border: 1px solid #425872;
+      border-radius: 8px; color: #f1f6ff; background: #192940; color-scheme: dark;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .index-filters select:focus-visible, .index-header .btn:focus-visible { outline: 2px solid #8de9d4; outline-offset: 3px; }
+    .index-count { margin: 0 0 8px auto; color: #b9cce1; font-size: 12px; }
+    .index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); gap: 12px; }
+    .index-card {
+      display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--index-rarity) 29%, #243751);
+      background: linear-gradient(160deg, #162338, #101a2b); box-shadow: 0 10px 22px #07102038;
+    }
+    .index-stage {
+      position: relative; display: grid; place-items: center; min-height: 112px;
+      background: radial-gradient(ellipse at 50% 65%, color-mix(in srgb, var(--index-rarity) 30%, #152034), #0b1423 72%);
+      border-bottom: 1px solid color-mix(in srgb, var(--index-rarity) 24%, #223049);
+    }
+    .index-stage canvas { display: block; width: 88px; height: 88px; margin-top: 15px; }
+    .index-card-rarity {
+      position: absolute; top: 8px; left: 9px; padding: 3px 7px;
+      border: 1px solid color-mix(in srgb, var(--index-rarity) 36%, #142333); border-radius: 7px;
+      background: #101a2aea; color: color-mix(in srgb, var(--index-rarity) 73%, #fff); font-size: 10px; font-weight: 800;
+    }
+    .index-card-info { flex: 1; display: flex; flex-direction: column; padding: 11px 10px 10px; }
+    .index-card h3 { margin: 0; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+    .index-card-role { margin: 4px 0 10px; color: #afc1d8; font-size: 11px; line-height: 1.3; }
+    .index-card-stats {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: auto 0 0;
+    }
+    .index-card-stats div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 6px; border: 1px solid #263751; border-radius: 7px; background: #0c1626; }
+    .index-card-stats dt { color: #b4c5da; font-size: 10px; line-height: 1.2; }
+    .index-card-stats dd { margin: auto 0 0; color: #eaf5ff; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
     @keyframes shinySweep {
       0% { transform: translateX(-150%) rotate(18deg); }
       100% { transform: translateX(260%) rotate(18deg); }
@@ -796,6 +866,20 @@
     }
     .results-panel { padding: 18px; }
     .results-breakdown { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+    #resTowerDamage { max-height: 380px; scrollbar-width: thin; scrollbar-color: #536d8e #152237; }
+    .damage-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 9px; }
+    .damage-heading h3 { margin: 0; }
+    .damage-heading .pill b { color: #b4ecff; }
+    .damage-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
+      padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #152237;
+    }
+    .damage-row strong { font-size: 13px; overflow-wrap: anywhere; }
+    .damage-row small { display: block; color: var(--muted); font-size: 11px; }
+    .damage-value { color: #daefff; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .damage-share { grid-column: 1 / -1; display: block; height: 3px; background: #26364e; border-radius: 999px; overflow: hidden; }
+    .damage-share span { display: block; width: var(--damage-share); height: 100%; background: var(--damage-color); }
+    .results-card-xp summary { cursor: pointer; font-weight: 800; font-size: 14px; margin-bottom: 7px; }
     .res-row {
       display: grid; grid-template-columns: 1.6fr 1fr 0.9fr 1fr; gap: 10px; align-items: center;
       padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums;
@@ -1491,7 +1575,8 @@
     .version-codes code { display: inline-block; min-width: 110px; padding: 4px 7px; border-radius: 6px; background: #332957; color: #f1e8ff; }
 
     @media (max-width: 1040px) {
-      .home-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .home-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #btnTowerIndex { grid-column: span 2; }
     }
     @media (max-width: 860px) {
       .home-shell { width: min(600px, 100%); }
@@ -1507,6 +1592,10 @@
       .home-deck-preview { flex-direction: column; gap: 10px; text-align: center; padding: 12px; }
       .hdp-slots { justify-content: center; }
       .home-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .index-header { grid-template-columns: 1fr; gap: 10px; }
+      .index-filters label { flex: 1 1 105px; min-width: 0; }
+      .index-count { flex: 1 0 100%; margin-bottom: 0; }
+      .index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .topbar h2 { font-size: 18px; }
       .summon-buttons { flex-wrap: wrap; }
     }
@@ -1599,13 +1688,7 @@
               <span id="homeStageWorldLabel" class="home-stage-badge">Mundo 1 - Gelo · Chefe: Pe Grande</span>
             </div>
             <canvas id="homeArenaCanvas" width="440" height="260"></canvas>
-            <div id="homeWorldTabs" class="home-world-tabs">
-              <button type="button" class="hw-tab active" data-world="0" style="--hw-col:#7dd3fc">Gelo</button>
-              <button type="button" class="hw-tab" data-world="1" style="--hw-col:#fb923c">Vulcão</button>
-              <button type="button" class="hw-tab" data-world="2" style="--hw-col:#4ade80">Floresta</button>
-              <button type="button" class="hw-tab" data-world="3" style="--hw-col:#facc15">Deserto</button>
-              <button type="button" class="hw-tab" data-world="4" style="--hw-col:#a78bfa">Cosmos</button>
-            </div>
+            <div id="homeWorldTabs" class="home-world-tabs" role="group" aria-label="Prévia dos mundos"></div>
           </div>
         </div>
 
@@ -1634,6 +1717,10 @@
             <span class="nt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
             <span><span class="nt-title">Troca</span><span class="nt-sub">Ouro e moedas</span></span>
           </button>
+          <button id="btnTowerIndex" type="button" class="nav-tile" style="--tile-col:#8de9d4">
+            <span class="nt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v13"/><path d="M6 9h2m-2 4h2m8-4h2m-2 4h2"/></svg></span>
+            <span><span class="nt-title">Índice</span><span class="nt-sub">Torres e seus danos</span></span>
+          </button>
         </div>
       </div>
     </section>
@@ -1648,6 +1735,11 @@
           <span class="pill coins">Moedas <b id="campaignCoins">0</b></span>
         </div>
       </div>
+      <div class="campaign-progress">
+        <div class="campaign-progress-head"><strong>Fases vencidas</strong><b id="campaignClears"></b></div>
+        <progress id="campaignProgress" class="hlc-bar" aria-label="Fases vencidas na campanha"></progress>
+      </div>
+      <p id="campaignChestMsg" role="status"></p>
       <div id="worldsList" class="worlds-list"></div>
     </section>
 
@@ -1662,6 +1754,48 @@
         </div>
       </div>
       <div id="modesList" class="modes-grid"></div>
+    </section>
+
+    <!-- ================= ÍNDICE ================= -->
+    <section id="screen-tower-index" class="screen hidden tower-index" aria-labelledby="towerIndexTitle">
+      <header class="index-header">
+        <button id="btnTowerIndexBack" type="button" class="btn btn-ghost">Voltar</button>
+        <div>
+          <h2 id="towerIndexTitle" tabindex="-1">Índice de torres</h2>
+          <p>Dano direto a um alvo no nível 1.</p>
+        </div>
+      </header>
+      <div class="index-filters" role="group" aria-label="Filtros do índice">
+        <label>Catálogo
+          <select id="towerIndexSource">
+            <option value="towers">Torres</option>
+            <option value="fusions">Fusões em partida</option>
+          </select>
+        </label>
+        <label>Raridade
+          <select id="towerIndexRarity">
+            <option value="">Todas</option>
+          </select>
+        </label>
+        <p id="towerIndexCount" class="index-count" role="status"></p>
+      </div>
+      <div id="towerIndexGrid" class="index-grid"></div>
+      <template id="towerIndexCard">
+        <article class="index-card">
+          <div class="index-stage">
+            <canvas width="128" height="128" aria-hidden="true"></canvas>
+            <span class="index-card-rarity"></span>
+          </div>
+          <div class="index-card-info">
+            <h3></h3>
+            <p class="index-card-role"></p>
+            <dl class="index-card-stats">
+              <div><dt>Dano por acerto</dt><dd class="index-hit"></dd></div>
+              <div><dt>Dano por segundo</dt><dd class="index-dps"></dd></div>
+            </dl>
+          </div>
+        </article>
+      </template>
     </section>
 
     <!-- ================= DECK ================= -->
@@ -1899,9 +2033,16 @@
         <div id="resRewards" class="results-rewards"></div>
         <div id="resDrop" class="results-drop hidden"></div>
         <div class="collection-panel results-panel">
-          <h3>Desempenho por torre</h3>
-          <div id="resBreakdown" class="results-breakdown"></div>
+          <div class="damage-heading">
+            <h3>Dano por torre construída</h3>
+            <span class="pill">Dano total <b id="resDamageTotal">0</b></span>
+          </div>
+          <div id="resTowerDamage" class="results-breakdown"></div>
         </div>
+        <details class="collection-panel results-panel results-card-xp">
+          <summary>Dano e XP agrupados por carta</summary>
+          <div id="resBreakdown" class="results-breakdown"></div>
+        </details>
         <div id="resultButtons" class="results-buttons"></div>
       </div>
     </section>
@@ -2038,7 +2179,7 @@
     <div id="extractionModal" class="modal hidden">
       <div class="modal-panel extraction-panel">
         <h2>Extração da Grécia</h2>
-        <p class="modal-sub">Sobreviva a 50 ondas. As recompensas só são entregues se concluir a extração.</p>
+        <p class="modal-sub">Sobreviva a 50 ondas, com guardiões mais frequentes na reta final e dois na última onda. O prêmio é entregue na vitória.</p>
         <div id="extractionDiffs" class="ex-diffs"></div>
         <div class="ex-config">
           <label for="exHpRange">
@@ -2181,6 +2322,7 @@
   <script src="campaign-ice-forest.js"></script>
   <script src="campaign-volcano-desert.js"></script>
   <script src="campaign-cosmos.js"></script>
+  <script src="campaign-frontier.js"></script>
   <script src="world-art.js"></script>
   <script src="relic-art.js"></script>
   <script src="music.js"></script>

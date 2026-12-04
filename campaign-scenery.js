@@ -246,7 +246,7 @@ const CampaignScenery = (() => {
     const route = segments(points);
     const channel = scene.water ? planChannel(scene.water, phase, w, h, tile, route, scene.anchor, scene.crossingCount || 1) : null;
     const rise = scene.rise ? planRise(scene.rise, route, channel, scene.anchor, w, h, tile) : null;
-    const regions = CampaignRegions.get(world, phase, w, h);
+    const regions = artwork.regions ? artwork.regions(phase, w, h) : CampaignRegions.get(world, phase, w, h);
     const props = sceneryPlaces(scene, regions, route, channel, rise, w, h, tile, phase);
     return { artwork, scene, points, route, channel, rise, props, regions };
   }
@@ -535,7 +535,7 @@ const CampaignScenery = (() => {
     const geometry = layout(world, phase, w, h, tile, path);
     if (!geometry) return false;
     const { artwork, scene, channel, rise, props, regions } = geometry;
-    const color = road[world];
+    const color = artwork.road || road[world];
     artwork.ground(ctx, w, h, phase, draw);
     paintRegions(ctx, regions);
     if (rise) paintHill(ctx, rise);
@@ -561,5 +561,12 @@ const CampaignScenery = (() => {
     return { snowman: props.find(p => p.kind === 'snowman') };
   }
 
-  return { register, paint, layout, newDetail, advanceDetail, paintDetail, paintPlacement };
+  function paintGround(ctx, world, phase, width, height) {
+    const artwork = worlds.get(world);
+    if (!artwork) return false;
+    artwork.ground(ctx, width, height, phase, draw);
+    return true;
+  }
+
+  return { register, paint, paintGround, layout, newDetail, advanceDetail, paintDetail, paintPlacement };
 })();
