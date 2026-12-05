@@ -141,7 +141,7 @@
     if (mode === 'endless') return SPECIAL_PATHS.endless;
     if (mode === 'extraction') return SPECIAL_PATHS.extraction;
     if (mode === 'raid') {
-      return config.raidWorld === 'universo' ? SPECIAL_PATHS.raid_universo : SPECIAL_PATHS.raid_terra;
+      return config.raidWorld && config.raidWorld !== 'terra' ? SPECIAL_PATHS.raid_universo : SPECIAL_PATHS.raid_terra;
     }
     const w = Math.max(0, Math.min(CAMPAIGN_PATHS.length - 1, config.world || 0));
     const p = Math.max(0, Math.min(CAMPAIGN_PATHS[w].length - 1, config.phase || 0));
@@ -231,7 +231,7 @@
     const mode = (gameObj && gameObj.mode) || 'campaign';
     if (mode === 'endless') return 'endless';
     if (mode === 'extraction') return 'extraction';
-    if (mode === 'raid') return gameObj.raidWorld === 'universo' ? 'raid_universo' : 'raid_terra';
+    if (mode === 'raid') return gameObj.raidWorld && gameObj.raidWorld !== 'terra' ? 'raid_universo' : 'raid_terra';
     if (mode === 'training') return 'world0';
     return 'world' + Math.max(0, Math.min(CAMPAIGN_PATHS.length - 1, (gameObj && gameObj.world) || 0));
   }
@@ -1401,7 +1401,7 @@
     circle(ctx, 0, 0, r + 4 + pulse * 3, null, rgba(e.color, 0.5), 1.8);
 
     if (e.type === 'raidboss') {
-      const uni = gameObj && gameObj.raidWorld === 'universo';
+      const uni = gameObj && gameObj.raidWorld && gameObj.raidWorld !== 'terra';
       if (uni) {
         // RAID UNIVERSO: Soberano Astral (Terrifying Eclipsed Death-Planet & Eldritch Eye)
         for (let i = 0; i < 8; i++) {

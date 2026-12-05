@@ -6,6 +6,7 @@ const DECK_SIZE = 6;
 const WHEEL_REFRESH_MS = 10 * 60 * 1000;
 const PHASES_PER_WORLD = 6;
 const ORIGINAL_WORLD_COUNT = 5;
+const EXTRACTION_UNLOCK_WORLD_COUNT = 6;
 const WAVES_PER_PHASE = 15;
 const RAID_WAVES = 10;
 const EXTRACTION_WAVES = 50;
@@ -81,6 +82,22 @@ const RAID_WORLDS = {
     gems: 210, coins: 220, gold: 420, repeatReward: 0.42,
     drop: 'cel01', dropChance: 0.14,
     desc: 'Enfrente planetas e inimigos blindados. O chefe invoca reforços durante a onda final.'
+  },
+  estelar: {
+    id: 'estelar', name: 'Estelar', color: '#38bdf8',
+    mobScale: 5.2, bossHp: 1900000, bossArmor: 0.44, bossSpeed: 34, summonInterval: 1.6,
+    crystals: 48, startingGold: 3200, waveGold: 110,
+    gems: 520, coins: 500, gold: 1100, repeatReward: 0.50, xpMult: 3,
+    dropChance: 0.4, relicDrop: 'boneco',
+    desc: 'Cerca de 2× a Raid Universo. Não dropa torre: entrega uma relíquia ofensiva sem desvantagens.'
+  },
+  caos: {
+    id: 'caos', name: 'Caos', color: '#f43f5e',
+    mobScale: 12.0, bossHp: 4700000, bossArmor: 0.49, bossSpeed: 37, summonInterval: 1.3,
+    crystals: 80, startingGold: 5200, waveGold: 180,
+    gems: 900, coins: 850, gold: 2200, repeatReward: 0.55, xpMult: 6,
+    dropChance: 0.4, relicDrop: 'cadencia',
+    desc: 'Cerca de 5× a Raid Universo. Não dropa torre: entrega uma relíquia de cadência sem desvantagens.'
   }
 };
 
@@ -162,15 +179,24 @@ const RELIC_CATALOG = (() => {
   return catalog;
 })();
 
+/* Reliquias exclusivas das novas raids: apenas buffs, sem desvantagens. */
+const RAID_RELIC_DROPS = {
+  boneco: { id: 'raid_boneco', name: 'Núcleo do Boneco', rarity: 'divino', raidOnly: true, mods: [{ stat: 'damage', value: 1 }] },
+  cadencia: { id: 'raid_cadencia', name: 'Selo do Boneco', rarity: 'divino', raidOnly: true, mods: [{ stat: 'rate', value: 0.75 }] }
+};
+for (const def of Object.values(RAID_RELIC_DROPS)) RELIC_CATALOG.push(def);
+
 /* Loja rotativa: min 4, max 16, +4 a cada 10 minutos */
 const SHOP_REFRESH_MS = 10 * 60 * 1000;
 const FOODS = [
-  { id: 'apple', name: 'Maçã', icon: '🍎', xp: 150, price: 4, stock: 48, color: '#ffa4ab' },
-  { id: 'bread', name: 'Pão', icon: '🍞', xp: 400, price: 9, stock: 36, color: '#ffd49a' },
-  { id: 'soup', name: 'Sopa', icon: '🥣', xp: 950, price: 18, stock: 24, color: '#93e8c6' },
-  { id: 'roast', name: 'Assado', icon: '🍗', xp: 2100, price: 32, stock: 16, color: '#f1b095' },
-  { id: 'feast', name: 'Banquete', icon: '🍱', xp: 4200, price: 55, stock: 10, color: '#cbb3ff' },
-  { id: 'supreme', name: 'Bolo Supremo', icon: '🎂', xp: 12000, price: 145, stock: 5, color: '#ffda84' }
+  { id: 'apple', name: 'Maçã', icon: '🍎', xp: 150, price: 24, stock: 96, color: '#ffa4ab' },
+  { id: 'bread', name: 'Pão', icon: '🍞', xp: 400, price: 54, stock: 72, color: '#ffd49a' },
+  { id: 'soup', name: 'Sopa', icon: '🥣', xp: 950, price: 108, stock: 48, color: '#93e8c6' },
+  { id: 'roast', name: 'Assado', icon: '🍗', xp: 2100, price: 192, stock: 32, color: '#f1b095' },
+  { id: 'feast', name: 'Banquete', icon: '🍱', xp: 4200, price: 330, stock: 20, color: '#cbb3ff' },
+  { id: 'supreme', name: 'Bolo Supremo', icon: '🎂', xp: 12000, price: 870, stock: 10, color: '#ffda84' },
+  { id: 'stew', name: 'Ensopado Estelar', icon: '🍲', xp: 26000, price: 1800, stock: 6, color: '#8fd3ff' },
+  { id: 'ambrosia', name: 'Ambrósia', icon: '🍯', xp: 56000, price: 3600, stock: 4, color: '#ffe08a' }
 ];
 const FOOD_BY_ID = Object.fromEntries(FOODS.map((food) => [food.id, food]));
 const DAILY_CONTRACTS = [
@@ -215,7 +241,8 @@ const DIFF_RANK = { normal: 1, dificil: 2, extremo: 3, hardcore: 4 };
 
 const MODES = [
   { id: 'endless', name: 'Infinito', color: '#38bdf8', extra: 'Gemas por onda concluída', desc: 'Sobreviva a ondas sem fim, com um chefe a cada 10 ondas. A recompensa por onda aumenta conforme você avança.' },
-  { id: 'raid', name: 'Raid', color: '#c026d3', extra: '10 ondas · Terra ou Universo', desc: 'Defenda a arena por 10 ondas e derrote o chefe final para ganhar cristais e disputar torres exclusivas.' },
+  { id: 'endlessExtreme', name: 'Infinito Extremo', color: '#f43f5e', extra: '20× mais difícil · 20× XP e gemas', desc: 'A mesma jornada sem fim, mas os inimigos têm 20× mais vida e as gemas e o XP de cartas são multiplicados por 20.' },
+  { id: 'raid', name: 'Raid', color: '#c026d3', extra: '10 ondas · quatro frentes', desc: 'Defenda a arena por 10 ondas e derrote o chefe final. Terra e Universo disputam torres exclusivas; Estelar e Caos rendem apenas relíquias sem desvantagens.' },
   { id: 'extraction', name: 'Extração da Grécia', color: '#fbbf24', extra: '50 ondas · 160 a 920 cristais', desc: 'Enfrente seis ondas de guardiões, incluindo a dupla da onda final. Ajuste o desafio para aumentar o prêmio da vitória.' },
   { id: 'training', name: 'Treinamento', color: '#4ade80', extra: 'Ouro infinito · Sem XP de cartas', desc: 'Teste torres livremente nos alvos fixos ou em ondas infinitas. Não concede XP de cartas.' }
 ];
@@ -238,7 +265,7 @@ const DEFAULT_SAVE = {
   summons: 0,
   wheel: null,
   evolution: {},
-  raidCleared: { terra: false, universo: false },
+  raidCleared: { terra: false, universo: false, estelar: false, caos: false },
   relics: [],
   relicSlots: {},
   nextRelicId: 1,
@@ -356,6 +383,22 @@ function startingGoldFor(config) {
 
 function diffName(id) {
   return (DIFFICULTIES_BY_ID[id] || DIFFICULTIES_BY_ID.normal).name;
+}
+
+function normalizePassiveList(raw) {
+  const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+  const out = [];
+  for (const pid of list) {
+    if (!PASSIVE_BY_ID[pid] || out.includes(pid) || out.length >= 2) continue;
+    out.push(pid);
+  }
+  return out;
+}
+
+function normalizePassiveLock(raw) {
+  if (raw === true) return { primary: true, secondary: false };
+  if (raw && typeof raw === 'object') return { primary: Boolean(raw.primary), secondary: Boolean(raw.secondary) };
+  return { primary: false, secondary: false };
 }
 
 function normalizeFoodCounts(raw) {
@@ -539,14 +582,17 @@ App.load = function () {
     const passives = {};
     if (data.passives && typeof data.passives === 'object') {
       for (const id of Object.keys(data.passives)) {
-        const pid = data.passives[id];
-        if (owned.includes(id) && PASSIVE_BY_ID[pid] && passiveFitsTower(PASSIVE_BY_ID[pid], TOWER_BY_ID[id])) passives[id] = pid;
+        const list = normalizePassiveList(data.passives[id])
+          .filter((pid) => owned.includes(id) && passiveFitsTower(PASSIVE_BY_ID[pid], TOWER_BY_ID[id]));
+        if (list.length) passives[id] = list;
       }
     }
     const passiveLocks = {};
     if (data.passiveLocks && typeof data.passiveLocks === 'object') {
       for (const id of Object.keys(data.passiveLocks)) {
-        if (passives[id]) passiveLocks[id] = Boolean(data.passiveLocks[id]);
+        if (!passives[id]) continue;
+        const lock = normalizePassiveLock(data.passiveLocks[id]);
+        if (lock.primary || lock.secondary) passiveLocks[id] = lock;
       }
     }
     this.state = {
@@ -570,10 +616,10 @@ App.load = function () {
       summons: Number.isFinite(data.summons) ? data.summons : 0,
       wheel: data.wheel || null,
       evolution: legacyBalance ? migrateEvolution(evolution, savedVersion) : evolution,
-      raidCleared: {
-        terra: Boolean(data.raidCleared?.terra ?? owned.includes('rei01')),
-        universo: Boolean(data.raidCleared?.universo ?? owned.includes('cel01'))
-      },
+      raidCleared: Object.fromEntries(Object.keys(RAID_WORLDS).map((key) => {
+        const fallback = key === 'terra' ? owned.includes('rei01') : (key === 'universo' ? owned.includes('cel01') : false);
+        return [key, Boolean(data.raidCleared?.[key] ?? fallback)];
+      })),
       relics,
       relicSlots: (data.relicSlots && typeof data.relicSlots === 'object') ? data.relicSlots : {},
       nextRelicId,
@@ -631,15 +677,43 @@ App.isShiny = function (id) {
   return Array.isArray(this.state.shiny) && this.state.shiny.includes(id);
 };
 
-App.getTowerPassiveId = function (id) {
+App.getTowerPassiveIds = function (id) {
   const map = this.state.passives;
-  const pid = map && map[id];
-  return pid && PASSIVE_BY_ID[pid] ? pid : null;
+  return normalizePassiveList(map && map[id]);
+};
+
+App.getTowerPassiveId = function (id) {
+  return this.getTowerPassiveIds(id)[0] || null;
+};
+
+App.getTowerPassives = function (id) {
+  return this.getTowerPassiveIds(id).map((pid) => PASSIVE_BY_ID[pid]).filter(Boolean);
 };
 
 App.getTowerPassive = function (id) {
-  const pid = this.getTowerPassiveId(id);
-  return pid ? PASSIVE_BY_ID[pid] : null;
+  const list = this.getTowerPassives(id);
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const mods = {};
+  for (const passive of list) {
+    for (const [stat, value] of Object.entries(passive.mods || {})) {
+      mods[stat] = (mods[stat] || 0) + value;
+    }
+  }
+  const rarity = list.reduce((best, passive) => {
+    return PASSIVE_RARITY_ORDER.indexOf(passive.rarity) > PASSIVE_RARITY_ORDER.indexOf(best.rarity) ? passive : best;
+  }).rarity;
+  const tileLimits = list.map((passive) => passive.tileLimit).filter((value) => Number.isFinite(value));
+  const combined = {
+    id: list.map((passive) => passive.id).join('+'),
+    name: list.map((passive) => passive.name).join(' + '),
+    rarity,
+    mods,
+    desc: list.map((passive) => passive.desc).join(' '),
+    double: true
+  };
+  if (tileLimits.length) combined.tileLimit = Math.min(...tileLimits);
+  return combined;
 };
 
 App.getTowerCost = function (def) {
@@ -651,8 +725,18 @@ App.getTowerXpMultiplier = function (id) {
   return 1 + (this.getTowerPassive(id)?.mods.xp || 0);
 };
 
+App.getPassiveLock = function (id) {
+  return normalizePassiveLock(this.state.passiveLocks && this.state.passiveLocks[id]);
+};
+
+App.isPassiveSlotLocked = function (id, slot) {
+  const lock = this.getPassiveLock(id);
+  return slot === 1 ? lock.secondary : lock.primary;
+};
+
 App.isPassiveLocked = function (id) {
-  return !!(this.state.passiveLocks && this.state.passiveLocks[id]);
+  const lock = this.getPassiveLock(id);
+  return lock.primary || lock.secondary;
 };
 
 App.passiveRerollCost = function (id) {
@@ -682,7 +766,7 @@ App.grantTower = function (tower, opts) {
   if (!this.state.passiveLocks || typeof this.state.passiveLocks !== 'object') this.state.passiveLocks = {};
   const wasOwned = this.state.owned.includes(tower.id);
   const wasShiny = this.isShiny(tower.id);
-  const oldPassiveId = this.getTowerPassiveId(tower.id);
+  const oldPassiveIds = this.getTowerPassiveIds(tower.id);
   let becameShiny = false;
   let passiveChanged = false;
   let passiveBlocked = false;
@@ -694,9 +778,10 @@ App.grantTower = function (tower, opts) {
   }
 
   if (newPassiveId) {
-    if (!oldPassiveId || !this.isPassiveLocked(tower.id)) {
-      if (oldPassiveId !== newPassiveId) {
-        this.state.passives[tower.id] = newPassiveId;
+    if (!oldPassiveIds.length || !this.isPassiveLocked(tower.id)) {
+      if (!(oldPassiveIds.length === 1 && oldPassiveIds[0] === newPassiveId)) {
+        this.state.passives[tower.id] = [newPassiveId];
+        delete this.state.passiveLocks[tower.id];
         passiveChanged = true;
       }
     } else {
@@ -778,12 +863,7 @@ App.getRelicBonus = function (towerId) {
 
 /* --------------------- Estoque rotativo da loja ------------------------ */
 
-App.makeShopRelic = function () {
-  let roll = Math.random() * 100;
-  const index = RELIC_STOCK_CHANCES.findIndex((chance) => (roll -= chance) < 0);
-  const rarity = RARITY_ORDER[index < 0 ? RARITY_ORDER.length - 1 : index];
-  const pool = RELIC_CATALOG.filter((relic) => relic.rarity === rarity);
-  const def = pool[Math.floor(Math.random() * pool.length)];
+App.createRelicFromDef = function (def) {
   return {
     id: this.state.nextRelicId++,
     defId: def.id,
@@ -793,6 +873,24 @@ App.makeShopRelic = function () {
     price: RELIC_COST[def.rarity] || 0,
     sell: RELIC_SELL_GEMS[def.rarity] || 5
   };
+};
+
+App.grantRaidRelic = function (key) {
+  const def = RAID_RELIC_DROPS[key];
+  if (!def) return null;
+  const relic = this.createRelicFromDef(def);
+  this.state.relics.push(relic);
+  this.save();
+  return relic;
+};
+
+App.makeShopRelic = function () {
+  let roll = Math.random() * 100;
+  const index = RELIC_STOCK_CHANCES.findIndex((chance) => (roll -= chance) < 0);
+  const rarity = RARITY_ORDER[index < 0 ? RARITY_ORDER.length - 1 : index];
+  const pool = RELIC_CATALOG.filter((relic) => relic.rarity === rarity && !relic.raidOnly);
+  const def = pool[Math.floor(Math.random() * pool.length)];
+  return this.createRelicFromDef(def);
 };
 
 App.ensureShop = function () {
@@ -1131,10 +1229,13 @@ const SCREENS = ['home', 'campaign', 'modes', 'deck', 'tower-index', 'summon', '
 
 App.showScreen = function (name) {
   TowerDrag.cancel();
-  if (name !== 'crystals' && crystalState.spinTimer) {
-    clearTimeout(crystalState.spinTimer);
-    crystalState.spinTimer = 0;
-    crystalState.message = '';
+  if (name !== 'crystals') {
+    if (crystalState.spinTimer) {
+      clearTimeout(crystalState.spinTimer);
+      crystalState.spinTimer = 0;
+      crystalState.message = '';
+    }
+    this.stopFastSpin(false);
   }
   if (name !== 'game') document.getElementById('screen-game').classList.remove('training-layout');
   for (const s of SCREENS) {
@@ -1586,8 +1687,13 @@ App.isCampaignComplete = function () {
   return campaignCleared(this.state.progress.best);
 };
 
+App.isExtractionUnlocked = function () {
+  return Boolean(this.state.progress.extractionUnlocked) ||
+    campaignCleared(this.state.progress.best, EXTRACTION_UNLOCK_WORLD_COUNT);
+};
+
 App.canEnterExtraction = function () {
-  return this.state.progress.extractionUnlocked || this.isCampaignComplete();
+  return this.isExtractionUnlocked();
 };
 
 App.completePhase = function (w, f, rank, diffId) {
@@ -1602,7 +1708,9 @@ App.completePhase = function (w, f, rank, diffId) {
   this.state.progress.firstClears[clearKey] = true;
   const next = nextCampaignPhase(w, f);
   if (next) this.state.progress.unlocked[next.w + '-' + next.f] = true;
-  else if (this.isCampaignComplete()) this.state.progress.extractionUnlocked = true;
+  if (campaignCleared(this.state.progress.best, EXTRACTION_UNLOCK_WORLD_COUNT)) {
+    this.state.progress.extractionUnlocked = true;
+  }
   const previousLevel = this.getPlayerLevelInfo(this.state.playerXp).level;
   const remainingXp = Math.max(0, PLAYER_MAX_XP - this.state.playerXp);
   const gain = Math.min(campaignPlayerXp(w, f, rank), remainingXp);
@@ -1610,6 +1718,27 @@ App.completePhase = function (w, f, rank, diffId) {
   const level = this.getPlayerLevelInfo(this.state.playerXp).level;
   this.save();
   return { next, firstClear, playerProgress: { gain, level, leveled: level > previousLevel } };
+};
+
+App.campaignFoodDrop = function (world, rng = Math.random) {
+  const food = FOODS[world];
+  if (!food) return null;
+  return { food, amount: 2 + Math.floor(rng() * 3) };
+};
+
+App.grantCampaignFoodDrop = function (world) {
+  const drop = this.campaignFoodDrop(world);
+  if (!drop) return null;
+  const state = {
+    ...this.state,
+    foodInventory: {
+      ...this.state.foodInventory,
+      [drop.food.id]: (this.state.foodInventory[drop.food.id] || 0) + drop.amount
+    }
+  };
+  if (!this.save(state)) return null;
+  this.state = state;
+  return drop;
 };
 
 /* ---------------------------- Extração -------------------------------- */
@@ -1791,7 +1920,7 @@ App.renderModes = function () {
       '<h3>' + m.name + '</h3>' +
       '<p>' + m.desc + '</p>' +
       '<div class="mode-foot">' +
-        '<span class="boss-tag">' + (locked ? 'Complete a campanha para liberar' : m.extra) + '</span>' +
+        '<span class="boss-tag">' + (locked ? 'Termine o Mundo 6 para liberar' : m.extra) + '</span>' +
         '<button class="btn btn-green"' + (locked ? ' disabled' : '') + '>' +
           (locked ? 'Bloqueado' : (m.id === 'raid' || m.id === 'extraction' ? 'Escolher' : 'Jogar')) +
         '</button>' +
@@ -1811,10 +1940,14 @@ App.openRaidSelect = function () {
   const box = document.getElementById('raidOptions');
   if (!box) return;
   box.innerHTML = '';
-  for (const key of ['terra', 'universo']) {
+  for (const key of Object.keys(RAID_WORLDS)) {
     const rw = RAID_WORLDS[key];
-    const dropTower = TOWER_BY_ID[rw.drop];
+    const dropTower = rw.drop ? TOWER_BY_ID[rw.drop] : null;
+    const relicDef = rw.relicDrop ? RAID_RELIC_DROPS[rw.relicDrop] : null;
     const chance = rw.dropChance >= 1 ? 'garantida' : formatChance(rw.dropChance * 100);
+    const prizeText = relicDef
+      ? rw.crystals + ' cristais por vitória</b> · ' + relicDef.name + ' (' + chance + ', ' + this.relicModsText(relicDef) + ')'
+      : (dropTower ? rw.crystals + ' cristais por vitória</b> · ' + dropTower.name + ' (' + chance + ')' : rw.crystals + ' cristais por vitória');
     const btn = document.createElement('button');
     btn.className = 'diff-btn';
     btn.style.setProperty('--dc', rw.color);
@@ -1823,7 +1956,7 @@ App.openRaidSelect = function () {
       '<span class="ddesc">' + rw.desc + '</span>' +
       '<span class="ddesc">' + RAID_WAVES + ' ondas · Chefe com ' + rw.bossHp.toLocaleString('pt-BR') +
         ' de vida e ' + Math.round(rw.bossArmor * 100) + '% de armadura</span>' +
-      '<span class="raid-prize"><b>' + rw.crystals + ' cristais por vitória</b> · ' + dropTower.name + ' (' + chance + ')</span>';
+      '<span class="raid-prize"><b>' + prizeText + '</span>';
     btn.addEventListener('click', () => {
       App.hideRaidSelect();
       App.startMode('raid', { raidWorld: key });
@@ -1909,6 +2042,10 @@ App.startPhase = function (w, f, diffId) {
 
 App.startMode = function (modeId, extra) {
   if (modeId === 'training' && !this.state.devUnlocked) return;
+  if (modeId === 'endlessExtreme') {
+    this.startConfiguredMatch({ mode: 'endless', world: 0, phase: 0, difficulty: 'normal', extremeEndless: true, ...extra });
+    return;
+  }
   if (modeId === 'extraction') {
     if (!this.canEnterExtraction()) return;
     if (!extra || extra.extractionStartHp == null) {
@@ -1990,6 +2127,20 @@ App.renderFoodShop = function () {
       foodQuantityForm(food, maximum, remaining ? 'Comprar' : 'Esgotado') +
     '</article>';
   }).join('');
+  let bulkCount = 0;
+  let bulkCost = 0;
+  for (const food of FOODS) {
+    if (food.stock - (stock.counts[food.id] || 0) <= 0) continue;
+    bulkCount += 1;
+    bulkCost += food.price;
+  }
+  const bulkButton = document.getElementById('btnBuyAllFoods');
+  if (bulkButton) {
+    bulkButton.disabled = bulkCount === 0 || bulkCost > this.state.coins;
+    bulkButton.textContent = bulkCount
+      ? 'Comprar todas (' + bulkCount + ') · ' + bulkCost.toLocaleString('pt-BR') + ' moedas'
+      : 'Comprar todas';
+  }
   this.tickFoodShop();
 };
 
@@ -2025,6 +2176,35 @@ App.buyFood = function (id, amount) {
   return { food, amount, cost };
 };
 
+App.buyAllFoods = function () {
+  const { period, counts } = foodShopWindow(this.state.foodPurchases);
+  const items = [];
+  const nextCounts = { ...counts };
+  let totalCost = 0;
+  for (const food of FOODS) {
+    const purchased = nextCounts[food.id] || 0;
+    if (purchased >= food.stock) continue;
+    items.push(food);
+    nextCounts[food.id] = purchased + 1;
+    totalCost += food.price;
+  }
+  if (!items.length) return { error: 'Não há alimentos disponíveis no momento.' };
+  if (totalCost > this.state.coins) {
+    return { error: 'Moedas insuficientes: são ' + totalCost.toLocaleString('pt-BR') + ' moedas para comprar todas.' };
+  }
+  const foodInventory = { ...this.state.foodInventory };
+  for (const food of items) foodInventory[food.id] = (foodInventory[food.id] || 0) + 1;
+  const state = {
+    ...this.state,
+    coins: this.state.coins - totalCost,
+    foodInventory,
+    foodPurchases: { period, counts: nextCounts }
+  };
+  if (!this.save(state)) return { error: 'Não foi possível salvar a compra.' };
+  this.state = state;
+  return { items, totalCost };
+};
+
 App.feedTower = function (towerId, foodId, amount) {
   if (!this.state.owned.includes(towerId) || !Object.hasOwn(FOOD_BY_ID, foodId)) return { error: 'Torre ou alimento indisponível.' };
   const stock = this.state.foodInventory[foodId] || 0;
@@ -2047,6 +2227,54 @@ App.feedTower = function (towerId, foodId, amount) {
   return { gained, startLevel, level: this.getTowerLevel(towerId) };
 };
 
+App.feedTowerAll = function (towerId) {
+  if (!this.state.owned.includes(towerId)) return { error: 'Torre indisponível.' };
+  const info = this.getEvoInfo(towerId);
+  if (info.max) return { error: 'Esta torre já chegou ao nível máximo.' };
+  const multiplier = this.getTowerXpMultiplier(towerId);
+  const bag = { ...this.state.foodInventory };
+  const foods = FOODS.slice().sort((a, b) => a.xp - b.xp);
+  const used = [];
+  let remaining = remainingTowerXp(towerId, info.xp);
+  let gained = 0;
+  for (const food of foods) {
+    const stock = bag[food.id] || 0;
+    if (!stock || remaining <= 0) continue;
+    const unitXp = Math.round(food.xp * multiplier);
+    const amount = Math.min(stock, Math.floor(remaining / unitXp));
+    if (amount <= 0) continue;
+    bag[food.id] = stock - amount;
+    if (!bag[food.id]) delete bag[food.id];
+    gained += amount * unitXp;
+    remaining -= amount * unitXp;
+    used.push({ food, amount });
+  }
+  if (remaining > 0) {
+    const topUp = foods.find((food) => (bag[food.id] || 0) > 0);
+    if (topUp) {
+      const unitXp = Math.round(topUp.xp * multiplier);
+      const stock = bag[topUp.id] || 0;
+      bag[topUp.id] = stock - 1;
+      if (!bag[topUp.id]) delete bag[topUp.id];
+      gained += Math.min(unitXp, remaining);
+      remaining = 0;
+      const entry = used.find((item) => item.food.id === topUp.id);
+      if (entry) entry.amount += 1;
+      else used.push({ food: topUp, amount: 1 });
+    }
+  }
+  if (gained <= 0) return { error: 'Sua bolsa não tem alimentos suficientes.' };
+  const state = {
+    ...this.state,
+    foodInventory: bag,
+    evolution: { ...this.state.evolution, [towerId]: info.xp + gained }
+  };
+  const startLevel = this.getTowerLevel(towerId);
+  if (!this.save(state)) return { error: 'Não foi possível salvar o XP da torre.' };
+  this.state = state;
+  return { gained, used, startLevel, level: this.getTowerLevel(towerId) };
+};
+
 App.renderFeedTower = function (id) {
   const tower = TOWER_BY_ID[id];
   const info = this.getEvoInfo(id);
@@ -2064,6 +2292,14 @@ App.renderFeedTower = function (id) {
     (multiplier > 1 ? ' Bônus da passiva de +' + Math.round((multiplier - 1) * 100) + '% de XP.' : '');
   const list = document.getElementById('feedFoodList');
   const foodInBag = FOODS.filter(({ id }) => this.state.foodInventory[id] > 0);
+  const bagCount = FOODS.reduce((total, food) => total + (this.state.foodInventory[food.id] || 0), 0);
+  const feedAll = document.getElementById('btnFeedAll');
+  if (feedAll) {
+    feedAll.disabled = info.max || bagCount === 0;
+    feedAll.textContent = bagCount
+      ? 'Dar todas as comidas (' + bagCount + ')'
+      : 'Dar todas as comidas';
+  }
   list.innerHTML = foodInBag.length ? foodInBag.map((food) => {
     const stock = this.state.foodInventory[food.id];
     const unitXp = Math.round(food.xp * multiplier);
@@ -2347,7 +2583,12 @@ function describeCodeReward(reward) {
   const resources = [['gems', 'gemas'], ['coins', 'moedas'], ['gold', 'de ouro'], ['crystals', 'cristais']];
   const parts = resources.filter(([id]) => reward[id]).map(([id, label]) => reward[id] + ' ' + label);
   for (const [id, amount] of Object.entries(reward.food || {})) {
-    parts.push(amount + '× ' + FOOD_BY_ID[id].name);
+    const food = FOOD_BY_ID[id];
+    if (food) parts.push(amount + '× ' + food.name);
+  }
+  for (const id of reward.towers || []) {
+    const tower = TOWER_BY_ID[id];
+    if (tower) parts.push(tower.name + ' (torre)');
   }
   return parts.join(' · ');
 }
@@ -2360,19 +2601,31 @@ App.redeemCode = function (code) {
   for (const [id, amount] of Object.entries(reward.food || {})) {
     foodInventory[id] = (foodInventory[id] || 0) + amount;
   }
+  const owned = Array.isArray(this.state.owned) ? [...this.state.owned] : [];
+  let duplicateCoins = 0;
+  for (const id of reward.towers || []) {
+    const tower = TOWER_BY_ID[id];
+    if (!tower) continue;
+    if (owned.includes(id)) {
+      duplicateCoins += (RARITIES[tower.rarity] && RARITIES[tower.rarity].dupCoins) || 10;
+    } else {
+      owned.push(id);
+    }
+  }
   const state = {
     ...this.state,
     gems: this.state.gems + (reward.gems || 0),
-    coins: this.state.coins + (reward.coins || 0),
+    coins: this.state.coins + (reward.coins || 0) + duplicateCoins,
     gold: this.state.gold + (reward.gold || 0),
     crystals: this.state.crystals + (reward.crystals || 0),
+    owned,
     foodInventory,
     redeemedCodes: [...this.state.redeemedCodes, code]
   };
   if (!this.save(state)) return { error: 'Não foi possível salvar o resgate.' };
   this.state = state;
   this.renderHome();
-  return { reward };
+  return { reward, duplicateCoins };
 };
 
 App.submitDevCode = function () {
@@ -2589,6 +2842,14 @@ App.showResults = function (data) {
     const p = document.createElement('span');
     p.className = 'pill crystals';
     p.innerHTML = 'Cristais <b>+' + rewards.crystals.toLocaleString('pt-BR') + '</b>';
+    rw.appendChild(p);
+  }
+  for (const [id, amount] of Object.entries(rewards.food || {})) {
+    const food = FOOD_BY_ID[id];
+    if (!food || !(amount > 0)) continue;
+    const p = document.createElement('span');
+    p.className = 'pill food-pill';
+    p.innerHTML = food.icon + ' ' + food.name + ' <b>+' + amount.toLocaleString('pt-BR') + '</b>';
     rw.appendChild(p);
   }
   if (data.xp > 0) {
@@ -3320,7 +3581,7 @@ function revealSingle(tower, grant) {
 }
 
 const conquestState = { raf: 0, start: 0, item: null, mode: 'conquest', towerId: null, pickingSlot: null, slotStops: [] };
-const crystalState = { selectedId: null, spinTimer: 0, message: '', messageClass: '' };
+const crystalState = { selectedId: null, spinTimer: 0, fastTimer: 0, fastSpinning: false, message: '', messageClass: '' };
 
 App.clearConquestSlotRafs = function () {
   while (conquestState.slotStops.length) {
@@ -3405,12 +3666,17 @@ App.renderConquestStats = function (tower) {
   } else if (tower.slowAura) {
     const p = this.getTowerPassive(tower.id);
     const slowPower = p ? 1 + ((p.mods.damage || 0) + (p.mods.rate || 0)) * 0.25 : 1;
-    addStat('Aura', 'Lentidão ' + Math.round((1 - Math.max(0.08, 1 - (1 - tower.slowAura.factor) * slowPower)) * 100) + '%');
+    const auraKind = tower.slowAura.slowType === 'magic' ? 'Lentidão mágica ' : 'Lentidão ';
+    addStat('Aura', auraKind + Math.round((1 - Math.max(0.08, 1 - (1 - tower.slowAura.factor) * slowPower)) * 100) + '%');
   } else {
     const st = this.getTowerStats(tower);
     addStat('Dano', st.damage);
     addStat('Alcance', st.range);
     addStat('Cadência', st.rate + '/s');
+    if (tower.slow) {
+      const slowKind = tower.slowType === 'magic' ? 'Mágica ' : '';
+      addStat('Lentidão', slowKind + Math.round((1 - tower.slow) * 100) + '%');
+    }
   }
   addStat('Nível', this.getTowerLevel(tower.id));
   addStat('Custo', this.getTowerCost(tower) + ' ouro');
@@ -3432,21 +3698,22 @@ App.renderPassivePanel = function (tower) {
   }
   box.classList.remove('hidden');
 
-  const passive = this.getTowerPassive(tower.id);
-  const locked = this.isPassiveLocked(tower.id);
-  const color = passiveColor(passive);
+  const passives = this.getTowerPassives(tower.id);
 
   let html = '<div class="cq-passive-head">Passiva da torre</div>';
 
-  if (passive) {
-    html +=
-      '<div class="cq-passive-card" style="--pc:' + color + '">' +
+  if (passives.length) {
+    html += passives.map((passive, slot) => {
+      const color = passiveColor(passive);
+      const locked = this.isPassiveSlotLocked(tower.id, slot);
+      return '<div class="cq-passive-card" style="--pc:' + color + '">' +
         '<div class="cq-passive-top">' +
           '<b style="color:' + color + '">◆ ' + passive.name + '</b>' +
           '<span class="cq-lock' + (locked ? ' on' : '') + '">' + (locked ? 'Travada' : 'Livre') + '</span>' +
         '</div>' +
         '<div class="cq-passive-desc">' + passive.desc + '</div>' +
       '</div>';
+    }).join('');
   } else {
     html += '<div class="cq-passive-empty">Sem passiva.</div>';
   }
@@ -3454,13 +3721,17 @@ App.renderPassivePanel = function (tower) {
   box.innerHTML = html;
 };
 
-App.togglePassiveLock = function (id) {
-  if (!this.getTowerPassive(id) || crystalState.spinTimer || document.getElementById('screen-crystals').classList.contains('hidden')) return;
-  const locked = !this.isPassiveLocked(id);
-  this.state.passiveLocks[id] = locked;
-  crystalState.message = locked
-    ? 'Passiva travada. Novas passivas não vão substituí-la.'
-    : 'Passiva destravada. Novas rolagens podem substituí-la.';
+App.togglePassiveLock = function (id, slot = 0) {
+  if (document.getElementById('screen-crystals').classList.contains('hidden')) return;
+  const ids = this.getTowerPassiveIds(id);
+  if (!ids[slot]) return;
+  const lock = this.getPassiveLock(id);
+  const key = slot === 1 ? 'secondary' : 'primary';
+  lock[key] = !lock[key];
+  this.state.passiveLocks[id] = lock;
+  crystalState.message = lock[key]
+    ? 'Passiva ' + (slot + 1) + ' travada. Ela não será substituída nos próximos giros.'
+    : 'Passiva ' + (slot + 1) + ' destravada. Novos giros podem substituí-la.';
   crystalState.messageClass = 'good';
   this.save();
   this.renderCrystals();
@@ -3471,7 +3742,10 @@ App.validatePassiveReroll = function (id) {
     return { error: 'Abra a aba Cristais para girar uma passiva.' };
   }
   if (!this.state.owned.includes(id)) return { error: 'Torre indisponível.' };
-  if (this.isPassiveLocked(id)) return { error: 'Destrave a passiva para poder roletar.' };
+  const ids = this.getTowerPassiveIds(id);
+  const lock = this.getPassiveLock(id);
+  const hasUnlocked = ids.length === 0 || ids.some((_, slot) => !lock[slot === 1 ? 'secondary' : 'primary']);
+  if (!hasUnlocked) return { error: 'Todas as passivas estão travadas. Destrave uma para poder roletar.' };
   const cost = this.passiveRerollCost(id);
   const have = this.state.crystals || 0;
   if (have < cost) {
@@ -3484,36 +3758,135 @@ App.spendPassiveReroll = function (id) {
   const check = this.validatePassiveReroll(id);
   if (check.error) return check;
   const cost = check.cost;
-  const pid = this.rollPassive(TOWER_BY_ID[id], this.getTowerPassiveId(id));
+  const tower = TOWER_BY_ID[id];
+  const ids = this.getTowerPassiveIds(id);
+  const lock = this.getPassiveLock(id);
+  const next = [];
+  let rerolled = false;
+
+  if (!ids.length) {
+    const pid = this.rollPassive(tower);
+    if (pid) next.push(pid);
+    rerolled = true;
+  } else {
+    for (let slot = 0; slot < ids.length; slot++) {
+      const locked = slot === 1 ? lock.secondary : lock.primary;
+      if (locked) {
+        next.push(ids[slot]);
+        continue;
+      }
+      const pid = this.rollPassive(tower, next);
+      if (pid) next.push(pid);
+      rerolled = true;
+    }
+  }
+
+  if (rerolled && next.length === 1 && Math.random() * 100 < PASSIVE_DOUBLE_CHANCE_PERCENT) {
+    const pid = this.rollPassive(tower, next);
+    if (pid) next.push(pid);
+  }
+
   const state = {
     ...this.state,
     crystals: this.state.crystals - cost,
-    passives: { ...this.state.passives, [id]: pid }
+    passiveLocks: {
+      ...this.state.passiveLocks,
+      [id]: {
+        primary: lock.primary && Boolean(next[0]),
+        secondary: lock.secondary && Boolean(next[1])
+      }
+    },
+    passives: { ...this.state.passives, [id]: next }
   };
   if (!this.save(state)) return { error: 'Não foi possível salvar a nova passiva.' };
   this.state = state;
-  return { error: null, cost, passiveId: pid, passive: PASSIVE_BY_ID[pid] };
+  return {
+    error: null,
+    cost,
+    passives: next.map((pid) => PASSIVE_BY_ID[pid]).filter(Boolean),
+    passive: this.getTowerPassive(id),
+    doubled: next.length === 2 && ids.length < 2
+  };
+};
+
+App.stopFastSpin = function (note, cls) {
+  if (crystalState.fastTimer) {
+    clearInterval(crystalState.fastTimer);
+    crystalState.fastTimer = 0;
+  }
+  const wasSpinning = crystalState.fastSpinning;
+  crystalState.fastSpinning = false;
+  if (note === false) return;
+  if (typeof note === 'string') {
+    crystalState.message = note;
+    crystalState.messageClass = cls || '';
+  } else if (wasSpinning) {
+    crystalState.message = 'Giro rápido parado.';
+    crystalState.messageClass = 'good';
+  }
+  const screen = document.getElementById('screen-crystals');
+  if (wasSpinning && screen && !screen.classList.contains('hidden')) this.renderCrystals();
+};
+
+App.fastSpinStep = function (id) {
+  if (!crystalState.fastSpinning) return;
+  const screen = document.getElementById('screen-crystals');
+  if (!screen || screen.classList.contains('hidden') || crystalState.selectedId !== id) {
+    this.stopFastSpin(false);
+    return;
+  }
+  const result = this.spendPassiveReroll(id);
+  if (result.error) {
+    this.stopFastSpin(result.error, 'bad');
+    return;
+  }
+  const names = result.passives.map((passive) => passive.name).join(' + ');
+  crystalState.message = (result.doubled ? 'Passiva dupla! ' : '') + names + ' · -' + result.cost + ' ◆';
+  crystalState.messageClass = 'good';
+  this.renderCrystals();
+};
+
+App.toggleFastSpin = function (id) {
+  if (crystalState.fastSpinning) {
+    this.stopFastSpin();
+    return;
+  }
+  if (crystalState.spinTimer) return;
+  const check = this.validatePassiveReroll(id);
+  if (check.error) {
+    crystalState.message = check.error;
+    crystalState.messageClass = 'bad';
+    this.renderCrystals();
+    return;
+  }
+  crystalState.fastSpinning = true;
+  crystalState.message = 'Giro rápido ativo · 10 passivas por segundo.';
+  crystalState.messageClass = 'good';
+  this.renderCrystals();
+  crystalState.fastTimer = setInterval(() => this.fastSpinStep(id), 100);
 };
 
 App.renderCrystalRates = function (towerId) {
   const list = document.getElementById('crystalPassiveRates');
-  const passiveId = this.getTowerPassiveId(towerId) || '';
+  const passiveIds = this.getTowerPassiveIds(towerId);
   const tower = TOWER_BY_ID[towerId];
-  const rateKey = (tower?.id || '') + ':' + passiveId;
+  const rateKey = (tower?.id || '') + ':' + passiveIds.join(',');
   if (list.dataset.rates === rateKey) return;
 
   const opened = new Set(Array.from(list.querySelectorAll('details[open]'), (group) => group.dataset.rarity));
-  const { groups, total } = passiveRollGroups(tower, passiveId);
+  const { groups, total } = passiveRollGroups(tower, passiveIds);
   list.innerHTML = groups.map(({ rarity, catalog, pool, weight }) => {
-    const chance = 100 * weight / total;
+    const chance = total > 0 ? 100 * weight / total : 0;
     const chances = catalog.map((passive) => {
       const individualChance = pool.includes(passive) ? chance / pool.length : 0;
-      const currentLabel = passive.id === passiveId ? ' <small>Atual</small>' : '';
-      return '<li><span>' + passive.name + currentLabel + '</span><b>' + formatChance(individualChance, 2) + '</b></li>';
+      const currentLabel = passiveIds.includes(passive.id) ? ' <small>Atual</small>' : '';
+      const digits = individualChance > 0 && individualChance < 0.01 ? 4 : 2;
+      return '<li><span>' + passive.name + currentLabel + '</span><b>' + formatChance(individualChance, digits) + '</b></li>';
     }).join('');
+    const chanceDigits = chance > 0 && chance < 0.01 ? 4 : 2;
     return '<details class="crystal-rate-group" data-rarity="' + rarity + '"' +
       ' style="--rarity-color:' + PASSIVE_RARITY_COLORS[rarity] + '"' + (opened.has(rarity) ? ' open' : '') + '>' +
-        '<summary><span>' + (RARITIES[rarity]?.name || 'Anômala') + '</span><b>' + formatChance(chance, 2) + '</b></summary>' +
+        '<summary><span>' + (PASSIVE_RARITY_NAMES[rarity] || RARITIES[rarity]?.name || 'Anômala') + '</span><b>' + formatChance(chance, chanceDigits) + '</b></summary>' +
         '<ul>' + chances + '</ul>' +
       '</details>';
   }).join('');
@@ -3551,6 +3924,7 @@ App.renderCrystals = function () {
   }
 
   for (const tower of owned) {
+    const passives = this.getTowerPassives(tower.id);
     const passive = this.getTowerPassive(tower.id);
     const cost = this.passiveRerollCost(tower.id);
     const rar = RARITIES[tower.rarity];
@@ -3564,8 +3938,8 @@ App.renderCrystals = function () {
       '<span class="ct-main">' +
         '<b>' + (shiny ? '★ ' : '') + tower.name + '</b>' +
         '<small>' + rar.name + ' · ' + cost + ' ◆ por giro</small>' +
-        (passive
-          ? '<em style="color:' + passiveColor(passive) + '">◆ ' + passive.name + '</em>'
+        (passives.length
+          ? '<em style="color:' + passiveColor(passive) + '">◆ ' + passives.map((item) => item.name).join(' + ') + '</em>'
           : '<em class="muted">Sem passiva</em>') +
       '</span>' +
       '<span class="ct-pick">' + (tower.id === selectedId ? 'Selecionada' : 'Escolher') + '</span>';
@@ -3573,6 +3947,7 @@ App.renderCrystals = function () {
     if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), tower, 42);
     btn.addEventListener('click', () => {
       if (crystalState.spinTimer) return;
+      if (crystalState.fastSpinning) this.stopFastSpin(false);
       crystalState.selectedId = tower.id;
       crystalState.message = '';
       crystalState.messageClass = '';
@@ -3591,17 +3966,42 @@ App.renderCrystalDetail = function (tower) {
     box.innerHTML = '<div class="empty-note">Escolha uma torre para roletar a passiva.</div>';
     return;
   }
+  const passives = this.getTowerPassives(tower.id);
   const passive = this.getTowerPassive(tower.id);
-  const locked = this.isPassiveLocked(tower.id);
+  const lock = this.getPassiveLock(tower.id);
   const cost = this.passiveRerollCost(tower.id);
   const crystals = this.state.crystals || 0;
   const color = passiveColor(passive);
   const rar = RARITIES[tower.rarity];
   const shiny = this.isShiny(tower.id);
-  const spinning = Boolean(crystalState.spinTimer);
-  const canSpin = !spinning && !locked && crystals >= cost;
+  const spinning = Boolean(crystalState.spinTimer) && !crystalState.fastSpinning;
+  const fast = crystalState.fastSpinning;
+  const hasUnlocked = passives.length === 0 || passives.some((_, slot) => !(slot === 1 ? lock.secondary : lock.primary));
+  const canSpin = !spinning && !fast && hasUnlocked && crystals >= cost;
+  const canFast = fast || (!spinning && hasUnlocked && crystals >= cost);
   const msg = crystalState.message || '';
   const msgCls = crystalState.messageClass || '';
+  const passiveRows = passives.length
+    ? passives.map((item, slot) => {
+      const locked = slot === 1 ? lock.secondary : lock.primary;
+      return '<div class="crystal-passive-item">' +
+        '<div class="crystal-passive-name" style="color:' + passiveColor(item) + '">' + item.name + '</div>' +
+        '<div class="crystal-passive-desc">' + item.desc + '</div>' +
+        '<div class="crystal-passive-tools">' +
+          '<span class="crystal-lock-tag' + (locked ? ' on' : '') + '">' + (locked ? 'Travada' : 'Livre') + '</span>' +
+          '<button type="button" class="btn btn-ghost crystal-lock-btn" data-slot="' + slot + '">' + (locked ? 'Destravar' : 'Travar') + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('')
+    : '<div class="crystal-passive-name muted">Sem passiva</div>' +
+      '<div class="crystal-passive-desc">Gire para tentar uma passiva permanente para esta torre. Cada giro tem 10% de chance de gerar uma passiva dupla.</div>';
+  const note = !passives.length
+    ? 'A primeira passiva é sorteada entre todas as raridades, incluindo a Criativa de 0,001%.'
+    : (!hasUnlocked
+      ? 'Todas as passivas estão travadas. Destrave uma para girar.'
+      : (fast
+        ? 'Giro rápido ativo: 10 passivas por segundo. Trave as que quiser manter.'
+        : 'Passivas destravadas são substituídas; passivas travadas permanecem. Giros podem gerar passivas duplas.'));
 
   box.innerHTML =
     '<div class="crystal-detail-head">' +
@@ -3612,36 +4012,34 @@ App.renderCrystalDetail = function (tower) {
         '<p class="crystal-sub">Lv ' + this.getTowerLevel(tower.id) + ' · ' + cost + ' ◆ por giro</p>' +
       '</div>' +
     '</div>' +
-    '<div class="crystal-wheel' + (spinning ? ' spinning' : '') + '" style="--pc:' + color + '">' +
+    '<div class="crystal-wheel' + (spinning || fast ? ' spinning' : '') + '" style="--pc:' + color + '">' +
       '<div class="crystal-orb">◆</div>' +
-      (passive
-        ? '<div class="crystal-passive-name" style="color:' + color + '">' + passive.name + '</div>' +
-          '<div class="crystal-passive-desc">' + passive.desc + '</div>' +
-          '<div class="crystal-lock-tag' + (locked ? ' on' : '') + '">' + (locked ? 'Travada' : 'Livre') + '</div>'
-        : '<div class="crystal-passive-name muted">Sem passiva</div>' +
-          '<div class="crystal-passive-desc">Gire para tentar uma passiva permanente para esta torre.</div>') +
+      passiveRows +
     '</div>' +
     '<div class="crystal-actions">' +
-      (passive ? '<button type="button" class="btn btn-ghost crystal-lock-btn"' + (spinning ? ' disabled' : '') + '>' + (locked ? 'Destravar' : 'Travar') + '</button>' : '') +
+      '<button type="button" class="btn btn-ghost crystal-fast-btn"' + (canFast ? '' : ' disabled') + '>' +
+        (fast ? 'Parar giro rápido' : 'Giro rápido · 10/s') +
+      '</button>' +
       '<button type="button" class="btn btn-blue crystal-spin-btn"' + (canSpin ? '' : ' disabled') + '>' +
-        (spinning ? 'Girando...' : 'Girar passiva · ' + cost + ' ◆') +
+        (fast ? 'Girando 10/s...' : (spinning ? 'Girando...' : 'Girar passiva · ' + cost + ' ◆')) +
       '</button>' +
     '</div>' +
     '<p class="crystal-msg ' + msgCls + '">' + msg + '</p>' +
-    '<p class="crystal-note">Cristais: <b>' + crystals + '</b> · ' +
-      (locked ? 'A passiva está travada e não será substituída.' : 'A nova passiva substitui a atual.') +
-    '</p>';
+    '<p class="crystal-note">Cristais: <b>' + crystals + '</b> · ' + note + '</p>';
 
   const cv = box.querySelector('.crystal-portrait');
   if (cv && window.TowerArt) TowerArt.drawMiniIcon(cv.getContext('2d'), tower, 84);
-  const lockBtn = box.querySelector('.crystal-lock-btn');
-  if (lockBtn) lockBtn.addEventListener('click', () => this.togglePassiveLock(tower.id));
+  box.querySelectorAll('.crystal-lock-btn').forEach((lockBtn) => {
+    lockBtn.addEventListener('click', () => this.togglePassiveLock(tower.id, Number(lockBtn.dataset.slot) || 0));
+  });
+  const fastBtn = box.querySelector('.crystal-fast-btn');
+  if (fastBtn) fastBtn.addEventListener('click', () => this.toggleFastSpin(tower.id));
   const spinBtn = box.querySelector('.crystal-spin-btn');
   if (spinBtn) spinBtn.addEventListener('click', () => this.spinCrystals(tower.id));
 };
 
 App.spinCrystals = function (id) {
-  if (crystalState.spinTimer) return;
+  if (crystalState.spinTimer || crystalState.fastSpinning) return;
   const check = this.validatePassiveReroll(id);
   if (check.error) {
     crystalState.message = check.error;
@@ -3658,7 +4056,9 @@ App.spinCrystals = function (id) {
       crystalState.message = result.error;
       crystalState.messageClass = 'bad';
     } else {
-      crystalState.message = 'Nova passiva: ' + result.passive.name + '! (-' + result.cost + ' ◆)';
+      const names = result.passives.map((passive) => passive.name).join(' + ');
+      const prefix = result.doubled ? 'Passiva dupla! ' : (result.passives.length > 1 ? 'Novas passivas: ' : 'Nova passiva: ');
+      crystalState.message = prefix + names + '! (-' + result.cost + ' ◆)';
       crystalState.messageClass = 'good';
     }
     this.renderCrystals();
@@ -4238,6 +4638,17 @@ App.init = function () {
     focusFoodAction('foodShop', result.food.id, document.querySelector('[data-shop-tab="food"]'));
     foodStatus('foodShopMsg', result.amount + '× ' + result.food.name + ' comprado por ' + result.cost + ' moedas.', true);
   });
+  const btnBuyAllFoods = document.getElementById('btnBuyAllFoods');
+  if (btnBuyAllFoods) btnBuyAllFoods.addEventListener('click', () => {
+    const result = App.buyAllFoods();
+    if (result.error) {
+      foodStatus('foodShopMsg', result.error, false);
+      return;
+    }
+    App.renderShop();
+    App.renderHome();
+    foodStatus('foodShopMsg', result.items.length + ' alimentos comprados por ' + result.totalCost.toLocaleString('pt-BR') + ' moedas.', true);
+  });
   document.getElementById('btnFeedTower').addEventListener('click', () => App.openFeedTower());
   const feedDialog = document.getElementById('feedTowerDialog');
   document.getElementById('btnFeedTowerClose').addEventListener('click', () => feedDialog.close());
@@ -4258,6 +4669,25 @@ App.init = function () {
     focusFoodAction('feedFoodList', form.dataset.foodId, document.getElementById('btnFeedTowerClose'));
     const levelUp = result.level > result.startLevel ? ' · Nível ' + result.level : '';
     foodStatus('feedMsg', '+' + result.gained.toLocaleString('pt-BR') + ' XP' + levelUp, true);
+  });
+  const btnFeedAll = document.getElementById('btnFeedAll');
+  if (btnFeedAll) btnFeedAll.addEventListener('click', () => {
+    if (!feedDialog.open || conquestState.mode !== 'deck') return;
+    const id = conquestState.towerId;
+    const result = App.feedTowerAll(id);
+    if (result.error) {
+      foodStatus('feedMsg', result.error, false);
+      return;
+    }
+    App.renderFeedTower(id);
+    App.renderConquestStats(TOWER_BY_ID[id]);
+    App.renderDeck();
+    App.renderHome();
+    const levelUp = result.level > result.startLevel ? ' · Nível ' + result.level : '';
+    const usedUnits = result.used.reduce((total, item) => total + item.amount, 0);
+    foodStatus('feedMsg', '+' + result.gained.toLocaleString('pt-BR') + ' XP' + levelUp +
+      ' · ' + usedUnits + ' unidades usadas.', true);
+    document.getElementById('btnFeedTowerClose').focus({ preventScroll: true });
   });
   const btnExchange = document.getElementById('btnExchange');
   if (btnExchange) btnExchange.addEventListener('click', () => App.showExchange());

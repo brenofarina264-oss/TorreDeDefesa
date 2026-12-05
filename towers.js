@@ -51,14 +51,14 @@ const TOWER_CATALOG = [
   { id: 'r03', name: 'Balestra Dupla',rarity: 'raro',  cost: 100, range: 125, damage: 20,  rate: 2.4, projSpeed: 500, color: '#60a5fa', splash: 0,  desc: 'Dispara projéteis potentes.' },
   { id: 'r04', name: 'Fogo Rápido',   rarity: 'raro',  cost: 110, range: 110, damage: 12,  rate: 4.2, projSpeed: 520, color: '#f87171', splash: 0,  desc: 'Alta cadência de tiro.' },
   { id: 'r05', name: 'Morteiro',      rarity: 'raro',  cost: 120, range: 155, damage: 45,  rate: 0.65,projSpeed: 240, color: '#fbbf24', splash: 55, desc: 'Longo alcance explosivo.' },
-  { id: 'r06', name: 'Veneno',        rarity: 'raro',  cost: 95,  range: 115, damage: 8,   rate: 1.8, projSpeed: 340, color: '#4ade80', splash: 0,  slow: 0.75, slowDur: 2.2, poison: 4, poisonDur: 2.5, desc: 'Envenena e retarda.' },
+  { id: 'r06', name: 'Veneno',        rarity: 'raro',  cost: 95,  range: 115, damage: 8,   rate: 1.8, projSpeed: 340, color: '#4ade80', splash: 0,  slow: 0.75, slowDur: 2.2, slowType: 'magic', poison: 4, poisonDur: 2.5, desc: 'Envenena e aplica lentidão mágica.' },
   { id: 'r07', name: 'Tesla',         rarity: 'raro',  cost: 115, range: 120, damage: 22,  rate: 1.5, projSpeed: 700, color: '#22d3ee', splash: 0,  chain: 2, chainRange: 70, desc: 'Raios que saltam entre inimigos.' },
   { id: 'r08', name: 'Lâmina',        rarity: 'raro',  cost: 105, range: 100, damage: 28,  rate: 1.9, projSpeed: 420, color: '#e2e8f0', splash: 0,  desc: 'Lâminas giratórias afiadas.' },
   { id: 'r09', name: 'Cristal',       rarity: 'raro',  cost: 100, range: 128, damage: 26,  rate: 1.5, projSpeed: 400, color: '#c084fc', splash: 0,  desc: 'Energia cristalina concentrada.' },
   { id: 'r10', name: 'Arpão',         rarity: 'raro',  cost: 95,  range: 145, damage: 30,  rate: 1.1, projSpeed: 560, color: '#2dd4bf', splash: 0,  slow: 0.7, slowDur: 0.8, desc: 'Perfura e prende alvos.' },
   { id: 'r11', name: 'Fazenda de Ouro', rarity: 'raro', cost: 115,  range: 0,   damage: 0,   rate: 0,   projSpeed: 0,   color: '#facc15', splash: 0,  income: 16, desc: 'A primeira fazenda rende 16 de ouro por onda concluída. Fazendas extras rendem menos.' },
   { id: 'r12', name: 'Bandeira de Guerra', rarity: 'raro', cost: 120, range: 120, damage: 0, rate: 0, projSpeed: 0, color: '#f472b6', splash: 0, buff: { radius: 120, damage: 0.18, rate: 0.10 }, desc: 'Torres próximas ganham +18% de dano e +10% de cadência. O bônus não acumula.' },
-  { id: 'r13', name: 'Pantano',       rarity: 'raro',  cost: 110, range: 116, damage: 0,   rate: 0,   projSpeed: 0,   color: '#22d3ee', splash: 0, slowAura: { factor: 0.7, range: 116 }, desc: 'Reduz em até 30% a velocidade dos inimigos próximos.' },
+  { id: 'r13', name: 'Pantano',       rarity: 'raro',  cost: 110, range: 116, damage: 0,   rate: 0,   projSpeed: 0,   color: '#22d3ee', splash: 0, slowAura: { factor: 0.7, range: 116, slowType: 'magic' }, desc: 'Aplica lentidão mágica aos inimigos próximos.' },
 
   // Épicos (5)
   { id: 'e01', name: 'Tempestade',    rarity: 'epico', cost: 160, range: 135, damage: 30,  rate: 2.0, projSpeed: 650, color: '#818cf8', splash: 0,  chain: 3, chainRange: 80, desc: 'Raios encadeados devastadores.' },
@@ -70,14 +70,14 @@ const TOWER_CATALOG = [
   // Lendários (5)
   { id: 'l01', name: 'Dragão',        rarity: 'lendario', cost: 240, range: 140, damage: 45,  rate: 1.5, projSpeed: 420, color: '#ef4444', splash: 45, burn: 12, burnDur: 3.0, desc: 'Sopro de fogo explosivo.' },
   { id: 'l02', name: 'Trovão Rei',    rarity: 'lendario', cost: 230, range: 150, damage: 50,  rate: 1.3, projSpeed: 800, color: '#fde047', splash: 0,  chain: 4, chainRange: 90, desc: 'Tempestade de raios em cadeia.' },
-  { id: 'l03', name: 'Cronomante',    rarity: 'lendario', cost: 220, range: 130, damage: 18,  rate: 2.5, projSpeed: 500, color: '#a78bfa', splash: 35, slow: 0.25, slowDur: 2.5, desc: 'Distorce o tempo ao redor.' },
+  { id: 'l03', name: 'Cronomante',    rarity: 'lendario', cost: 220, range: 130, damage: 18,  rate: 2.5, projSpeed: 500, color: '#a78bfa', splash: 35, slow: 0.25, slowDur: 2.5, slowType: 'magic', desc: 'Distorce o tempo, aplicando lentidão mágica.' },
   { id: 'l04', name: 'Obliterator',   rarity: 'lendario', cost: 260, range: 135, damage: 80,  rate: 0.75,projSpeed: 320, color: '#f43f5e', splash: 60, desc: 'Destruição massiva em área.' },
   { id: 'l05', name: 'Caçador Sombrio',rarity:'lendario', cost: 235, range: 170, damage: 60,  rate: 1.2, projSpeed: 650, color: '#64748b', splash: 0,  desc: 'Sniper letal de longo alcance.' },
 
   // Míticos (5)
   { id: 'm01', name: 'Fênix',         rarity: 'mitico', cost: 320, range: 145, damage: 55,  rate: 1.8, projSpeed: 450, color: '#fb7185', splash: 40, burn: 18, burnDur: 3.5, desc: 'Chamas renascentes incineram tudo.' },
   { id: 'm02', name: 'Leviatã',       rarity: 'mitico', cost: 340, range: 140, damage: 40,  rate: 1.6, projSpeed: 360, color: '#0ea5e9', splash: 55, slow: 0.3, slowDur: 2.5, desc: 'Ondas glaciais esmagadoras.' },
-  { id: 'm03', name: 'Vórtice',       rarity: 'mitico', cost: 330, range: 130, damage: 35,  rate: 2.2, projSpeed: 500, color: '#8b5cf6', splash: 50, slow: 0.6, slowDur: 1.2, desc: 'Puxa e destrói grupos.' },
+  { id: 'm03', name: 'Vórtice',       rarity: 'mitico', cost: 330, range: 130, damage: 35,  rate: 2.2, projSpeed: 500, color: '#8b5cf6', splash: 50, slow: 0.6, slowDur: 1.2, slowType: 'magic', desc: 'Puxa e destrói grupos com lentidão mágica.' },
   { id: 'm04', name: 'Aniquilador',   rarity: 'mitico', cost: 360, range: 155, damage: 95,  rate: 0.9, projSpeed: 400, color: '#dc2626', splash: 65, desc: 'Cada tiro é uma catástrofe.' },
   { id: 'm05', name: 'Arcanjo',       rarity: 'mitico', cost: 350, range: 165, damage: 70,  rate: 1.4, projSpeed: 620, color: '#fef08a', splash: 30, desc: 'Luz sagrada perfurante.' },
 
@@ -96,22 +96,22 @@ const TOWER_CATALOG = [
   { id: 'lg05', name: 'Celestial',    rarity: 'lenda',  cost: 610, range: 180, damage: 140, rate: 1.2, projSpeed: 650, color: '#f0abfc', splash: 50, desc: 'Poder vindo das estrelas.' },
 
   // Secreto (5)
-  { id: 's01', name: 'Vazio',         rarity: 'secreto', cost: 800, range: 170, damage: 200, rate: 1.0, projSpeed: 500, color: '#c026d3', splash: 85, slow: 0.2, slowDur: 2.5, desc: 'O vazio consome tudo.' },
+  { id: 's01', name: 'Vazio',         rarity: 'secreto', cost: 800, range: 170, damage: 200, rate: 1.0, projSpeed: 500, color: '#c026d3', splash: 85, slow: 0.2, slowDur: 2.5, slowType: 'magic', desc: 'O vazio consome tudo com lentidão mágica.' },
   { id: 's02', name: 'Supernova',     rarity: 'secreto', cost: 850, range: 165, damage: 180, rate: 1.1, projSpeed: 420, color: '#ff6b6b', splash: 90, burn: 40, burnDur: 4.0, mapDamage: true, desc: 'Explosão estelar que atinge o mapa inteiro.' },
   { id: 's03', name: 'Eternidade',    rarity: 'secreto', cost: 820, range: 180, damage: 160, rate: 1.5, projSpeed: 700, color: '#67e8f9', splash: 55, chain: 7, chainRange: 120, desc: 'Raios infinitos pelo campo.' },
   { id: 's04', name: 'Ceifador',      rarity: 'secreto', cost: 880, range: 175, damage: 250, rate: 0.9, projSpeed: 550, color: '#1e293b', splash: 0,  desc: 'Um golpe, uma morte.' },
-  { id: 's05', name: 'Genesis',       rarity: 'secreto', cost: 840, range: 170, damage: 190, rate: 1.2, projSpeed: 480, color: '#86efac', splash: 70, slow: 0.3, slowDur: 2.0, burn: 25, burnDur: 3.0, desc: 'Cria e destrói mundos.' },
+  { id: 's05', name: 'Genesis',       rarity: 'secreto', cost: 840, range: 170, damage: 190, rate: 1.2, projSpeed: 480, color: '#86efac', splash: 70, slow: 0.3, slowDur: 2.0, slowType: 'magic', burn: 25, burnDur: 3.0, desc: 'Cria e destrói mundos.' },
 
   // Divino (5)
   { id: 'd01', name: 'Onipotente',    rarity: 'divino',  cost: 1200, range: 200, damage: 400, rate: 1.2, projSpeed: 750, color: '#fde047', splash: 110, burn: 60, burnDur: 5.0, chain: 8, chainRange: 130, desc: 'Poder absoluto sobre o campo.' },
-  { id: 'd02', name: 'Criador',       rarity: 'divino',  cost: 1150, range: 190, damage: 350, rate: 1.4, projSpeed: 650, color: '#fff7ed', splash: 100, slow: 0.1, slowDur: 4.0, desc: 'A luz que molda a realidade.' },
+  { id: 'd02', name: 'Criador',       rarity: 'divino',  cost: 1150, range: 190, damage: 350, rate: 1.4, projSpeed: 650, color: '#fff7ed', splash: 100, slow: 0.1, slowDur: 4.0, slowType: 'magic', desc: 'A luz que molda a realidade.' },
   { id: 'd03', name: 'Juízo Final',   rarity: 'divino',  cost: 1250, range: 185, damage: 500, rate: 0.9, projSpeed: 500, color: '#fefce8', splash: 130, burn: 80, burnDur: 5.0, mapDamage: true, desc: 'O fim de todas as ondas: dano no mapa inteiro.' },
-  { id: 'd04', name: 'Infinito',      rarity: 'divino',  cost: 1300, range: 210, damage: 320, rate: 1.8, projSpeed: 800, color: '#e0e7ff', splash: 80,  chain: 10, chainRange: 140, slow: 0.25, slowDur: 2.0, desc: 'Poder sem limites.' },
-  { id: 'd05', name: 'Ômega',         rarity: 'divino',  cost: 1400, range: 220, damage: 600, rate: 0.8, projSpeed: 600, color: '#fca5a5', splash: 140, burn: 50, burnDur: 4.0, slow: 0.2, slowDur: 3.0, mapDamage: true, desc: 'A torre suprema: dano no mapa inteiro.' },
+  { id: 'd04', name: 'Infinito',      rarity: 'divino',  cost: 1300, range: 210, damage: 320, rate: 1.8, projSpeed: 800, color: '#e0e7ff', splash: 80,  chain: 10, chainRange: 140, slow: 0.25, slowDur: 2.0, slowType: 'magic', desc: 'Poder sem limites.' },
+  { id: 'd05', name: 'Ômega',         rarity: 'divino',  cost: 1400, range: 220, damage: 600, rate: 0.8, projSpeed: 600, color: '#fca5a5', splash: 140, burn: 50, burnDur: 4.0, slow: 0.2, slowDur: 3.0, slowType: 'magic', mapDamage: true, desc: 'A torre suprema: dano no mapa inteiro.' },
 
   // Exclusivas de Raid (nao aparecem na roleta)
   { id: 'rei01', name: 'Rei Soberano',    rarity: 'rei',       cost: 1100, range: 180, damage: 120, rate: 1.1, projSpeed: 520, color: '#ffd166', splash: 60, burn: 15, burnDur: 2.5, desc: 'Torre exclusiva da Raid Terra. Poder de um rei.' },
-  { id: 'cel01', name: 'Aurora Celestial',rarity: 'celestial', cost: 1500, range: 200, damage: 500, rate: 1.4, projSpeed: 700, color: '#c7d2fe', splash: 90, chain: 6, chainRange: 120, slow: 0.2, slowDur: 2.0, desc: 'Torre exclusiva do Universo: dano divino das estrelas.' }
+  { id: 'cel01', name: 'Aurora Celestial',rarity: 'celestial', cost: 1500, range: 200, damage: 500, rate: 1.4, projSpeed: 700, color: '#c7d2fe', splash: 90, chain: 6, chainRange: 120, slow: 0.2, slowDur: 2.0, slowType: 'magic', desc: 'Torre exclusiva do Universo: dano divino das estrelas.' }
 ];
 
 const TOWER_BY_ID = Object.fromEntries(TOWER_CATALOG.map(t => [t.id, t]));

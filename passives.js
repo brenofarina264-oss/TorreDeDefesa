@@ -3,8 +3,9 @@
 /* ---------------------------- Passivas das torres ---------------------- */
 
 const PASSIVE_CHANCE_PERCENT = 10;
+const PASSIVE_DOUBLE_CHANCE_PERCENT = 10;
 
-const PASSIVE_RARITY_WEIGHTS = { comum: 580, raro: 280, epico: 110, lendario: 29, anomala: 1 };
+const PASSIVE_RARITY_WEIGHTS = { comum: 580, raro: 280, epico: 110, lendario: 29, anomala: 1, criativa: 0.01 };
 
 const PASSIVE_RARITY_ORDER = Object.keys(PASSIVE_RARITY_WEIGHTS);
 
@@ -13,7 +14,17 @@ const PASSIVE_RARITY_COLORS = {
   raro: '#4ade80',
   epico: '#a78bfa',
   lendario: '#f472b6',
-  anomala: '#ffda84'
+  anomala: '#ffda84',
+  criativa: '#ff8ad8'
+};
+
+const PASSIVE_RARITY_NAMES = {
+  comum: 'Comum',
+  raro: 'Raro',
+  epico: 'Épico',
+  lendario: 'Lendário',
+  anomala: 'Anômala',
+  criativa: 'Criativa'
 };
 
 const PASSIVE_REROLL_COST = {
@@ -63,7 +74,10 @@ const PASSIVES = [
 
   { id: 'singularidade', name: 'Singularidade', rarity: 'anomala', mods: { damage: 9 }, tileLimit: 1, desc: 'Dano ×10. Limite de 1 casa por arena.' },
   { id: 'pulsoestelar', name: 'Pulso Estelar', rarity: 'anomala', mods: { damage: 3, rate: 1.5 }, tileLimit: 1, desc: 'Dano ×4 e cadência ×2,5. Limite de 1 casa por arena.' },
-  { id: 'horizonteabsoluto', name: 'Horizonte Absoluto', rarity: 'anomala', mods: { damage: 6, range: 0.85 }, tileLimit: 1, desc: 'Dano ×7 e alcance +85%. Limite de 1 casa por arena.' }
+  { id: 'horizonteabsoluto', name: 'Horizonte Absoluto', rarity: 'anomala', mods: { damage: 6, range: 0.85 }, tileLimit: 1, desc: 'Dano ×7 e alcance +85%. Limite de 1 casa por arena.' },
+
+  { id: 'criatividade', name: 'Criatividade', rarity: 'criativa', mods: { damage: 2.5, rate: 1.5, range: 0.5 }, desc: '+250% de dano, +150% de cadência e +50% de alcance.' },
+  { id: 'genialidade', name: 'Genialidade', rarity: 'criativa', mods: { damage: 1.8, rate: 2.5, xp: 1 }, desc: '+180% de dano, +250% de cadência e XP em dobro para esta carta.' }
 ];
 
 const PASSIVE_BY_ID = {};
@@ -78,9 +92,10 @@ function passiveFitsTower(passive, tower) {
 }
 
 function passiveRollGroups(tower, excludeId) {
+  const excluded = new Set(Array.isArray(excludeId) ? excludeId : (excludeId ? [excludeId] : []));
   const groups = PASSIVE_RARITY_ORDER.map((rarity) => {
     const catalog = PASSIVES.filter((passive) => passive.rarity === rarity);
-    const pool = catalog.filter((passive) => passive.id !== excludeId && passiveFitsTower(passive, tower));
+    const pool = catalog.filter((passive) => !excluded.has(passive.id) && passiveFitsTower(passive, tower));
     return { rarity, catalog, pool, weight: pool.length ? PASSIVE_RARITY_WEIGHTS[rarity] : 0 };
   });
   const total = groups.reduce((sum, group) => sum + group.weight, 0);

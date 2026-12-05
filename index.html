@@ -745,6 +745,7 @@
     .feed-progress { display: grid; gap: 7px; margin: 16px 0 12px; padding: 12px; border-radius: 12px; background: #242642; }
     .feed-progress p { margin: 0; font-size: 12px; color: var(--muted); }
     .feed-food-list { display: grid; gap: 7px; }
+    .feed-all-btn { width: 100%; margin: 0 0 10px; }
     .feed-food-row {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px;
       align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 11px; background: #1c2940;
@@ -1390,6 +1391,7 @@
 
     /* ---------- Passivas ---------- */
     .pill.crystals { background: rgba(103,232,249,0.10); border-color: rgba(103,232,249,0.42); color: #67e8f9; }
+    .pill.food-pill { background: rgba(250,204,21,0.12); border-color: rgba(250,204,21,0.45); color: #fde68a; }
     .tc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .tc-tags .tc-shiny { margin-top: 0; }
     .tc-passive {
@@ -1483,6 +1485,10 @@
     .crystal-passive-name { font-size: clamp(17px, 2.6vw, 22px); font-weight: 900; line-height: 1.2; }
     .crystal-passive-name.muted { color: #64748b; }
     .crystal-passive-desc { max-width: 520px; font-size: 12.5px; line-height: 1.5; color: #cbd5e1; }
+    .crystal-passive-item { display: grid; gap: 4px; justify-items: center; padding: 7px 0; }
+    .crystal-passive-item + .crystal-passive-item { border-top: 1px dashed var(--line-strong); }
+    .crystal-passive-tools { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .crystal-passive-tools .btn { min-width: 96px; padding: 4px 10px; font-size: 11px; }
     .crystal-lock-tag {
       margin-top: 3px; padding: 2px 9px; border-radius: 999px; font-size: 8.5px; font-weight: 900;
       letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
@@ -1880,7 +1886,7 @@
           <details class="rates crystal-rates">
             <summary>Índice de chances das passivas</summary>
             <div id="crystalPassiveRates" class="crystal-rate-groups"></div>
-            <p class="rates-note">Chances por giro. A passiva atual fica fora do sorteio. Passivas Anômalas e descontos estão disponíveis para torres de ataque.</p>
+            <p class="rates-note">Chances por giro. A passiva atual fica fora do sorteio. Cada giro tem 10% de chance de gerar uma passiva dupla. A raridade Criativa tem 0,001% de chance e reúne Criatividade e Genialidade.</p>
           </details>
         </div>
       </div>
@@ -1916,8 +1922,11 @@
       </div>
       <div id="shopFoodPanel" class="hidden">
         <div class="food-shop-intro">
-          <p class="shop-note">Compre com moedas. Em Meu Deck, abra uma carta e escolha Alimentar.</p>
+          <p class="shop-note">Compre com moedas. O botão abaixo compra 1 unidade de cada alimento disponível. Em Meu Deck, abra uma carta e escolha Alimentar.</p>
           <span class="pill food-timer">Estoque repõe em <b id="foodShopTimer">--:--</b></span>
+        </div>
+        <div class="shop-bar food-shop-actions">
+          <button id="btnBuyAllFoods" type="button" class="btn btn-gold">Comprar todas</button>
         </div>
         <p id="foodShopMsg" class="summon-msg" role="status"></p>
         <div id="foodShop" class="shop-grid food-shop-grid"></div>
@@ -2169,7 +2178,7 @@
     <div id="raidModal" class="modal hidden">
       <div class="modal-panel">
         <h2>Escolha a Raid</h2>
-        <p class="modal-sub">Duas frentes, dois drops exclusivos</p>
+        <p class="modal-sub">Quatro frentes: torres exclusivas em Terra e Universo, relíquias sem desvantagens em Estelar e Caos</p>
         <div id="raidOptions" class="diff-list"></div>
         <button id="btnRaidCancel" class="btn btn-ghost">Cancelar</button>
       </div>
@@ -2272,6 +2281,7 @@
         <progress id="feedTowerProgress" class="hlc-bar" aria-label="Experiência da carta"></progress>
       </div>
       <p id="feedTowerHint" class="level-rewards-note"></p>
+      <button id="btnFeedAll" type="button" class="btn btn-gold feed-all-btn">Dar todas as comidas</button>
       <div id="feedFoodList" class="feed-food-list"></div>
       <p id="feedMsg" class="summon-msg" role="status"></p>
     </dialog>

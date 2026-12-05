@@ -5,14 +5,37 @@
 const REWARD_CODES = {
   'update 0.1.3': { gems: 180, coins: 80, crystals: 8 },
   ajustes: { coins: 70, gold: 350 },
-  feed: { coins: 50, food: { apple: 6, bread: 3 } }
+  feed: { coins: 50, food: { apple: 6, bread: 3 } },
+  novacomida: { food: { stew: 3, ambrosia: 1 } },
+  novalentidao: { towers: ['l03'] }
 };
 
 const GAME_VERSIONS = [
   {
+    id: 'beta-0-1-5',
+    version: 'Beta 0.1.5',
+    tag: 'ATUAL',
+    date: '04/12/2026',
+    title: 'Passivas criativas, raids novas e Infinito Extremo',
+    summary: 'Passiva Criativa de 0,001%, passivas duplas, giro rápido com travas, duas raids com relíquias sem desvantagens, Infinito Extremo de 20×, alimentos e Extração.',
+    changes: [
+      { title: 'Lentidão mágica', text: 'Cronomante, Vórtice, Vazio, Genesis, Criador, Infinito, Ômega, Aurora Celestial, Veneno e Pantano agora aplicam lentidão mágica. Ela é independente da lentidão de gelo, então as duas podem se acumular no mesmo inimigo. No campo, a lentidão mágica aparece como um anel roxo tracejado.' },
+      { title: 'Dois alimentos novos', text: 'Agora são oito alimentos. Ensopado Estelar (26.000 XP) e Ambrósia (56.000 XP) completam a coleção e são os drops dos Mundos 7 e 8.' },
+      { title: 'Alimentos dropados por mundo', text: 'Cada fase vencida na Campanha em dificuldades com recompensa dropa de 2 a 4 unidades do alimento do mundo: Mundo 1 = Maçã, Mundo 2 = Pão, Mundo 3 = Sopa, Mundo 4 = Assado, Mundo 5 = Banquete, Mundo 6 = Bolo Supremo, Mundo 7 = Ensopado Estelar e Mundo 8 = Ambrósia. O drop aparece no relatório da vitória.' },
+      { title: 'Loja de alimentos rebalanceada', text: 'Os alimentos custam 6 vezes mais moedas e o estoque dos seis anteriores foi dobrado. O botão Comprar todas compra 1 unidade de cada alimento disponível e mostra o custo total.' },
+      { title: 'Dar todas as comidas', text: 'No diálogo Alimentar, o botão Dar todas as comidas usa a bolsa inteira na torre até o nível máximo, aproveitando os alimentos de menor XP primeiro e mostrando os níveis ganhos.' },
+      { title: 'Extração após o Mundo 6', text: 'O modo Extração da Grécia agora é liberado ao concluir o Mundo 6, sem precisar terminar os oito mundos da campanha.' },
+      { title: 'Passiva Criativa e passivas duplas', text: 'A nova raridade Criativa tem 0,001% de chance por giro e reúne Criatividade (+250% dano, +150% cadência e +50% alcance) e Genialidade (+180% dano, +250% cadência e XP em dobro). Cada giro também tem 10% de chance de gerar uma passiva dupla, somando os dois efeitos na mesma torre.' },
+      { title: 'Giro rápido com travas', text: 'A aba Cristais ganhou o Giro rápido, que rola 10 passivas por segundo. Agora cada passiva pode ser travada individualmente; trave uma para preservá-la enquanto a outra é rerrolada, ou trave as duas para interromper as trocas.' },
+      { title: 'Raids Estelar e Caos', text: 'Duas raids novas: Estelar é cerca de 2× e Caos cerca de 5× a Raid Universo. Nenhuma dropa torre. Em vez disso, cada vitória tem 40% de chance de entregar uma relíquia só com bônus: Núcleo do Boneco (+100% dano) ou Selo do Boneco (+75% cadência).' },
+      { title: 'Infinito Extremo', text: 'O novo modo Infinito Extremo tem inimigos com 20× mais vida no Infinito e rende 20× XP de cartas e gemas. Moedas e ouro do fim da jornada também acompanham o multiplicador.' },
+      { title: 'Códigos novacomida e novalentidao', text: 'Resgate novacomida para receber 3 Ensopados Estelares e 1 Ambrósia, e novalentidao para receber o Cronomante, a torre lendária de lentidão mágica.' }
+    ],
+    codes: ['novacomida', 'novalentidao']
+  },
+  {
     id: 'beta-0-1-4',
     version: 'Beta 0.1.4',
-    tag: 'ATUAL',
     date: '04/12/2026',
     title: 'Além do Cosmos',
     summary: 'A campanha agora tem 8 mundos e 48 fases. Conquiste baús de mundo, evolua suas cartas e prepare seu deck para a nova Extração da Grécia.',
@@ -43,7 +66,7 @@ const GAME_VERSIONS = [
       { title: 'Passivas de economia', text: 'Econômica reduz o custo em 40% e o dano em 30%. Frugal reduz o custo em 60% e o dano em 50%. O custo também é aplicado às fusões e à revenda.' },
       { title: 'Gemas no Infinito e em contratos', text: 'O Infinito rende de 2 a 32 gemas por onda concluída. Os três contratos diários da tela inicial rendem até 300 gemas por objetivos de Campanha, Infinito e Raid.' }
     ],
-    codes: Object.keys(REWARD_CODES)
+    codes: ['update 0.1.3', 'ajustes', 'feed']
   },
   {
     id: 'beta-0-1-2',

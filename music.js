@@ -182,7 +182,7 @@ window.GameMusic = (() => {
 
     let name = mode;
     if (continuing) name = 'endless';
-    if (mode === 'raid') name = raidWorld === 'universo' ? 'raidUniverso' : 'raidTerra';
+    if (mode === 'raid') name = raidWorld && raidWorld !== 'terra' ? 'raidUniverso' : 'raidTerra';
     if (!Object.hasOwn(modes, name)) name = 'training';
     return { key: `${name}:${level}`, score: modes[name], style: styles[name], difficulty: level };
   }

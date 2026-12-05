@@ -83,7 +83,7 @@ const TowerFusion = (() => {
     else effects.push(def.chain ? 'Ataque em cadeia' : 'Alvo único');
     if (def.chain && !def.mapDamage) effects.push(`até ${def.chain} saltos`);
     if (def.burn) effects.push(`queimadura por ${format(def.burnDur)} s`);
-    if (def.slow) effects.push(`lentidão por ${format(def.slowDur)} s`);
+    if (def.slow) effects.push(`lentidão${def.slowType === 'magic' ? ' mágica' : ''} por ${format(def.slowDur)} s`);
     return effects.join(' · ');
   }
 
