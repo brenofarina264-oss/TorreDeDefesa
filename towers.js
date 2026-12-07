@@ -56,7 +56,7 @@ const TOWER_CATALOG = [
   { id: 'r08', name: 'Lâmina',        rarity: 'raro',  cost: 105, range: 100, damage: 28,  rate: 1.9, projSpeed: 420, color: '#e2e8f0', splash: 0,  desc: 'Lâminas giratórias afiadas.' },
   { id: 'r09', name: 'Cristal',       rarity: 'raro',  cost: 100, range: 128, damage: 26,  rate: 1.5, projSpeed: 400, color: '#c084fc', splash: 0,  desc: 'Energia cristalina concentrada.' },
   { id: 'r10', name: 'Arpão',         rarity: 'raro',  cost: 95,  range: 145, damage: 30,  rate: 1.1, projSpeed: 560, color: '#2dd4bf', splash: 0,  slow: 0.7, slowDur: 0.8, desc: 'Perfura e prende alvos.' },
-  { id: 'r11', name: 'Fazenda de Ouro', rarity: 'raro', cost: 115,  range: 0,   damage: 0,   rate: 0,   projSpeed: 0,   color: '#facc15', splash: 0,  income: 16, desc: 'A primeira fazenda rende 16 de ouro por onda concluída. Fazendas extras rendem menos.' },
+  { id: 'r11', name: 'Fazenda de Ouro', rarity: 'raro', cost: 115,  range: 0,   damage: 0,   rate: 0,   projSpeed: 0,   color: '#facc15', splash: 0,  income: 20, desc: 'A primeira fazenda rende 20 de ouro por segundo durante as ondas. Fazendas extras rendem menos.' },
   { id: 'r12', name: 'Bandeira de Guerra', rarity: 'raro', cost: 120, range: 120, damage: 0, rate: 0, projSpeed: 0, color: '#f472b6', splash: 0, buff: { radius: 120, damage: 0.18, rate: 0.10 }, desc: 'Torres próximas ganham +18% de dano e +10% de cadência. O bônus não acumula.' },
   { id: 'r13', name: 'Pantano',       rarity: 'raro',  cost: 110, range: 116, damage: 0,   rate: 0,   projSpeed: 0,   color: '#22d3ee', splash: 0, slowAura: { factor: 0.7, range: 116, slowType: 'magic' }, desc: 'Aplica lentidão mágica aos inimigos próximos.' },
 
@@ -111,7 +111,7 @@ const TOWER_CATALOG = [
 
   // Exclusivas de Raid (nao aparecem na roleta)
   { id: 'rei01', name: 'Rei Soberano',    rarity: 'rei',       cost: 1100, range: 180, damage: 120, rate: 1.1, projSpeed: 520, color: '#ffd166', splash: 60, burn: 15, burnDur: 2.5, desc: 'Torre exclusiva da Raid Terra. Poder de um rei.' },
-  { id: 'cel01', name: 'Aurora Celestial',rarity: 'celestial', cost: 1500, range: 200, damage: 500, rate: 1.4, projSpeed: 700, color: '#c7d2fe', splash: 90, chain: 6, chainRange: 120, slow: 0.2, slowDur: 2.0, slowType: 'magic', desc: 'Torre exclusiva do Universo: dano divino das estrelas.' }
+  { id: 'cel01', name: 'Aurora Celestial',rarity: 'celestial', cost: 100, range: 200, damage: 500, rate: 1.4, projSpeed: 700, color: '#c7d2fe', splash: 90, chain: 6, chainRange: 120, slow: 0.2, slowDur: 2.0, slowType: 'magic', desc: 'Torre exclusiva do Universo: dano divino das estrelas.' }
 ];
 
 const TOWER_BY_ID = Object.fromEntries(TOWER_CATALOG.map(t => [t.id, t]));

@@ -1,0 +1,183 @@
+#btnSkillTree { container-type: inline-size; gap: 6px; padding-inline: 7px; }
+#btnSkillTree > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#btnSkillTree .skill-nav-icon {
+  width: clamp(20px, 26cqi, 34px);
+  height: clamp(20px, 26cqi, 34px);
+  color: var(--tile-col);
+  font-size: clamp(15px, 17cqi, 21px);
+  line-height: 1;
+}
+#btnSkillTree .nt-title { font-size: clamp(10px, 11.2cqi, 14px); }
+#btnSkillTree .nt-sub { font-size: clamp(9px, 9.6cqi, 11.5px); }
+
+#app:has(> #screen-skills:not(.hidden)) { width: min(1380px, 100%); }
+
+#screen-skills {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+  height: min(850px, calc(100dvh - 36px));
+  min-height: 270px;
+}
+
+.tree-header, .tree-counters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tree-header h2 { margin: 0; font-size: clamp(19px, 2.6vw, 27px); color: #f2efff; }
+.tree-counters { margin-left: auto; }
+.tree-counters .tree-points { color: #fbd680; border-color: #7e663d; }
+.tree-counters .tree-points b { color: #ffe5a4; }
+
+.tree-branches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.tree-branch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 10px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--branch) 9%, #141e32);
+  border: 1px solid color-mix(in srgb, var(--branch) 35%, #1b2540);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.tree-branch:hover { border-color: var(--branch); }
+.tree-branch span:first-child, .tree-branch b { color: var(--branch); }
+.tree-branch b { margin-left: auto; white-space: nowrap; }
+
+.tree-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(180px, 23vw, 285px); gap: 12px; min-height: 0; }
+.tree-map {
+  position: relative;
+  min-height: 0;
+  border: 1px solid #36415e;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 53%, #252c55 0%, #101a30 50%, #0a1325 85%);
+}
+.tree-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  background-image: radial-gradient(circle, #9eafee32 0.8px, transparent 1px);
+  background-size: 23px 23px;
+}
+.tree-viewport.panning, .tree-viewport.panning .tree-node { cursor: grabbing; }
+.tree-world { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.tree-link {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 3px;
+  transform-origin: 0 50%;
+  opacity: .38;
+  background: color-mix(in srgb, var(--branch) 60%, #3b4564);
+  pointer-events: none;
+}
+.tree-link.active { opacity: .95; background: var(--branch); box-shadow: 0 0 9px var(--branch); }
+.tree-origin, .tree-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.tree-origin {
+  width: 67px;
+  height: 67px;
+  font-size: 41px;
+  color: #efdbff;
+  background: #322758;
+  border: 2px solid #d9baff;
+  box-shadow: 0 0 30px #ba99ff85, inset 0 0 14px #ba99ff60;
+}
+.tree-node {
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  color: var(--branch);
+  border: 2px solid color-mix(in srgb, var(--branch) 54%, #26344f);
+  background: #172139;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+.tree-node span { font-size: 19px; }
+.tree-node small {
+  position: absolute;
+  bottom: -8px;
+  min-width: 17px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: #0e1427;
+  border: 1px solid #67788f;
+  color: #e7edff;
+  font-size: 9px;
+  font-weight: 800;
+}
+.tree-node.capstone { width: 50px; height: 50px; border-radius: 14px; }
+.tree-node[data-status="locked"] { color: color-mix(in srgb, var(--branch) 58%, #8691a9); background: #121c30; }
+.tree-node[data-status="available"] { border-color: var(--branch); box-shadow: 0 0 13px color-mix(in srgb, var(--branch) 55%, transparent); }
+.tree-node[data-status="owned"] { border-color: #fff5df; background: var(--branch); color: #10162b; }
+.tree-node[aria-pressed="true"], .tree-node:focus-visible { outline: 3px solid #fff0be; outline-offset: 4px; z-index: 1; }
+.tree-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #425270;
+  border-radius: 10px;
+  background: #111b30ee;
+}
+.tree-zoom .btn { min-width: 34px; padding: 6px; border-radius: 7px; }
+#treeFit { width: 55px; font-variant-numeric: tabular-nums; }
+
+.tree-detail {
+  overflow: auto;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--branch, #778aba) 36%, #222f52);
+  border-radius: 16px;
+  background: linear-gradient(155deg, #222c49, #141d32 65%);
+  font-size: 13px;
+  color: #ccd8f2;
+}
+.tree-detail p { margin: 0 0 10px; line-height: 1.4; }
+.tree-detail p:empty { display: none; }
+.tree-detail h3 { margin: 0 0 10px; font-size: 19px; color: #f3efff; }
+.tree-node-branch { color: var(--branch); font-size: 12px; font-weight: 800; }
+.tree-node-current { font-weight: 800; color: #e7edff; }
+.tree-detail .btn { margin-bottom: 8px; }
+#treeFeedback { color: #9cecc5; }
+#endlessTitle, #treeResetTitle { margin: 0 0 8px; }
+
+:root[data-mobile] #screen-skills {
+  height: var(--mobile-content-height);
+  min-height: 0;
+  gap: 5px;
+}
+[data-mobile] .tree-header, [data-mobile] .tree-counters { gap: 4px; }
+[data-mobile] .tree-header h2 { font-size: clamp(14px, 3.25vw, 20px); }
+[data-mobile] .tree-header .btn { min-height: 30px; padding-inline: 7px; font-size: 10px; }
+[data-mobile] .tree-counters .pill { min-height: 21px; padding: 3px 5px; font-size: 10px; }
+[data-mobile] .tree-branches { gap: 4px; }
+[data-mobile] .tree-branch { min-height: 33px; gap: 3px; padding: 3px 5px; font-size: 10px; }
+[data-mobile] .tree-layout { grid-template-columns: minmax(0, 1fr) minmax(135px, 29%); gap: 5px; }
+[data-mobile] .tree-map, [data-mobile] .tree-detail { border-radius: 11px; }
+[data-mobile] .tree-detail { padding: 7px; font-size: 11px; }
+[data-mobile] .tree-detail h3 { margin-bottom: 5px; font-size: 14px; }
+[data-mobile] .tree-detail p { margin-bottom: 5px; }
+[data-mobile] .tree-detail .btn { min-height: 29px; padding: 4px 6px; font-size: 10px; }
+[data-mobile] .tree-zoom { right: 4px; bottom: 4px; padding: 2px; }
+[data-mobile] .tree-zoom .btn { min-height: 30px; min-width: 32px; }

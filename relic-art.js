@@ -1303,6 +1303,13 @@
     drawArtifact(ctx, meta, cx, cy, sc, t || 0, isHovered);
   }
 
+  function drawRelicIcon(ctx, relic, size) {
+    const meta = parseRelicMeta(relic);
+    ctx.clearRect(0, 0, size, size);
+    drawBackgroundTexture(ctx, meta, size, size);
+    drawArtifact(ctx, meta, size / 2, size / 2, size / 70, 0, false);
+  }
+
   function describeRelicPower(relic) {
     const meta = parseRelicMeta(relic);
     const up = meta.buffs.map((m) => (m.stat === 'damage' ? 'Dano' : m.stat === 'rate' ? 'Cadência' : 'Alcance'));
@@ -1314,6 +1321,7 @@
 
   global.RelicArt = {
     drawRelicCard,
+    drawRelicIcon,
     parseRelicMeta,
     describeRelicPower,
     PREFIX_KEYS,

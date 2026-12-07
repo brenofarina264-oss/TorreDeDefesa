@@ -1105,7 +1105,7 @@
     if (s.alpha != null) ctx.globalAlpha = s.alpha;
 
     // Subtle rarity aura for higher rarities
-    if (!s.isPreview && rar.order >= 3) {
+    if (!s.isPreview && s.visuals !== false && rar.order >= 3) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 3);
       circle(ctx, 0, 0, 19 + pulse * 2, rgba(rar.color, 0.08 + rar.order * 0.015));
     }
@@ -1118,8 +1118,10 @@
     ctx.save();
     if (s.evolution) {
       const intensity = drawEvolutionInlay(ctx, def, style, s.evolution);
-      ctx.shadowColor = rgba(def.color, 0.37 + 0.60 * intensity);
-      ctx.shadowBlur = 2 + 9 * intensity;
+      if (s.visuals !== false) {
+        ctx.shadowColor = rgba(def.color, 0.37 + 0.60 * intensity);
+        ctx.shadowBlur = 2 + 9 * intensity;
+      }
     }
     if (partner) {
       ctx.translate(2, 0);

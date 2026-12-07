@@ -123,11 +123,20 @@
       [[5, 15], [5, 5], [12, 5], [12, 11], [18, 11], [18, 3], [22, 3], [22, 15]],
       [[-1, 11], [4, 11], [4, 3], [10, 3], [10, 12], [16, 12], [16, 4], [21, 4], [21, 9], [24, 9]],
       [[-1, 7], [4, 7], [4, 2], [10, 2], [10, 12], [15, 12], [15, 2], [20, 2], [20, 11], [24, 11]]
+    ],
+    [ // Eclipse
+      [[-1, 7], [4, 7], [4, 2], [10, 2], [10, 10], [17, 10], [17, 4], [24, 4]],
+      [[3, -1], [3, 11], [8, 11], [8, 5], [14, 5], [14, 12], [21, 12], [21, 7], [24, 7]],
+      [[-1, 3], [9, 3], [9, 8], [3, 8], [3, 12], [15, 12], [15, 2], [20, 2], [20, 10], [24, 10]],
+      [[5, 15], [5, 6], [10, 6], [10, 2], [16, 2], [16, 11], [21, 11], [21, 5], [24, 5]],
+      [[-1, 10], [4, 10], [4, 4], [9, 4], [9, 12], [14, 12], [14, 2], [19, 2], [19, 8], [24, 8]],
+      [[-1, 7], [4, 7], [4, 2], [9, 2], [9, 12], [14, 12], [14, 2], [19, 2], [19, 11], [22, 11], [22, 6], [24, 6]]
     ]
   ];
 
   const SPECIAL_PATHS = {
     endless: [[-1, 3], [6, 3], [6, 11], [12, 11], [12, 2], [18, 2], [18, 12], [24, 12]],
+    coinRush: [[-1, 7], [4, 7], [4, 3], [10, 3], [10, 11], [17, 11], [17, 5], [24, 5]],
     raid_terra: [[-1, 7], [4, 7], [4, 2], [10, 2], [10, 12], [16, 12], [16, 3], [21, 3], [21, 10], [24, 10]],
     raid_universo: [[-1, 2], [4, 2], [4, 12], [10, 12], [10, 3], [16, 3], [16, 12], [21, 12], [21, 5], [24, 5]],
     training: [[-1, 1], [3, 1], [3, 4], [9, 4], [9, 1], [14, 1], [14, 8], [5, 8], [5, 11], [18, 11], [18, 5], [21, 5], [21, 13], [24, 13]],
@@ -139,6 +148,7 @@
     const mode = config.mode || 'campaign';
     if (mode === 'training') return SPECIAL_PATHS.training;
     if (mode === 'endless') return SPECIAL_PATHS.endless;
+    if (mode === 'coinRush') return SPECIAL_PATHS.coinRush;
     if (mode === 'extraction') return SPECIAL_PATHS.extraction;
     if (mode === 'raid') {
       return config.raidWorld && config.raidWorld !== 'terra' ? SPECIAL_PATHS.raid_universo : SPECIAL_PATHS.raid_terra;
@@ -230,6 +240,7 @@
   function getThemeKey(gameObj) {
     const mode = (gameObj && gameObj.mode) || 'campaign';
     if (mode === 'endless') return 'endless';
+    if (mode === 'coinRush') return 'coinRush';
     if (mode === 'extraction') return 'extraction';
     if (mode === 'raid') return gameObj.raidWorld && gameObj.raidWorld !== 'terra' ? 'raid_universo' : 'raid_terra';
     if (mode === 'training') return 'world0';
@@ -335,6 +346,15 @@
       ['Tecelão da aurora', 'mage', '#d8c4ec', '#665580', '#ffd99c'],
       ['Mensageiro solar', 'fairy', '#ffddc4', '#9b6d92', '#f8f4fb'],
       ['Estrela peregrina', 'probe', '#e5ddff', '#695e98', '#fde68a']
+    ],
+    world8: [
+      ['Sombra de obsidiana', 'djinn', '#be87ad', '#443244', '#ffb99c'],
+      ['Corvo da penumbra', 'owl', '#9988b4', '#452945', '#fbb1cf'],
+      ['Colosso eclipsado', 'golem', '#b57694', '#412538', '#ffbd9c'],
+      ['Cavaleiro do ocaso', 'knight', '#8a7ba3', '#352747', '#ffe0ae'],
+      ['Tecelão de cinzas', 'mummy', '#b4a0b5', '#52303f', '#ffadca'],
+      ['Astrólogo rubro', 'mage', '#c288ad', '#4a2c4c', '#ffe1b6'],
+      ['Fragmento lunar', 'probe', '#aaa1ce', '#393053', '#ffc5dc']
     ],
     endless: [
       ['Espectro do abismo', 'djinn', '#a493dc', '#4e467d', '#d3c3ff'],
@@ -547,6 +567,26 @@
         const x1 = rng() * W, y1 = rng() * H;
         c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 + (rng() - 0.5) * 90, y1 + (rng() - 0.5) * 90); c.stroke();
       }
+    } else if (themeKey === 'coinRush') {
+      const ground = c.createLinearGradient(0, 0, W, H);
+      ground.addColorStop(0, '#332341');
+      ground.addColorStop(.55, '#443147');
+      ground.addColorStop(1, '#241c30');
+      c.fillStyle = ground;
+      c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 70; i++) {
+        const x = rng() * W;
+        const y = rng() * H;
+        if (blocked.has(Math.floor(x / TILE) + ',' + Math.floor(y / TILE))) continue;
+        c.save();
+        c.translate(x, y);
+        c.rotate((rng() - .5) * .8);
+        c.beginPath();
+        c.ellipse(0, 0, 2 + rng() * 7, 2 + rng() * 2, 0, 0, Math.PI * 2);
+        c.fillStyle = i % 4 === 0 ? '#ffd88364' : '#b584452d';
+        c.fill();
+        c.restore();
+      }
     } else if (themeKey === 'extraction') { // Grécia: mármore, mar Egeu e ouro
       const g = c.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#061923'); g.addColorStop(0.55, '#0a2a38'); g.addColorStop(1, '#07161f');
@@ -676,6 +716,8 @@
       world5: { outer: '#163d47', inner: '#33616e', rim: '#71dace', dash: 'rgba(178,250,229,0.45)' },
       world6: { outer: '#483728', inner: '#77614e', rim: '#dca26a', dash: 'rgba(255,214,164,0.46)' },
       world7: { outer: '#424b70', inner: '#67789c', rim: '#efdaa3', dash: 'rgba(255,249,225,0.55)' },
+      world8: { outer: '#432746', inner: '#664360', rim: '#dd8cae', dash: 'rgba(255,211,213,0.5)' },
+      coinRush: { outer: '#69403d', inner: '#7c5249', rim: '#f8c66f', dash: 'rgba(255,222,156,0.58)' },
       endless:{ outer: '#1e293b', inner: '#0f172a', rim: '#38bdf8', dash: 'rgba(125,211,252,0.38)' },
       extraction: { outer: '#475569', inner: '#cbd5e1', rim: '#fbbf24', dash: 'rgba(29,78,216,0.55)' },
       raid_terra: { outer: '#1a2e1a', inner: '#2f3e2f', rim: '#4ade80', dash: 'rgba(255,209,102,0.4)' },
@@ -765,14 +807,17 @@
     return cv;
   }
 
-  function drawMapBackground(ctx, gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH, time) {
+  function drawMapBackground(ctx, gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH, time, visuals = true) {
     const mode = gameObj.mode || 'campaign';
     const key = [mode, gameObj.world || 0, gameObj.phase || 0, gameObj.raidWorld || 'terra', W, H].join(':');
     if (isCampaignBoard(mode, COLS, ROWS)) {
-      if (!campaignMapCache.has(key)) campaignMapCache.set(key, buildMapCanvas(gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH));
+      if (!campaignMapCache.has(key)) {
+        if (PortMobile.enabled && campaignMapCache.size >= 6) campaignMapCache.delete(campaignMapCache.keys().next().value);
+        campaignMapCache.set(key, buildMapCanvas(gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH));
+      }
       const cached = campaignMapCache.get(key);
       ctx.drawImage(cached, 0, 0);
-      CampaignScenery.paintDetail(ctx, campaignDetails.get(cached), gameObj.sceneryDetail);
+      CampaignScenery.paintDetail(ctx, campaignDetails.get(cached), visuals ? gameObj.sceneryDetail : null);
       return;
     }
     if (mapCache.key !== key || !mapCache.canvas) {
@@ -780,6 +825,7 @@
       mapCache.canvas = buildMapCanvas(gameObj, W, H, TILE, COLS, ROWS, PATH, GRID_PATH);
     }
     ctx.drawImage(mapCache.canvas, 0, 0);
+    if (!visuals) return;
 
     // Lightweight animated ambient atmosphere per world
     const tk = getThemeKey(gameObj);
@@ -1329,7 +1375,7 @@
     return canvas;
   }
 
-  function drawTexturedEnemy(ctx, e, model, time) {
+  function drawTexturedEnemy(ctx, e, model, time, visuals) {
     const sprite = enemySprite(model);
     const r = e.radius;
     const sway = e.dummy ? 0 : Math.sin(time * 7 + (e.id || 0)) * 0.8;
@@ -1340,7 +1386,7 @@
     ctx.ellipse(0, r * 0.78, r * 0.82, r * 0.24, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#0a0f1f99';
     ctx.fill();
-    if (e.hitFlash > 0) ctx.filter = 'brightness(1.55)';
+    if (visuals && e.hitFlash > 0) ctx.filter = 'brightness(1.55)';
     ctx.drawImage(sprite, -r * 1.2, -r * 1.2 + sway, r * 2.4, r * 2.4);
     ctx.restore();
   }
@@ -1376,10 +1422,10 @@
     ctx.restore();
   }
 
-  function drawBoss(ctx, e, gameObj, time) {
+  function drawBoss(ctx, e, gameObj, time, visuals) {
     const r = e.radius;
-    const flash = e.hitFlash > 0;
-    const world = gameObj ? (gameObj.world || 0) : 0;
+    const flash = visuals && e.hitFlash > 0;
+    const world = e.appearanceWorld ?? gameObj?.world ?? 0;
     const mode = gameObj ? (gameObj.mode || 'campaign') : 'campaign';
     const pulse = 0.5 + 0.5 * Math.sin(time * 4.5);
     const stomp = Math.sin(time * 4.8) * 2.5;
@@ -1392,13 +1438,15 @@
     ctx.beginPath();
     ctx.ellipse(0, r * 0.92, r * 1.18, r * 0.38, 0, 0, Math.PI * 2);
     ctx.fill();
-    const auraG = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r + 14 + pulse * 5);
-    auraG.addColorStop(0, rgba(e.color, 0.26));
-    auraG.addColorStop(0.7, rgba(e.color, 0.12));
-    auraG.addColorStop(1, rgba(e.color, 0));
-    ctx.fillStyle = auraG;
-    ctx.beginPath(); ctx.arc(0, 0, r + 14 + pulse * 5, 0, Math.PI * 2); ctx.fill();
-    circle(ctx, 0, 0, r + 4 + pulse * 3, null, rgba(e.color, 0.5), 1.8);
+    if (visuals) {
+      const auraG = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r + 14 + pulse * 5);
+      auraG.addColorStop(0, rgba(e.color, 0.26));
+      auraG.addColorStop(0.7, rgba(e.color, 0.12));
+      auraG.addColorStop(1, rgba(e.color, 0));
+      ctx.fillStyle = auraG;
+      ctx.beginPath(); ctx.arc(0, 0, r + 14 + pulse * 5, 0, Math.PI * 2); ctx.fill();
+      circle(ctx, 0, 0, r + 4 + pulse * 3, null, rgba(e.color, 0.5), 1.8);
+    }
 
     if (e.type === 'raidboss') {
       const uni = gameObj && gameObj.raidWorld && gameObj.raidWorld !== 'terra';
@@ -1701,6 +1749,22 @@
         drawBossEyes(ctx, 0, -r * .21, r, '#fff1ba', '#7964a4');
         break;
       }
+      case 8: { // Guardião do Eclipse
+        circle(ctx, 0, -r * .09, r * 1.16, null, '#ffbcaa', 3);
+        const spin = time * .36;
+        for (let i = 0; i < 8; i++) {
+          const angle = spin + i * Math.PI / 4;
+          ctx.save();
+          ctx.rotate(angle);
+          poly(ctx, [[r * .87, 0], [r * 1.5, -r * .16], [r * 1.35, r * .2]], '#ab598b', '#ffabbf', 1.6);
+          ctx.restore();
+        }
+        poly(ctx, [[0, -r], [r * .82, -r * .36], [r * .92, r * .45], [0, r * .92], [-r * .92, r * .45], [-r * .82, -r * .36]], flash ? '#fff' : '#4a2e56', '#ffc2b7', 2.5);
+        circle(ctx, 0, -r * .18, r * .48, '#ffc596', '#ffe3b9', 1.3);
+        circle(ctx, r * .12, -r * .24, r * .39, '#25162f');
+        drawBossEyes(ctx, 0, r * .21, r, '#ffb1cf', '#672350');
+        break;
+      }
       default: { // Devorador de Mundos
         // Writhing cosmic tentacles with glowing void tips
         for (let i = 0; i < 8; i++) {
@@ -1735,15 +1799,15 @@
     ctx.restore();
   }
 
-  function drawEnemySprite(ctx, e, gameObj, time) {
+  function drawEnemySprite(ctx, e, gameObj, time, visuals = true) {
     if (e.dummy) {
-      drawTexturedEnemy(ctx, e, PRACTICE_TARGET, time);
+      drawTexturedEnemy(ctx, e, PRACTICE_TARGET, time, visuals);
     } else if (e.boss && gameObj && gameObj.mode === 'training') {
-      drawTexturedEnemy(ctx, e, PRACTICE_BOSS, time);
+      drawTexturedEnemy(ctx, e, PRACTICE_BOSS, time, visuals);
     } else if (e.boss) {
-      drawBoss(ctx, e, gameObj, time);
+      drawBoss(ctx, e, gameObj, time, visuals);
     } else {
-      drawTexturedEnemy(ctx, e, getEnemyModel(e, gameObj), time);
+      drawTexturedEnemy(ctx, e, getEnemyModel(e, gameObj), time, visuals);
     }
   }
 

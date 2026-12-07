@@ -99,6 +99,35 @@
         }
         if (kind === 'arch') oval(ctx, 0, -33, 6, 8, '#fff4cf', '#b295a9', 1.5);
       }
+    },
+    {
+      world: 8,
+      palette: ['#1c152e', '#56344c', '#f4a5be', '#663c60'],
+      road: { edge: '#55364f', top: '#785569', detail: '#e7a7b3', grid: '#edd3e21a' },
+      scenes: [
+        ['moon gate', 0.27, 0.68], ['eclipse shard', 0.55, 0.32], ['observatory', 0.79, 0.42],
+        ['ash crown', 0.3, 0.27], ['moon gate', 0.58, 0.62], ['observatory', 0.73, 0.53]
+      ],
+      models: ['eclipse shard', 'ash crown', 'observatory'],
+      prop(ctx, kind, { oval, poly, shadow }) {
+        shadow(ctx, 22, 7);
+        if (kind === 'eclipse shard') {
+          for (const offset of [-11, 0, 11]) {
+            const tip = -44 + Math.abs(offset) * 1.3;
+            poly(ctx, [[offset - 7, 0], [offset - 8, -22], [offset, tip], [offset + 7, -19], [offset + 8, 0]], '#956184', '#552f58', 1.5);
+            poly(ctx, [[offset, tip], [offset + 7, -19], [offset + 4, -6], [offset - 2, -15]], '#e8a5b1');
+          }
+          return;
+        }
+        oval(ctx, 0, 0, 20, 7, '#6f475e', '#39243d', 1.7);
+        poly(ctx, [[-14, 0], [-12, -24], [0, -34], [12, -24], [14, 0]], '#81546e', '#482d4c', 1.8);
+        if (kind === 'ash crown') {
+          poly(ctx, [[-19, -21], [-21, -42], [-8, -33], [0, -47], [8, -33], [21, -42], [19, -21]], '#bf788a', '#f0b3a4', 1.7);
+          return;
+        }
+        oval(ctx, 0, -37, 16, 17, '#f2a8aa', '#fbd0aa', 1.6);
+        oval(ctx, 4, -39, 13, 14, '#42304d');
+      }
     }
   ];
 

@@ -128,7 +128,8 @@ window.GameMusic = (() => {
   const frontier = [
     { style: 'cosmos', phases: campaign[4].phases.map(track => ({ ...track, tonic: track.tonic - 5, bpm: track.bpm - 4 })) },
     { style: 'raidTerra', phases: campaign[1].phases.map(track => ({ ...track, tonic: track.tonic - 2, bpm: track.bpm + 6 })) },
-    { style: 'forest', phases: campaign[0].phases.map(track => ({ ...track, tonic: track.tonic + 5, bpm: track.bpm + 3 })) }
+    { style: 'forest', phases: campaign[0].phases.map(track => ({ ...track, tonic: track.tonic + 5, bpm: track.bpm + 3 })) },
+    { style: 'raidUniverso', phases: campaign[4].phases.map(track => ({ ...track, tonic: track.tonic - 7, bpm: track.bpm + 5 })) }
   ];
 
   const modes = {
@@ -182,6 +183,7 @@ window.GameMusic = (() => {
 
     let name = mode;
     if (continuing) name = 'endless';
+    if (mode === 'coinRush') name = 'raidTerra';
     if (mode === 'raid') name = raidWorld && raidWorld !== 'terra' ? 'raidUniverso' : 'raidTerra';
     if (!Object.hasOwn(modes, name)) name = 'training';
     return { key: `${name}:${level}`, score: modes[name], style: styles[name], difficulty: level };

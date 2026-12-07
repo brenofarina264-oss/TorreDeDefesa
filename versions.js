@@ -7,14 +7,61 @@ const REWARD_CODES = {
   ajustes: { coins: 70, gold: 350 },
   feed: { coins: 50, food: { apple: 6, bread: 3 } },
   novacomida: { food: { stew: 3, ambrosia: 1 } },
-  novalentidao: { towers: ['l03'] }
+  novalentidao: { towers: ['l03'] },
+  'port mobile': { label: 'Port Mobile', gems: 160, coins: 160, crystals: 16 }
 };
 
 const GAME_VERSIONS = [
   {
+    id: 'beta-0-1-8',
+    version: 'Beta 0.1.8',
+    tag: 'ATUAL',
+    date: '06/12/2026',
+    title: 'Árvore de habilidades e Infinito Pesadelo',
+    summary: 'Ganhe pontos até o nível 1.000, desenvolva seus bônus e escolha a dificuldade do Infinito.',
+    changes: [
+      { title: 'Árvore de habilidades', text: 'Invista um ponto por nível em 100 habilidades de Sorte, Dano, XP do jogador, XP das torres e Ganhos. A Sorte chega a 100× e os Ganhos a 10×. O reset devolve os pontos por 20.000 cristais.' },
+      { title: 'Infinito Pesadelo', text: 'Normal, Extremo e Pesadelo ficam dentro do mesmo modo. No Pesadelo, os inimigos têm 400× a vida do Normal e cada onda paga 400× as gemas.' },
+      { title: 'Passivas duplas por giro', text: 'A chance base de ficar com duas passivas é 10% por giro e cresce com Sorte. Nos demais giros a torre fica com uma, preservando as travadas. Você pode continuar girando para tentar uma segunda.' },
+      { title: 'Travar automaticamente', text: 'Abra o Índice de chances das passivas em Cristais e marque quantos alvos quiser. Quando sair alguma passiva marcada, o automático trava o resultado e para. O botão do automático vira Cancelar durante os giros.' },
+      { title: 'Pesadelo e Olimpo na Extração', text: 'A vida inicial pode chegar a 100× e crescer até 200% por onda. O desafio aumenta as recompensas da vitória, que chegam a 7.800 cristais antes dos bônus de Ganhos no Olimpo com os ajustes no máximo.' },
+      { title: 'Aurora Celestial', text: 'Posicionar a Aurora Celestial na arena custa 100 de ouro.' },
+      { title: 'Troca de Recursos', text: 'Troque 10 de ouro por 1 moeda ou 1 moeda por 10 de ouro. Na mesma tela, troque 10.000 moedas por 1 cristal ou 100 moedas por 1 gema.' }
+    ]
+  },
+  {
+    id: 'beta-0-1-7',
+    version: 'Beta 0.1.7',
+    date: '05/12/2026',
+    title: 'Potenciais, Eclipse e Rush das Moedas',
+    summary: 'Ajuste o potencial das torres com cristais, leve suas cartas ao nível 230 e enfrente o Mundo 9 ou o Rush das Moedas.',
+    changes: [
+      { title: 'Três fatores por torre', text: 'Toda carta tem potencial de XP, Dano e Chance Shiny. As notas são C, B, A, S, SS e SSS. Para XP e dano, os efeitos vão de −20% a +70%. O XP vale em partidas e ao alimentar.' },
+      { title: 'Cristais e travas', text: 'Em Cristais → Potencial, trave cada fator separadamente. Um giro sorteia os fatores livres pelo mesmo custo da passiva daquela raridade. Uma duplicata mantém o potencial já salvo.' },
+      { title: 'Shiny e Raids', text: 'A nota SSS dá 70% de chance Shiny quando aquela torre sai. Na Roleta e nas Raids com drop de torre, a carta pode sair Shiny e com passiva.' },
+      { title: 'Mundo 9 · Eclipse', text: 'Seis fases para equipes avançadas. A recomendação é uma torre Divina de nível 100 ou mais com passiva Anômala. Vitórias rendem Essência do Eclipse, que vale 135.000 XP por porção.' },
+      { title: 'Rush das Moedas', text: 'Um chefe por onda. Cada vitória paga mais moedas e ouro. O XP das cartas cresce com os chefes abatidos e é entregue ao encerrar a partida.' }
+    ]
+  },
+  {
+    id: 'beta-0-1-6',
+    version: 'Beta 0.1.6',
+    date: '05/12/2026',
+    title: 'Port Mobile',
+    summary: 'Jogue deitado no celular, com a arena em destaque e as cartas e os controles ao lado.',
+    changes: [
+      { title: 'Campanha por toque', text: 'Deslize entre os mundos ou toque no nome para ir direto às fases.' },
+      { title: 'Desempenho no celular', text: 'Desative efeitos visuais e animações dos personagens separadamente em Configurações.' },
+      { title: 'Menus em tela cheia no celular', text: 'O menu inicial mostra o título no cabeçalho. A Invocação e os resultados ficam em uma tela, com chances e relatórios abertos à parte.' },
+      { title: 'Deck e relíquias no celular', text: 'O time fica no topo do deck, com retratos maiores nos espaços equipados e na coleção. Ordene por raridade ou DPS, arraste para equipar e toque para ver atributos. As relíquias ganham ícones compactos e detalhes ao toque.' },
+      { title: 'Comprar todas', text: 'Compre o maior número de unidades que o saldo e o estoque permitem, começando pelo menor preço.' },
+      { title: 'Código Port Mobile', text: 'Resgate Port Mobile em Configurações para receber 160 gemas, 160 moedas e 16 cristais.' }
+    ],
+    codes: ['port mobile']
+  },
+  {
     id: 'beta-0-1-5',
     version: 'Beta 0.1.5',
-    tag: 'ATUAL',
     date: '04/12/2026',
     title: 'Passivas criativas, raids novas e Infinito Extremo',
     summary: 'Passiva Criativa de 0,001%, passivas duplas, giro rápido com travas, duas raids com relíquias sem desvantagens, Infinito Extremo de 20×, alimentos e Extração.',

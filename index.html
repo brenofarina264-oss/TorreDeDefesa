@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Torre de Defesa</title>
   <style>
     * { box-sizing: border-box; }
@@ -341,7 +341,7 @@
     }
 
     .home-nav {
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px;
     }
     .nav-tile {
       display: flex; align-items: center; gap: 9px;
@@ -453,8 +453,11 @@
     .mode-card.locked { opacity: 0.52; filter: saturate(0.45); }
 
     /* ---------- Extração da Grécia ---------- */
-    .extraction-panel { width: min(620px, 100%); }
-    .ex-diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .extraction-panel { width: min(700px, 100%); }
+    .endless-panel { width: min(620px, calc(100% - 20px)); }
+    .endless-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .endless-choices .ex-diff { align-items: stretch; overflow-wrap: anywhere; }
+    .ex-diffs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
     .ex-diff {
       display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left;
       padding: 11px 12px; border-radius: 14px; cursor: pointer; font-family: inherit;
@@ -462,17 +465,17 @@
       background: rgba(255,255,255,0.04); color: var(--text); transition: 0.15s;
     }
     .ex-diff:hover { background: rgba(255,255,255,0.09); transform: translateY(-1px); }
-    .ex-diff.active { background: rgba(255,255,255,0.11); border-color: var(--dc, var(--sky)); box-shadow: inset 0 0 0 1px var(--dc, var(--sky)); }
+    .ex-diff[aria-pressed="true"] { background: rgba(255,255,255,0.11); border-color: var(--dc, var(--sky)); box-shadow: inset 0 0 0 1px var(--dc, var(--sky)); }
     .ex-diff .dname { font-size: 13.5px; font-weight: 800; color: var(--dc, #fff); }
     .ex-diff .ddesc { font-size: 10.5px; color: var(--muted); }
-    .ex-config { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+    .ex-config { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
     .ex-config label {
       display: flex; flex-direction: column; gap: 7px; padding: 13px 14px;
       border-radius: 15px; border: 1px solid var(--line); background: rgba(255,255,255,0.035);
       font-size: 12px; font-weight: 800; letter-spacing: 0.3px; color: #dbe7ff;
     }
     .ex-config label > span:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .ex-config label b { color: var(--amber); font-size: 15px; }
+    .ex-config label b { color: var(--amber); font-size: 15px; white-space: nowrap; }
     .ex-config input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; }
     .ex-hint { font-size: 10.5px; font-weight: 600; color: var(--muted); }
     .ex-reward {
@@ -486,7 +489,8 @@
     .raid-prize { margin-top: 4px; font-size: 12px; color: #dce7fb; }
     .ex-reward-note { width: 100%; text-align: center; font-size: 10.5px; color: var(--muted); }
     @media (max-width: 520px) {
-      .ex-diffs { grid-template-columns: 1fr; }
+      .ex-diffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .ex-config { grid-template-columns: 1fr; }
     }
 
     /* ---------- Deck ---------- */
@@ -827,9 +831,9 @@
     .relic-slot-btn.active { border-color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint); color: var(--mint); }
 
     /* ---------- Troca de recursos ---------- */
-    .exchange-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
+    .exchange-layout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .exchange-panel {
-      display: flex; flex-direction: column; gap: 10px; padding: 20px;
+      display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px;
       border-radius: 18px; border: 1px solid var(--line);
       background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(0,0,0,0.12));
     }
@@ -841,9 +845,9 @@
       border: 1px solid var(--line-strong); outline: none;
     }
     .exchange-panel input:focus { border-color: var(--mint); }
-    .exchange-panel .btn { justify-content: center; }
+    .exchange-panel .btn { margin-top: auto; }
     .exchange-note { margin: 18px 0 0; max-width: 760px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
-    @media (max-width: 620px) { .exchange-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .exchange-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     /* ---------- Resultados ---------- */
     #screen-results { --res-accent: #7fe3b5; }
@@ -914,6 +918,7 @@
     .stat { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); }
     .stat .lbl { color: var(--muted); }
     .stat b { color: #fff; }
+    .match-stage { display: contents; }
     #stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
     canvas#game { display: block; width: 100%; height: auto; background: #0b1020; cursor: crosshair; }
     #controls { display: flex; gap: 10px; align-items: stretch; margin-top: 12px; flex-wrap: wrap; }
@@ -1502,14 +1507,45 @@
     @keyframes crystal-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .crystal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .crystal-actions .btn { flex: 1; min-width: 150px; padding: 11px 14px; }
+    .crystal-passive-controls { margin-top: 10px; }
     .crystal-msg { min-height: 17px; margin: 11px 0 0; font-size: 12px; font-weight: 800; line-height: 1.45; color: #a7f3d0; }
     .crystal-msg.bad { color: #ffabb5; }
     .crystal-msg.good { color: #a7f3d0; }
     .crystal-note { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+    .crystal-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .crystal-tabs .btn { flex: 1; border-radius: 10px; }
+    .crystal-tabs [aria-pressed="true"] { color: #d6f6ff; border-color: #67bddd; background: #214159; }
+    .potential-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .potential-head .crystal-portrait { width: 64px; height: 64px; }
+    .potential-factors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .potential-factor {
+      display: grid; justify-items: center; gap: 5px; min-width: 0; padding: 10px 4px;
+      border: 1px solid var(--line); border-radius: 12px; background: #15253d;
+    }
+    .potential-factor-name { font-size: 12px; color: #cddcf0; }
+    .potential-grade { color: var(--grade-color); font-size: 27px; line-height: 1; }
+    .potential-effect { font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .potential-lock { padding: 7px 10px; font-size: 11px; }
+    .potential-lock[aria-pressed="true"] { color: var(--amber); border-color: #b19563; background: #3a332d; }
+    .potential-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .potential-help { margin: 0; color: var(--muted); font-size: 11px; }
+    .potential-list-grades { color: #ffe1a6; }
+    .potential-summary { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+    .potential-summary > strong { font-size: 11px; color: var(--muted); }
+    .potential-summary-item { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: #142039; }
+    .potential-summary-item .potential-grade { font-size: 13px; }
+    .potential-summary-item :is(.potential-factor-name, .potential-effect) { font-size: 10px; }
+    .mode-card.mode-upcoming { place-content: center; align-items: center; border-style: dashed; }
+    .mode-upcoming h3 { color: #bdcce5; }
     .crystal-note b { color: #67e8f9; }
     .crystal-rates { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
     .crystal-rates > summary { padding: 5px 0; font-size: 13px; }
-    .crystal-rate-groups { display: grid; gap: 6px; margin-top: 8px; }
+    .crystal-rate-help {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; justify-content: space-between;
+      margin: 6px 0 8px; color: #c7d6f2; line-height: 1.4;
+    }
+    .crystal-rate-help b { color: var(--mint); white-space: nowrap; }
+    .crystal-rate-groups { display: grid; gap: 6px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
     .crystal-rate-group { border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.035); }
     .crystal-rate-group > summary {
       display: flex; align-items: center; gap: 10px; padding: 9px 12px; list-style: none; color: var(--rarity-color);
@@ -1521,8 +1557,12 @@
     }
     .crystal-rate-group[open] > summary::before { transform: rotate(45deg); }
     .crystal-rate-group > summary b { margin-left: auto; }
-    .crystal-rate-group ul { margin: 0 12px 10px; padding: 7px 0 0 15px; border-top: 1px solid var(--line); }
-    .crystal-rate-group li { gap: 8px; line-height: 1.45; }
+    .crystal-rate-group ul { margin: 0 12px 10px; padding: 7px 0 0; border-top: 1px solid var(--line); }
+    .crystal-rate-group li { align-items: center; gap: 8px; line-height: 1.45; }
+    .crystal-rate-target { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 28px; }
+    .crystal-rate-target:has(input:enabled) { cursor: pointer; }
+    .crystal-rate-target input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--mint); cursor: inherit; }
+    .crystal-rate-target input:checked + span { color: var(--mint); font-weight: 800; }
     .crystal-rate-group b { color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .crystal-rate-group small { margin-left: 3px; color: var(--rarity-color); font-size: 10px; }
     .crystal-rates .rates-note { margin-bottom: 0; color: var(--muted); line-height: 1.45; }
@@ -1582,7 +1622,6 @@
 
     @media (max-width: 1040px) {
       .home-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      #btnTowerIndex { grid-column: span 2; }
     }
     @media (max-width: 860px) {
       .home-shell { width: min(600px, 100%); }
@@ -1613,7 +1652,138 @@
       .btn-play-hero svg { width: 16px; height: 16px; }
       .home-progress-pill { padding-inline: 8px; }
     }
+
+    :root:not([data-mobile]) #screen-home { padding-block: clamp(10px, 1.6vh, 26px); }
+    :root:not([data-mobile]) #screen-home .home-shell { zoom: .9; gap: clamp(12px, 2vh, 25px); }
+    :root:not([data-mobile]) #screen-home .home-world-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    :root:not([data-mobile]) #homeArenaCanvas { max-height: max(128px, calc(100vh - 400px)); object-fit: contain; }
+
+    @media (min-width: 700px) and (max-height: 680px), (min-width: 700px) and (max-width: 860px) {
+      :root:not([data-mobile]) #screen-home .home-shell { width: min(1160px, 100%); gap: 10px; }
+      :root:not([data-mobile]) #screen-home .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); gap: 12px; }
+      :root:not([data-mobile]) #screen-home .home-topbar { padding-bottom: 8px; }
+      :root:not([data-mobile]) #screen-home .home-intro { gap: 5px; }
+      :root:not([data-mobile]) #screen-home .home-title { font-size: clamp(36px, 5vw, 58px); }
+      :root:not([data-mobile]) #screen-home .home-left { gap: 7px; }
+      :root:not([data-mobile]) #screen-home :is(.home-deck-preview, .home-level-card) { padding: 8px 10px; }
+      :root:not([data-mobile]) #screen-home .home-deck-preview { min-height: 66px; gap: 7px; }
+      :root:not([data-mobile]) #screen-home .hdp-slots { gap: 4px; }
+      :root:not([data-mobile]) #screen-home .hdp-slot { width: clamp(28px, 3.6vw, 38px); }
+      :root:not([data-mobile]) #screen-home .nav-tile { min-height: 56px; padding-block: 6px; }
+    }
+
+    @media (min-width: 700px) {
+      :root:not([data-mobile]) :is(#screen-campaign, #screen-modes, #screen-deck, #screen-tower-index,
+          #screen-summon, #screen-crystals, #screen-settings, #screen-versions, #screen-results, #screen-game.training-layout) {
+        --desktop-zoom: .9;
+        --desktop-height: calc((100dvh - 36px) / var(--desktop-zoom));
+        --desktop-panel-height: calc(var(--desktop-height) - 68px);
+        zoom: var(--desktop-zoom);
+      }
+      :root:not([data-mobile]) :is(#screen-campaign, #screen-modes, #screen-deck, #screen-summon,
+          #screen-crystals, #screen-settings, #screen-versions) > .topbar { margin-bottom: 12px; }
+
+      :root:not([data-mobile]) :is(#screen-campaign, #screen-tower-index) {
+        display: flex; flex-direction: column; max-block-size: var(--desktop-height);
+      }
+      :root:not([data-mobile]) :is(#worldsList, #towerIndexGrid, #versionsList, #versionDetail) {
+        overflow-y: auto; scrollbar-width: thin;
+      }
+      :root:not([data-mobile]) #worldsList > .world-card { flex: none; }
+      :root:not([data-mobile]) :is(#towerIndexGrid, #collectionGrid) {
+        grid-auto-rows: max-content; align-content: start;
+      }
+
+      :root:not([data-mobile]) .modes-grid {
+        grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 12px;
+      }
+      :root:not([data-mobile]) .mode-card { gap: 8px; padding: 16px; }
+
+      :root:not([data-mobile]) .deck-layout { grid-template-columns: minmax(250px, 28%) minmax(0, 1fr); gap: 12px; }
+      :root:not([data-mobile]) #collectionGrid { max-block-size: min(490px, calc(var(--desktop-panel-height) - 124px)); }
+
+      :root:not([data-mobile]) .summon-layout { grid-template-columns: minmax(0, 1fr) minmax(290px, 360px); gap: 12px; }
+      :root:not([data-mobile]) .wheel-panel { gap: 10px; padding: 16px; }
+      :root:not([data-mobile]) #wheel { max-width: min(480px, calc(var(--desktop-panel-height) - 78px)); }
+      :root:not([data-mobile]) .wheel-panel:has(#summonResults:not(.hidden)) #wheel {
+        max-width: min(480px, calc(var(--desktop-panel-height) - 214px));
+      }
+      :root:not([data-mobile]) #summonResults { max-block-size: 126px; }
+      :root:not([data-mobile]) .summon-side { gap: 10px; padding: 14px; max-block-size: var(--desktop-panel-height); }
+      :root:not([data-mobile]) .summon-side > :not(.rates) { flex: none; }
+      :root:not([data-mobile]) .summon-side .feat { padding-block: 7px; }
+      :root:not([data-mobile]) .summon-side .rates { min-block-size: 18px; overflow-y: auto; scrollbar-width: thin; }
+      :root:not([data-mobile]) .summon-side .rates[open] > summary {
+        position: sticky; top: 0; background: #152137;
+      }
+
+      :root:not([data-mobile]) #crystalTowerList {
+        max-block-size: min(62vh, 620px, calc(var(--desktop-panel-height) - 112px));
+      }
+      :root:not([data-mobile]) .crystals-stage {
+        max-block-size: var(--desktop-panel-height); overflow-y: auto; scrollbar-width: thin;
+      }
+
+      :root:not([data-mobile]) #screen-settings {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start; gap: 12px; width: min(930px, 100%);
+      }
+      :root:not([data-mobile]) #screen-settings > .topbar { grid-column: 1 / -1; margin-bottom: 0; }
+      :root:not([data-mobile]) #screen-settings > .settings-panel { margin-bottom: 0; padding: 18px; }
+      :root:not([data-mobile]) #screen-settings > .settings-panel:first-of-type { grid-row: span 2; }
+
+      :root:not([data-mobile]) .versions-layout { grid-template-columns: minmax(200px, 26%) minmax(0, 1fr); }
+      :root:not([data-mobile]) :is(#versionsList, #versionDetail) { max-block-size: var(--desktop-panel-height); }
+
+      :root:not([data-mobile]) .results-wrap { gap: 10px; max-block-size: var(--desktop-height); }
+      :root:not([data-mobile]) .results-wrap > :not(.results-panel) { flex: none; }
+      :root:not([data-mobile]) .results-hero { padding: 18px 16px 16px; }
+      :root:not([data-mobile]) .results-panel { padding: 12px; }
+      :root:not([data-mobile]) .results-panel:has(#resTowerDamage) {
+        display: flex; flex-direction: column; min-block-size: 0;
+      }
+      :root:not([data-mobile]) .results-panel .damage-heading { flex: none; }
+      :root:not([data-mobile]) .results-card-xp { flex: none; }
+      :root:not([data-mobile]) #resBreakdown { max-block-size: min(180px, 22dvh); }
+
+      :root:not([data-mobile]) #screen-game.campaign-layout {
+        display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+        width: min(100%, max(680px, calc((100dvh - var(--match-ui-height)) * 1.6)));
+        block-size: calc(100dvh - 16px);
+        animation-name: desktopMatchIn;
+      }
+      :root:not([data-mobile]) .campaign-layout .match-stage {
+        display: grid; place-items: center; container-type: size;
+      }
+      :root:not([data-mobile]) .campaign-layout #stage {
+        width: min(100cqw, calc((100cqh - 2px) * 1.6 + 2px));
+      }
+      :root:not([data-mobile]) .campaign-layout .tower-btn {
+        flex-basis: clamp(64px, calc((100% - var(--deck-gap) * 5) / 6), 100px);
+      }
+      :root:not([data-mobile]) #screen-game.training-layout #stage {
+        width: min(100%, 960px, calc((100dvh - 285px) * 1.6));
+      }
+    }
+    @keyframes desktopMatchIn { from { opacity: 0; } to { opacity: 1; } }
+    @media (min-width: 700px) and (max-height: 715px) {
+      :root:not([data-mobile]) #screen-game.training-layout #stage {
+        width: min(100%, 960px, calc((100dvh - 315px) * 1.6));
+      }
+    }
+    @media (min-width: 700px) {
+      @container (max-width: 850px) {
+        :root:not([data-mobile]) .campaign-layout #controls { grid-template-columns: minmax(0, 1fr); }
+        :root:not([data-mobile]) .campaign-layout #towers { justify-content: safe center; }
+        :root:not([data-mobile]) .campaign-layout #matchActions {
+          grid-template-columns: 98px 74px auto auto; width: auto; justify-content: center;
+        }
+        :root:not([data-mobile]) .campaign-layout :is(#speedControls, #autoControls) { grid-column: auto; }
+      }
+    }
   </style>
+  <link rel="stylesheet" href="port-mobile.css" />
+  <link rel="stylesheet" href="skill-tree.css" />
 </head>
 <body>
   <div id="app">
@@ -1654,7 +1824,7 @@
               </div>
             </div>
 
-            <div id="homeDeckPreview" class="home-deck-preview" role="button" tabindex="0" title="Clique para editar seu deck">
+            <div id="homeDeckPreview" class="home-deck-preview" role="button" tabindex="0" aria-label="Editar seu deck">
               <div class="hdp-label">
                 <b>Seu Deck</b>
                 <span id="homeDeckStatus">Clique para montar</span>
@@ -1726,6 +1896,10 @@
           <button id="btnTowerIndex" type="button" class="nav-tile" style="--tile-col:#8de9d4">
             <span class="nt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v13"/><path d="M6 9h2m-2 4h2m8-4h2m-2 4h2"/></svg></span>
             <span><span class="nt-title">Índice</span><span class="nt-sub">Torres e seus danos</span></span>
+          </button>
+          <button id="btnSkillTree" type="button" class="nav-tile" style="--tile-col:#fbd680">
+            <span class="nt-ico skill-nav-icon" aria-hidden="true">✦</span>
+            <span><span class="nt-title">Habilidades</span><span class="nt-sub">Pontos e bônus</span></span>
           </button>
         </div>
       </div>
@@ -1878,15 +2052,30 @@
       <div class="crystals-layout">
         <div class="crystals-panel">
           <h3>Escolha a torre</h3>
-          <p class="crystals-hint">Selecione uma torre da sua coleção para girar a passiva dela. Torres mais raras custam mais cristais.</p>
+          <p class="crystals-hint">Selecione uma torre para girar suas passivas ou seu potencial. Torres mais raras custam mais cristais.</p>
           <div id="crystalTowerList" class="crystal-tower-list"></div>
         </div>
         <div class="crystals-panel crystals-stage">
+          <div class="crystal-tabs" role="group" aria-label="Uso dos cristais">
+            <button type="button" class="btn btn-ghost" data-crystal-tab="passives" aria-pressed="true" aria-controls="crystalDetail">Passivas</button>
+            <button type="button" class="btn btn-ghost" data-crystal-tab="potential" aria-pressed="false" aria-controls="crystalDetail">Potencial</button>
+          </div>
           <div id="crystalDetail"></div>
+          <div id="crystalPassiveControls" class="crystal-passive-controls">
+            <div class="crystal-actions">
+              <button id="btnCrystalAutoSpin" type="button" class="btn btn-ghost crystal-fast-btn">Automático · 10/s</button>
+              <button id="btnCrystalSpin" type="button" class="btn btn-blue crystal-spin-btn">Girar passiva</button>
+            </div>
+            <p id="crystalPassiveMsg" class="crystal-msg" role="status"></p>
+          </div>
           <details class="rates crystal-rates">
             <summary>Índice de chances das passivas</summary>
-            <div id="crystalPassiveRates" class="crystal-rate-groups"></div>
-            <p class="rates-note">Chances por giro. A passiva atual fica fora do sorteio. Cada giro tem 10% de chance de gerar uma passiva dupla. A raridade Criativa tem 0,001% de chance e reúne Criatividade e Genialidade.</p>
+            <p class="crystal-rate-help" id="crystalAutoLockHelp">
+              <span>Marque as passivas que você quer travar no giro automático.</span>
+              <b id="crystalAutoLockCount">0 marcadas</b>
+            </p>
+            <fieldset id="crystalPassiveRates" class="crystal-rate-groups" aria-labelledby="crystalAutoLockHelp"></fieldset>
+            <p class="rates-note">As passivas atuais ficam fora do sorteio. Chance de passiva dupla: <b id="crystalDoubleChance">10%</b>. A raridade Criativa reúne Criatividade e Genialidade.</p>
           </details>
         </div>
       </div>
@@ -1922,7 +2111,7 @@
       </div>
       <div id="shopFoodPanel" class="hidden">
         <div class="food-shop-intro">
-          <p class="shop-note">Compre com moedas. O botão abaixo compra 1 unidade de cada alimento disponível. Em Meu Deck, abra uma carta e escolha Alimentar.</p>
+          <p class="shop-note">Compre com moedas. Comprar todas pega o máximo que o saldo permite, começando pelos alimentos mais baratos. Para usar, abra uma carta em Meu Deck e escolha Alimentar.</p>
           <span class="pill food-timer">Estoque repõe em <b id="foodShopTimer">--:--</b></span>
         </div>
         <div class="shop-bar food-shop-actions">
@@ -1945,24 +2134,37 @@
           <span class="pill">Gemas <b id="exchangeGems">0</b></span>
           <span class="pill coins">Moedas <b id="exchangeCoins">0</b></span>
           <span class="pill">Ouro <b id="exchangeGold">0</b></span>
+          <span class="pill crystals">Cristais <b id="exchangeCrystals">0</b></span>
         </div>
       </div>
       <div class="exchange-layout">
-        <div class="exchange-panel">
+        <form class="exchange-panel" data-exchange="coins">
           <h3>Ouro → Moedas</h3>
-          <p class="ex-rate">1 ouro vale <b>10 moedas</b>.</p>
-          <input id="exGoldInput" type="number" min="1" step="1" value="10" inputmode="numeric">
-          <button id="btnExGoldToCoins" class="btn btn-gold">Trocar ouro por moedas</button>
-        </div>
-        <div class="exchange-panel">
+          <p class="ex-rate"></p>
+          <input name="amount" type="number" step="1" inputmode="numeric" aria-label="Ouro para trocar por moedas" required>
+          <button type="submit" class="btn btn-gold" aria-label="Trocar ouro por moedas">Trocar</button>
+        </form>
+        <form class="exchange-panel" data-exchange="gold">
           <h3>Moedas → Ouro</h3>
-          <p class="ex-rate">A cada <b>10 moedas</b> você recebe 1 ouro.</p>
-          <input id="exCoinsInput" type="number" min="10" step="10" value="100" inputmode="numeric">
-          <button id="btnExCoinsToGold" class="btn btn-blue">Trocar moedas por ouro</button>
-        </div>
+          <p class="ex-rate"></p>
+          <input name="amount" type="number" step="1" inputmode="numeric" aria-label="Moedas para trocar por ouro" required>
+          <button type="submit" class="btn btn-blue" aria-label="Trocar moedas por ouro">Trocar</button>
+        </form>
+        <form class="exchange-panel" data-exchange="crystals">
+          <h3>Moedas → Cristais</h3>
+          <p class="ex-rate"></p>
+          <input name="amount" type="number" step="1" inputmode="numeric" aria-label="Moedas para trocar por cristais" required>
+          <button type="submit" class="btn btn-blue" aria-label="Trocar moedas por cristais">Trocar</button>
+        </form>
+        <form class="exchange-panel" data-exchange="gems">
+          <h3>Moedas → Gemas</h3>
+          <p class="ex-rate"></p>
+          <input name="amount" type="number" step="1" inputmode="numeric" aria-label="Moedas para trocar por gemas" required>
+          <button type="submit" class="btn btn-blue" aria-label="Trocar moedas por gemas">Trocar</button>
+        </form>
       </div>
-      <p id="exchangeMsg" class="summon-msg"></p>
-      <p class="exchange-note">Moedas vêm de torres repetidas na invocação e ouro vem das partidas. A troca é imediata e o valor não é arredondado para cima: moedas sobrando ficam com você.</p>
+      <p id="exchangeMsg" class="summon-msg" role="status"></p>
+      <p class="exchange-note">As trocas são feitas em lotes inteiros. O saldo que sobrar fica com você.</p>
     </section>
 
     <!-- ================= CONFIGURAÇÕES ================= -->
@@ -2014,6 +2216,50 @@
         <p>Apague o save deste navegador e comece uma nova campanha.</p>
         <button id="btnResetProgress" type="button" class="btn btn-danger">Reiniciar progresso</button>
       </section>
+    </section>
+
+    <section id="screen-skills" class="screen hidden" aria-labelledby="treeTitle">
+      <header class="tree-header">
+        <button id="treeBack" type="button" class="btn btn-ghost">Voltar</button>
+        <h2 id="treeTitle">Árvore de habilidades</h2>
+        <div class="tree-counters">
+          <span class="pill">Nível <b id="treeLevel"></b></span>
+          <span class="pill tree-points">Pontos <b id="treePoints"></b></span>
+          <span class="pill" title="Habilidades adquiridas"><b id="treeCount"></b></span>
+        </div>
+        <button id="treeReset" type="button" class="btn btn-ghost">Resetar árvore</button>
+      </header>
+      <nav id="treeBranches" class="tree-branches" aria-label="Caminhos de habilidades"></nav>
+      <div class="tree-layout">
+        <div class="tree-map">
+          <div id="treeViewport" class="tree-viewport" tabindex="0" role="region" aria-label="Mapa da árvore de habilidades">
+            <div id="treeWorld" class="tree-world"></div>
+          </div>
+          <div class="tree-zoom" role="group" aria-label="Zoom da árvore">
+            <button id="treeZoomOut" type="button" class="btn btn-ghost" aria-label="Diminuir zoom">−</button>
+            <button id="treeFit" type="button" class="btn btn-ghost" aria-label="Ver toda a árvore" title="Ver toda a árvore"></button>
+            <button id="treeZoomIn" type="button" class="btn btn-ghost" aria-label="Aumentar zoom">+</button>
+          </div>
+        </div>
+        <aside id="treeDetail" class="tree-detail" aria-label="Detalhes da habilidade">
+          <p id="treeNodeBranch" class="tree-node-branch"></p>
+          <h3 id="treeNodeName"></h3>
+          <p id="treeNodeEffect"></p>
+          <p id="treeNodeCurrent" class="tree-node-current"></p>
+          <p id="treeNodeRequirement"></p>
+          <button id="treeBuy" type="button" class="btn btn-green" hidden></button>
+          <p id="treeFeedback" role="status"></p>
+        </aside>
+      </div>
+      <dialog id="treeResetDialog" class="level-rewards-panel" aria-labelledby="treeResetTitle">
+        <h2 id="treeResetTitle">Resetar árvore</h2>
+        <p class="level-rewards-note">Custo de 20.000 cristais.</p>
+        <p id="treeResetNote"></p>
+        <form method="dialog" class="panel-btns">
+          <button type="submit" class="btn btn-ghost" autofocus>Cancelar</button>
+          <button id="treeResetConfirm" type="button" class="btn btn-danger">Resetar</button>
+        </form>
+      </dialog>
     </section>
 
     <!-- ================= VERSÕES ================= -->
@@ -2081,16 +2327,18 @@
         </div>
       </header>
 
-      <div id="stage">
-        <canvas id="game" width="960" height="600"></canvas>
-        <div id="gameToast" class="game-toast hidden"></div>
-        <div id="overlay" class="hidden">
-          <div class="panel">
-            <h2 id="ovTitle"></h2>
-            <p id="ovText"></p>
-            <div class="panel-btns">
-              <button id="ovBtn" class="btn btn-green">Continuar</button>
-              <button id="ovMenu" class="btn btn-ghost">Mapa</button>
+      <div class="match-stage">
+        <div id="stage">
+          <canvas id="game" width="960" height="600"></canvas>
+          <div id="gameToast" class="game-toast hidden"></div>
+          <div id="overlay" class="hidden">
+            <div class="panel">
+              <h2 id="ovTitle"></h2>
+              <p id="ovText"></p>
+              <div class="panel-btns">
+                <button id="ovBtn" class="btn btn-green">Continuar</button>
+                <button id="ovMenu" class="btn btn-ghost">Mapa</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2144,7 +2392,7 @@
           <progress id="levelRewardsXpBar" class="hlc-bar" max="80" value="0" aria-label="Experiência até o próximo nível"></progress>
         </div>
       </div>
-      <p class="level-rewards-note">Vença fases da campanha para ganhar XP. Resgate uma recompensa a cada 5 níveis até o nível <span id="levelRewardsMax"></span>.</p>
+      <p class="level-rewards-note">Ganhe XP em partidas e receba 1 ponto de habilidade por nível. Resgate recompensas a cada 5 níveis até o nível <span id="levelRewardsMax"></span>.</p>
       <div id="levelRewardsList" class="level-rewards-list" role="region" aria-label="Marcos de nível" tabindex="0"></div>
       <p id="levelRewardsMsg" class="level-rewards-msg" role="status"></p>
     </dialog>
@@ -2184,21 +2432,28 @@
       </div>
     </div>
 
+    <dialog id="endlessDialog" class="level-rewards-panel endless-panel" aria-labelledby="endlessTitle">
+      <h2 id="endlessTitle">Infinito</h2>
+      <p class="level-rewards-note">Escolha a dificuldade. As gemas são entregues a cada onda concluída.</p>
+      <div id="endlessChoices" class="endless-choices"></div>
+      <form method="dialog" class="panel-btns"><button class="btn btn-ghost">Cancelar</button></form>
+    </dialog>
+
     <!-- ================= MODAL DE EXTRAÇÃO ================= -->
-    <div id="extractionModal" class="modal hidden">
+    <div id="extractionModal" class="modal hidden" role="dialog" aria-labelledby="extractionTitle">
       <div class="modal-panel extraction-panel">
-        <h2>Extração da Grécia</h2>
-        <p class="modal-sub">Sobreviva a 50 ondas, com guardiões mais frequentes na reta final e dois na última onda. O prêmio é entregue na vitória.</p>
-        <div id="extractionDiffs" class="ex-diffs"></div>
+        <h2 id="extractionTitle">Extração da Grécia</h2>
+        <p class="modal-sub">Vença 50 ondas para receber o prêmio. A última traz dois guardiões.</p>
+        <div id="extractionDiffs" class="ex-diffs" role="group" aria-label="Dificuldade da Extração"></div>
         <div class="ex-config">
           <label for="exHpRange">
             <span>Vida inicial dos inimigos <b id="exHpValue">1x</b></span>
-            <input id="exHpRange" type="range" min="1" max="8" step="1" value="1" />
+            <input id="exHpRange" type="range" min="1" step="1" value="1" />
             <span class="ex-hint">Multiplica a vida base de todos os inimigos da extração.</span>
           </label>
           <label for="exGrowthRange">
-            <span>Escala de força por onda <b id="exGrowthValue">0%/onda</b></span>
-            <input id="exGrowthRange" type="range" min="0" max="20" step="1" value="0" />
+            <span>Crescimento por onda <b id="exGrowthValue">0%/onda</b></span>
+            <input id="exGrowthRange" type="range" min="0" step="1" value="0" />
             <span class="ex-hint">Aumento acumulado a cada onda, além da escala normal do jogo.</span>
           </label>
         </div>
@@ -2251,6 +2506,7 @@
         <div id="cqSub" class="cq-sub"></div>
         <p id="cqDesc" class="cq-desc"></p>
         <div id="cqStats" class="cq-stats"></div>
+        <div id="cqPotential" class="potential-summary hidden"></div>
         <div id="cqPassive" class="cq-passive hidden"></div>
         <div id="cqRelics" class="cq-relics hidden">
           <div class="cq-relics-head">
@@ -2264,6 +2520,7 @@
         <div id="cqActions" class="cq-actions">
           <button id="btnConquestDeck" class="btn btn-blue hidden">Colocar no Deck</button>
           <button id="btnFeedTower" type="button" class="btn btn-gold hidden" aria-haspopup="dialog">Alimentar</button>
+          <button id="btnTowerPotential" type="button" class="btn btn-ghost hidden">Potencial</button>
           <button id="btnConquestClose" class="btn btn-green">Continuar</button>
         </div>
       </div>
@@ -2319,8 +2576,10 @@
     </dialog>
 
   </div>
+  <script src="skill-tree.js"></script>
   <script src="towers.js"></script>
   <script src="passives.js"></script>
+  <script src="potentials.js"></script>
   <script src="versions.js"></script>
   <script src="forged-towers.js"></script>
   <script src="workshop-combat.js"></script>
@@ -2338,6 +2597,7 @@
   <script src="music.js"></script>
   <script src="audio.js"></script>
   <script src="tower-drag.js"></script>
+  <script src="port-mobile.js"></script>
   <script src="app.js"></script>
   <script src="fusion.js"></script>
   <script src="game.js"></script>

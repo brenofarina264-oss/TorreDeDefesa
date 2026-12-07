@@ -28,7 +28,7 @@ const TowerFusion = (() => {
     }
   }
 
-  const attributes = { damage: 'Dano', range: 'Alcance', rate: 'Cadência', income: 'Ouro por onda' };
+  const attributes = { damage: 'Dano', range: 'Alcance', rate: 'Cadência', income: 'Ouro por segundo' };
   const upgradeFactors = { damage: 1.12, range: 1.08, rate: 1.09, income: 1.15 };
   const maxEvolution = 20;
   const numbers = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
@@ -74,7 +74,7 @@ const TowerFusion = (() => {
   }
 
   function attackDescription(def) {
-    if (def.income) return 'Gera ouro ao fim da onda';
+    if (def.income) return 'Gera ouro a cada segundo durante as ondas';
     if (def.buff) return 'Fortalece torres próximas';
     if (def.slowAura) return 'Desacelera inimigos próximos';
     const effects = [];
@@ -122,6 +122,12 @@ const TowerFusion = (() => {
     if (!current) return;
     const operation = current;
     const { base, material, materialStats, result } = operation;
+    if (!PortMobile.animations) {
+      TowerArt.drawFusionReveal(ctx, base, material, result, canvas.width, canvas.height, 1.6);
+      operation.demoDone = true;
+      confirm.disabled = !result.def.parents && !operation.choice;
+      return;
+    }
     const elapsed = (now - operation.started) / 1000;
     if (elapsed < revealSeconds) {
       TowerArt.drawFusionReveal(ctx, base, material, result, canvas.width, canvas.height, elapsed);

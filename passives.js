@@ -91,12 +91,13 @@ function passiveFitsTower(passive, tower) {
   return !tower || tower.damage > 0 || !(passive.tileLimit || passive.mods.cost);
 }
 
-function passiveRollGroups(tower, excludeId) {
+function passiveRollGroups(tower, excludeId, luck = 1) {
   const excluded = new Set(Array.isArray(excludeId) ? excludeId : (excludeId ? [excludeId] : []));
-  const groups = PASSIVE_RARITY_ORDER.map((rarity) => {
+  const weights = SkillTree.rarityWeights(PASSIVE_RARITY_ORDER.map(rarity => PASSIVE_RARITY_WEIGHTS[rarity]), luck);
+  const groups = PASSIVE_RARITY_ORDER.map((rarity, index) => {
     const catalog = PASSIVES.filter((passive) => passive.rarity === rarity);
     const pool = catalog.filter((passive) => !excluded.has(passive.id) && passiveFitsTower(passive, tower));
-    return { rarity, catalog, pool, weight: pool.length ? PASSIVE_RARITY_WEIGHTS[rarity] : 0 };
+    return { rarity, catalog, pool, weight: pool.length ? weights[index] : 0 };
   });
   const total = groups.reduce((sum, group) => sum + group.weight, 0);
   return { groups, total };

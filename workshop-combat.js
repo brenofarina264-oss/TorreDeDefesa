@@ -41,7 +41,7 @@ const WorkshopCombat = (() => {
   }
 
   class Volley {
-    constructor(def, source, target, damage, { enemies, hit, random = Math.random, time = 0 }) {
+    constructor(def, source, target, damage, { enemies, hit, random = Math.random, time = 0, visuals = true }) {
       this.def = def;
       this.source = source;
       this.body = position(source);
@@ -51,6 +51,7 @@ const WorkshopCombat = (() => {
       this.hit = hit;
       this.random = random;
       this.time = time;
+      this.visuals = visuals;
       this.age = 0;
       this.dead = false;
       this.bolts = [];
@@ -65,7 +66,7 @@ const WorkshopCombat = (() => {
     }
 
     flash(kind, data, life = 0.32) {
-      this.flashes.push({ kind, ...data, age: 0, life });
+      if (this.visuals) this.flashes.push({ kind, ...data, age: 0, life });
     }
 
     strike(enemy, amount) {
